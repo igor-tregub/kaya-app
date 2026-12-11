@@ -1,0 +1,115 @@
+/*
+ * Kaya design system — Winter theme ("cosy snowy day"). Default theme.
+ *
+ * Palette variables (--winter-*) are private to this file: components must only use
+ * the semantic tokens (--color-*, --shadow-*, --theme-*).
+ * To add a theme: copy this file, rename the palette prefix, re-map every semantic token,
+ * re-check contrast (README section 3.1) and add the id to `themes` in tokens.ts.
+ */
+
+:root,
+[data-theme="winter"] {
+  color-scheme: light;
+
+  /* Palette (primitives) */
+  --winter-snow: #ffffff;
+  --winter-ice-50: #f3f8fc;
+  --winter-ice-100: #e4f0f8;
+  --winter-ice-200: #c9e1f1;
+  --winter-ice-300: #b3d3ea;
+  --winter-ice-400: #8db8d8;
+  --winter-ice-600: #4f84b0;
+
+  --winter-navy-500: #5a7299;
+  --winter-navy-700: #3a5580;
+  --winter-navy-900: #14284b;
+
+  --winter-berry-100: #fbe3e5;
+  --winter-berry-500: #c62d3c;
+  --winter-berry-600: #a8222f;
+  --winter-berry-700: #7e1823;
+
+  --winter-pine-100: #dff2e8;
+  --winter-pine-500: #2e7d5b;
+  --winter-pine-600: #1f6a4a;
+  --winter-pine-700: #155238;
+
+  --winter-gold-100: #fff3d6;
+  --winter-gold-400: #f5b83d;
+  --winter-gold-600: #b7791f;
+  --winter-gold-700: #8a5a0b;
+
+  --winter-amber-100: #fdebd7;
+  --winter-amber-500: #d9730d;
+  --winter-amber-700: #8f4a06;
+
+  /* Surfaces */
+  --color-bg: var(--winter-ice-50);
+  --color-surface: var(--winter-snow);
+  --color-surface-sunken: var(--winter-ice-100);
+  --color-border: var(--winter-ice-200);
+  --color-border-strong: var(--winter-ice-600);
+
+  /* Text */
+  --color-text: var(--winter-navy-900);
+  --color-text-secondary: var(--winter-navy-700);
+  --color-text-muted: var(--winter-navy-500);
+  --color-text-on-accent: var(--winter-snow);
+
+  /* Actions */
+  --color-primary: var(--winter-berry-500);
+  --color-primary-pressed: var(--winter-berry-600);
+  --color-primary-edge: var(--winter-berry-700);
+  --color-primary-soft: var(--winter-berry-100);
+
+  --color-secondary: var(--winter-ice-200);
+  --color-secondary-pressed: var(--winter-ice-300);
+  --color-secondary-edge: var(--winter-ice-400);
+
+  --color-danger: var(--winter-berry-600);
+
+  /* Feedback */
+  --color-success: var(--winter-pine-500);
+  --color-success-strong: var(--winter-pine-600);
+  --color-success-soft: var(--winter-pine-100);
+  --color-success-text: var(--winter-pine-700);
+
+  --color-attention: var(--winter-amber-500);
+  --color-attention-soft: var(--winter-amber-100);
+  --color-attention-text: var(--winter-amber-700);
+
+  /* Rewards (gold: fill only, never text on light surfaces) */
+  --color-reward: var(--winter-gold-400);
+  --color-reward-edge: var(--winter-gold-600);
+  --color-reward-soft: var(--winter-gold-100);
+  --color-reward-text: var(--winter-gold-700);
+
+  /* Father mode */
+  --color-father: var(--winter-navy-900);
+  --color-father-soft: var(--winter-ice-100);
+
+  /* Utility */
+  --color-focus: var(--winter-navy-900);
+  --color-scrim: rgb(20 40 75 / 0.45);
+
+  /* Elevation (blue-tinted) */
+  --shadow-1: 0 2px 6px rgb(20 40 75 / 0.08);
+  --shadow-2: 0 6px 16px rgb(20 40 75 / 0.14);
+  --shadow-3: 0 12px 32px rgb(20 40 75 / 0.2);
+
+  /* Theme decoration */
+  --theme-background:
+    radial-gradient(circle at 12% 8%, rgb(255 255 255 / 0.9) 0 2px, transparent 3px) 0 0 / 140px 140px,
+    radial-gradient(circle at 70% 40%, rgb(255 255 255 / 0.8) 0 1.5px, transparent 2.5px) 0 0 / 110px 110px,
+    linear-gradient(180deg, var(--winter-ice-100) 0%, var(--winter-ice-50) 55%, var(--winter-snow) 100%);
+  --theme-snowfall: 1; /* 1 = falling-snow decoration on; 0 = off */
+  --theme-snow-color: var(--winter-snow);
+  --theme-color-meta: #f3f8fc; /* keep in sync with <meta name="theme-color"> */
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root,
+  [data-theme="winter"] {
+    --theme-snowfall: 0;
+  }
+}

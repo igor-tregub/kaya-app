@@ -1,0 +1,31 @@
+# Dependencies and builds
+node_modules/
+dist/
+build/
+coverage/
+*.tsbuildinfo
+
+# Cloudflare Wrangler: local secrets and local D1/KV state
+.dev.vars
+.dev.vars.*
+.wrangler/
+
+# Environment files
+.env
+.env.*
+!.env.example
+
+# Family data: database exports, backups and real seed data never go public
+*.sqlite
+*.sqlite3
+*.db
+*.sql.backup
+backups/
+seed.local.*
+
+# Local tooling
+.claude/settings.local.json
+.DS_Store
+*.log
+.vscode/
+.idea/

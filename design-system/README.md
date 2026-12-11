@@ -1,0 +1,464 @@
+# Kaya Design System — Winter
+
+Version 0.1 · Theme: **Winter** ("cosy snowy day") · Main device: Apple iPad (Safari, Home Screen PWA)
+
+This is the visual language for the Kaya app described in [Kaya App - PRD.md](../Kaya%20App%20-%20PRD.md). It defines tokens, components and patterns so every screen looks and behaves the same, and so new themes can be added later without touching screens.
+
+| File | What it holds |
+|---|---|
+| [tokens/tokens.css](tokens/tokens.css) | Theme-independent scales: spacing, type, radius, sizing, motion, z-index |
+| [tokens/winter.css](tokens/winter.css) | The Winter theme: palette and semantic colour tokens, shadows, background |
+| [tokens/base.css](tokens/base.css) | Base element styles and iPad/Safari touch rules |
+| [tokens/tokens.ts](tokens/tokens.ts) | Typed references to the CSS variables, plus raw values JavaScript needs (motion timings, breakpoints, ornament palette) |
+
+Import order in the app: `tokens.css` → `winter.css` → `base.css`.
+
+---
+
+## 1. Principles
+
+1. **No reading required.** Kaya is a young child and the UI is in English, a language she is learning. Every action has an icon (or Fluent Emoji) plus a short English label; important prompts are also spoken.
+2. **Big and forgiving.** Touch targets are at least 60 pt, controls sit at least 12 pt apart, and every destructive action is reachable only in father mode.
+3. **Reward, never punish.** Correct answers and earned points get bright, bouncy feedback. Wrong quiz answers get a calm "here's the right one", never red crosses or buzzers.
+4. **Colour is never the only signal.** Every state also changes an icon, a shape or a label.
+5. **Theme through tokens only.** Components use semantic tokens (`--color-primary`), never palette values (`--winter-berry-500`) or hex codes. A new theme replaces one file.
+6. **Calm by default, joyful at moments.** The resting UI is soft and quiet; motion and colour peak at the moments that matter (points earned, goal reached, quiz finished).
+
+---
+
+## 2. Theming architecture
+
+Three layers:
+
+| Layer | Example | Lives in | Changes per theme? |
+|---|---|---|---|
+| Palette (primitives) | `--winter-berry-500` | `winter.css` | Yes (each theme has its own palette) |
+| Semantic tokens | `--color-primary`, `--shadow-2`, `--theme-background` | `winter.css` | Yes (same names, new values) |
+| Scales | `--space-4`, `--font-size-lg`, `--radius-md` | `tokens.css` | No |
+
+- The theme is set with `data-theme="winter"` on `<html>`. `:root` also falls back to Winter, so the app is styled even before the attribute is set.
+- **Rule:** components may only read semantic tokens and scales. Palette variables are private to their theme file.
+- **Adding a theme later** (PRD future extension): copy `winter.css`, rename the palette prefix, re-map every semantic token, check contrast (section 3.1), add the id to `themes` in `tokens.ts`.
+- Theme-able beyond colour: background art (`--theme-background`), snowfall decoration (`--theme-snowfall`), and later sound sets. Shape, spacing and type stay the same across themes so layouts never break.
+
+---
+
+## 3. Tokens
+
+### 3.1 Colour
+
+#### Winter palette (primitives)
+
+| Family | Tokens | Role |
+|---|---|---|
+| Snow / Ice | `snow #FFFFFF`, `ice-50 #F3F8FC`, `ice-100 #E4F0F8`, `ice-200 #C9E1F1`, `ice-300 #B3D3EA`, `ice-400 #8DB8D8`, `ice-600 #4F84B0` | Backgrounds, surfaces, borders |
+| Navy | `navy-500 #5A7299`, `navy-700 #3A5580`, `navy-900 #14284B` | Text, father mode |
+| Berry | `berry-100 #FBE3E5`, `berry-500 #C62D3C`, `berry-600 #A8222F`, `berry-700 #7E1823` | Primary actions |
+| Pine | `pine-100 #DFF2E8`, `pine-500 #2E7D5B`, `pine-600 #1F6A4A`, `pine-700 #155238` | Success, correct answers |
+| Gold | `gold-100 #FFF3D6`, `gold-400 #F5B83D`, `gold-600 #B7791F`, `gold-700 #8A5A0B` | Points, stars, rewards |
+| Amber | `amber-100 #FDEBD7`, `amber-500 #D9730D`, `amber-700 #8F4A06` | Gentle attention (offline, "oops") |
+
+#### Semantic colour tokens
+
+| Token | Winter value | Use |
+|---|---|---|
+| `--color-bg` | ice-50 | App background (under `--theme-background`) |
+| `--color-surface` | snow | Tiles, cards, sheets |
+| `--color-surface-sunken` | ice-100 | Wells, progress track, picker backgrounds |
+| `--color-border` | ice-200 | Decorative dividers and card outlines |
+| `--color-border-strong` | ice-600 | Borders that define a control (3.99:1 on snow) |
+| `--color-text` | navy-900 | Main text and icons |
+| `--color-text-secondary` | navy-700 | Supporting text (dates, captions) |
+| `--color-text-muted` | navy-500 | Placeholders, disabled labels (large text only) |
+| `--color-text-on-accent` | snow | Text on primary/success/father fills |
+| `--color-primary` / `-pressed` / `-edge` | berry-500 / 600 / 700 | Main action button fill, pressed fill, 3D bottom edge |
+| `--color-primary-soft` | berry-100 | Selected chip background |
+| `--color-secondary` / `-pressed` / `-edge` | ice-200 / 300 / 400 | Secondary button |
+| `--color-success` / `-strong` / `-soft` / `-text` | pine-500 / 600 / 100 / 700 | Correct answer, saved, points added |
+| `--color-attention` / `-soft` / `-text` | amber-500 / 100 / 700 | Offline, wrong quiz pick (gentle) |
+| `--color-reward` / `-edge` / `-soft` / `-text` | gold-400 / 600 / 100 / 700 | Points badge, progress fill, stars |
+| `--color-father` / `-soft` | navy-900 / ice-100 | Father mode banner and controls |
+| `--color-danger` | berry-600 | Delete (father mode only) |
+| `--color-focus` | navy-900 | Focus ring (with a 2 px snow gap) |
+| `--color-scrim` | navy-900 @ 45% | Behind sheets and dialogs |
+
+#### Checked contrast (WCAG 2.1)
+
+| Pair | Ratio | Passes |
+|---|---|---|
+| text on surface | 14.6 | AAA |
+| text on bg | 13.7 | AAA |
+| text-secondary on bg | 7.0 | AAA |
+| text-muted on surface | 4.9 | AA |
+| text-on-accent on primary | 5.5 | AA |
+| text-on-accent on success-strong | 6.5 | AA |
+| text on reward (navy on gold) | 8.2 | AAA |
+| reward-text on reward-soft | 5.4 | AA |
+| success-text on success-soft | 7.8 | AAA |
+| attention-text on attention-soft | 5.7 | AA |
+| border-strong on surface | 4.0 | UI 3:1 ✓ |
+| attention ring on surface | 3.3 | UI 3:1 ✓ |
+
+**Never** use `--color-reward` (gold) as text or as a thin line on snow (2.4:1). Gold is a fill, with navy text on it or a `--color-reward-edge` outline around it.
+
+#### Ornament palette (game content, not theme)
+
+The 12 preset colours from PRD Req 11.2.3. They are content, so they do not change with the theme. Each swatch speaks its English name when tapped (free vocabulary practice).
+
+| Name | Hex | Name | Hex |
+|---|---|---|---|
+| red | `#D7263D` | teal | `#1FA6A6` |
+| orange | `#F28C28` | sky blue | `#3FA9F5` |
+| yellow | `#F5C02E` | blue | `#2D5BD3` |
+| lime | `#8BC34A` | purple | `#7A4CC2` |
+| green | `#2E9E5B` | pink | `#F06BA8` |
+| white | `#FFFFFF` | silver | `#B8C2CC` |
+
+White and silver swatches get a `--color-border-strong` outline so they stay visible on light surfaces.
+
+### 3.2 Typography
+
+Font stack: `ui-rounded, "SF Pro Rounded", "Nunito", system-ui, sans-serif`. On iPad Safari `ui-rounded` gives SF Pro Rounded for free, with no font download.
+
+| Token | Size | Weight | Line height | Use |
+|---|---|---|---|---|
+| `--font-size-xs` | 16 px | 500 | 1.3 | Father-mode fine print only |
+| `--font-size-sm` | 18 px | 500 | 1.3 | Dates, captions |
+| `--font-size-md` | 20 px | 500 | 1.3 | Body, list rows (the child minimum) |
+| `--font-size-lg` | 24 px | 700 | 1.3 | Button labels, tile titles |
+| `--font-size-xl` | 32 px | 800 | 1.1 | Screen titles, quiz prompt |
+| `--font-size-2xl` | 40 px | 800 | 1.1 | Quiz card words, goal name |
+| `--font-size-3xl` | 56 px | 800 | 1.1 | Big numbers (points, score), celebrations |
+
+Weights: `--font-weight-regular 500`, `--font-weight-bold 700`, `--font-weight-heavy 800`. No text smaller than 18 px on child screens. Sentence case everywhere; no all-caps (harder for early readers).
+
+### 3.3 Spacing
+
+4-pt base: `--space-1 4` · `--space-2 8` · `--space-3 12` · `--space-4 16` · `--space-5 24` · `--space-6 32` · `--space-7 48` · `--space-8 64`.
+
+| Context | Token |
+|---|---|
+| Gap between tappable items | `--space-3` minimum |
+| Inside buttons and chips | `--space-3` vertical, `--space-5` horizontal |
+| Inside tiles and cards | `--space-5` |
+| Between tiles on the main screen | `--space-5` |
+| Screen edge gutter | `--space-6` (plus safe-area insets) |
+
+### 3.4 Sizing and touch
+
+| Token | Value | Use |
+|---|---|---|
+| `--tap-min` | 60 px | Smallest tappable target on child screens |
+| `--tap-comfort` | 72 px | Main buttons, steppers, picker swatches |
+| `--tap-father-min` | 44 px | Father-mode-only controls (Apple's minimum) |
+| `--icon-sm` / `-md` / `-lg` / `-xl` | 24 / 32 / 48 / 64 px | Icons and emoji |
+| `--quiz-card-size` | 200 px | Quiz answer card (square, 2×2 grid) |
+| `--picker-swatch-size` | 88 px | 12-item picker cells |
+| `--content-max` | 1180 px | Max content width on large iPads |
+
+### 3.5 Radius
+
+`--radius-sm 12` (chips, swatches) · `--radius-md 20` (buttons, rows) · `--radius-lg 28` (tiles, sheets, quiz cards) · `--radius-pill 999` (badges, progress bar, round icon buttons).
+
+### 3.6 Elevation
+
+Blue-tinted, soft shadows (theme tokens, because the tint is theme-specific):
+
+| Token | Use |
+|---|---|
+| `--shadow-1` | Resting tiles and cards |
+| `--shadow-2` | Raised: dragged ornament, open picker |
+| `--shadow-3` | Sheets and dialogs |
+| `--press-depth` (6 px) | "Chunky" 3D bottom edge on buttons; pressing moves the button down by this amount |
+
+### 3.7 Motion
+
+| Token | Value | Use |
+|---|---|---|
+| `--duration-fast` | 120 ms | Press feedback |
+| `--duration-base` | 200 ms | State changes, chip selection |
+| `--duration-slow` | 350 ms | Sheets, screen transitions |
+| `--duration-celebrate` | 1600 ms | Confetti / snow burst, goal reached |
+| `--ease-standard` | `cubic-bezier(.2,.8,.2,1)` | Most motion |
+| `--ease-bounce` | `cubic-bezier(.34,1.56,.64,1)` | Rewards: points pop, correct card, star snap |
+| `--ease-exit` | `cubic-bezier(.4,0,1,1)` | Things leaving the screen |
+
+With `prefers-reduced-motion: reduce`, durations collapse to near zero, bounce becomes standard, and snowfall is turned off. Celebrations then show a static "well done" card.
+
+### 3.8 Layers (z-index)
+
+`--z-base 0` · `--z-raised 10` · `--z-drag 100` · `--z-sheet 200` · `--z-overlay 300` · `--z-toast 400` · `--z-celebration 500`.
+
+### 3.9 Breakpoints
+
+Media queries can't read CSS variables, so breakpoints live in `tokens.ts` and in the table below.
+
+| Name | Width | Devices | Main screen layout |
+|---|---|---|---|
+| `compact` | < 700 px | Phones | One column |
+| `regular` | 700–1023 px | iPad portrait (mini 744 → Air/Pro 834) | 2 columns, tree and character side by side |
+| `wide` | ≥ 1024 px | iPad landscape | 3 columns |
+
+---
+
+## 4. Components
+
+All components: label + icon, at least `--tap-min`, visible pressed state, `:focus-visible` ring (`--color-focus`, 3 px, 2 px gap) for iPads with keyboards.
+
+### 4.1 Button
+
+The one component for actions.
+
+| Variant | Fill / text | Use when |
+|---|---|---|
+| `primary` | `--color-primary` / on-accent, 3D edge `--color-primary-edge` | The one main action on a screen: Save, Start quiz |
+| `secondary` | `--color-secondary` / text, edge `--color-secondary-edge` | Other actions: Cancel, Show more |
+| `ghost` | transparent / text | Low-emphasis actions in father mode |
+| `danger` | `--color-danger` / on-accent | Delete, father mode only, always followed by a confirm dialog |
+| `father` | `--color-father` / on-accent | Father mode actions (Present given, Save goal) |
+
+| Prop | Type | Default | Description |
+|---|---|---|---|
+| `variant` | `'primary' \| 'secondary' \| 'ghost' \| 'danger' \| 'father'` | `'primary'` | |
+| `size` | `'md' \| 'lg'` | `'lg'` | `lg` = `--tap-comfort` high (child); `md` = `--tap-min` |
+| `icon` | `ReactNode` | — | Fluent Emoji or icon before the label |
+| `loading` | `boolean` | `false` | Shows a spinner, keeps width, blocks taps |
+| `disabled` | `boolean` | `false` | |
+
+| State | Visual | Behaviour |
+|---|---|---|
+| Default | Fill + 6 px bottom edge + `--shadow-1` | — |
+| Pressed | Moves down `--press-depth`, edge disappears, `-pressed` fill, `--duration-fast` | Triggers on release |
+| Disabled | 40% opacity, no edge | Not tappable; avoid in child screens (hide the button instead) |
+| Loading | Label replaced by spinner (snowflake spinning) | Not tappable |
+
+### 4.2 IconTile
+
+Big square button with a Fluent Emoji and a label underneath. Used for the main menu (Character, Christmas tree) and activity type choice (English, Climbing).
+
+- Size 120–160 px square, `--radius-lg`, `--color-surface`, `--shadow-1`.
+- Selected: `--color-primary-soft` fill and a 3 px `--color-primary` ring plus a check badge.
+- Accessibility: `role="button"` (or `radio` inside a choice group), name = the label.
+
+### 4.3 Tile (main-screen card)
+
+Container for the 4 main-screen blocks: Goal, Recent activities, Character, Christmas tree.
+
+- `--color-surface`, `--radius-lg`, `--space-5` padding, `--shadow-1`, title in `--font-size-lg` with a leading emoji.
+- Character and Tree tiles are tappable as a whole (open the editor) and show a small "✏️ Edit" chip in the corner.
+
+### 4.4 GoalProgress
+
+Shows the active goal (PRD Req 2).
+
+| Part | Spec |
+|---|---|
+| Goal name | `--font-size-2xl`, heavy |
+| Bar | 32 px high, `--radius-pill`, track `--color-surface-sunken`, fill `--color-reward` with a 2 px `--color-reward-edge` outline |
+| End marker | 🎁 Fluent Emoji at the end of the track |
+| Numbers | "12 / 30 ⭐" in `--font-size-xl`, always shown (the bar alone is not enough) |
+
+| State | Visual |
+|---|---|
+| In progress | As above |
+| Points added | Fill animates to the new value with `--ease-bounce`; "+3" floats up from the bar |
+| Ready | Full bar, gift wiggles, label "Ready! Ask Dad 🎉" |
+| No goal | EmptyState: points balance + "Ask Dad for a new goal!" |
+
+Accessibility: `role="progressbar"` with `aria-valuenow`, `aria-valuemax`, `aria-valuetext="12 of 30 points"`.
+
+### 4.5 PointsBadge
+
+Pill with ⭐ and a number. `--color-reward` fill, `--color-text` number, `--radius-pill`. Sizes `sm` (list rows) and `lg` (headers). When it changes it pops (scale 1 → 1.2 → 1, `--ease-bounce`).
+
+### 4.6 ActivityRow
+
+One history entry (PRD Req 4).
+
+- Layout: activity emoji (📚 English, 🧗 Climbing) · title ("English" / "Climbing: 2× Frog, 1× 4b") · date ("Today", "Yesterday", "Mon 8 Dec") · `PointsBadge sm` "+3".
+- Height ≥ `--tap-min`. Child: not interactive. Father mode: tapping opens the edit sheet; a trailing ✏️ is shown.
+
+### 4.7 Stepper
+
+Number of climbed routes per route type.
+
+- Big − and + buttons (`--tap-comfort`, round), number in `--font-size-2xl` between them.
+- Minimum 0, maximum 30. At 0 the − button fades to 40%; at max the + button does.
+- Each + press gives a small bounce on the number.
+- Accessibility: `role="spinbutton"`, `aria-valuenow`, label "Frog routes".
+
+### 4.8 ChoiceChips
+
+A single-choice row of chips: date (Today / Yesterday / pick day), size (Small / Large), route type.
+
+- Chip: `--tap-min` high, `--radius-sm`, `--color-surface`, `--color-border-strong` outline.
+- Selected: `--color-primary-soft` fill, 3 px `--color-primary` ring, ✓ icon. Selection is never colour alone.
+- Accessibility: `role="radiogroup"` with `role="radio"` chips.
+
+### 4.9 OptionGrid
+
+The 12-item picker used everywhere the PRD says "one out of 12": hats, glasses, dresses, shoes, bubble patterns, colours, stars, ornaments, tinsel, garland.
+
+| Prop | Type | Description |
+|---|---|---|
+| `options` | `{ id, label, render }[]` | Items to show (render = SVG preview or emoji) |
+| `value` | `string \| null` | Selected id; `null` = none |
+| `allowNone` | `boolean` | Adds a "None" cell first (🚫 + "None"). Required for character slots (PRD Req 1.2.6) |
+| `columns` | `number` | 4 on `regular`, 6 on `wide` |
+| `speakLabel` | `boolean` | Speaks the English name on tap (default true for colours and quiz-like content) |
+
+- Cell: `--picker-swatch-size`, `--radius-sm`, `--color-surface-sunken`.
+- Selected cell: 3 px `--color-primary` ring + ✓ badge in the corner.
+- Tapping a cell updates the live preview at once; nothing is saved until the editor's Save button.
+
+### 4.10 QuizCard
+
+One of 4 answer cards (PRD Req 13).
+
+| Part | Spec |
+|---|---|
+| Card | `--quiz-card-size` square, `--radius-lg`, `--color-surface`, `--shadow-1` |
+| Picture | Fluent Emoji or AI gap-fill picture, 120 px |
+| Word | English word, `--font-size-2xl`, heavy |
+
+| State | Visual | Behaviour |
+|---|---|---|
+| Idle | As above | Tappable |
+| Pressed | Scales to 0.96 | — |
+| Correct (picked) | `--color-success-soft` fill, 4 px `--color-success` ring, ✓ badge, bounce | Plays a happy sound; score dot fills; next question after 900 ms |
+| Wrong (picked) | `--color-attention-soft` fill, 3 px `--color-attention` ring, "🤔" badge. No red, no X | Gentle sound |
+| Revealed correct | Same as Correct, plus a pulsing ring | Shown after a wrong pick; word is spoken; "Next ▶" button appears |
+| Dimmed | 40% opacity | Other cards after an answer |
+
+Accessibility: the 4 cards are a `role="radiogroup"` named by the question; each card's name is the word.
+
+### 4.11 QuizHeader
+
+- Question text ("Pick a dog") in `--font-size-xl` with a round 🔊 IconButton (`--tap-comfort`) that replays it.
+- Progress: a row of 10 (or 3) snowflake dots; correct answers fill them with `--color-success`. Wrong answers don't remove anything.
+- No timer, ever.
+
+### 4.12 PinPad
+
+Father mode entry (PRD Req 15).
+
+- 4 dots + a 3×4 keypad (1–9, ⌫, 0, ✓), keys `--tap-father-min` at least, `--color-father` theme.
+- Wrong PIN: dots shake (`--duration-slow`), then clear. After 5 wrong tries, wait 30 seconds (enforced by the server).
+- Lives in a Sheet with the title "Dad mode".
+
+### 4.13 Sheet
+
+Bottom sheet (portrait) or centred dialog (landscape) for: record activity, edit activity, define goal, PIN.
+
+- `--color-surface`, `--radius-lg` top corners, `--shadow-3`, `--color-scrim` behind, opens with `--duration-slow` `--ease-standard`.
+- Always has a visible close button (✕, `--tap-min`) top-right. Child sheets don't close on scrim tap (prevents losing input by accident).
+- Accessibility: `role="dialog"`, `aria-modal="true"`, focus moves in and is trapped.
+
+### 4.14 Toast
+
+Short message at the top: "Saved! ⭐ +3" (success) or "No internet. Try again 🔄" (attention, with a Try again button). Success toasts auto-hide after 2.5 s; attention toasts stay until dismissed or retried. `role="status"` (success) / `role="alert"` (attention).
+
+### 4.15 EmptyState
+
+Emoji (64 px) + one short sentence + optional action. Used for "Ask Dad for a new goal!", "No activities yet — add your first one!", an empty tree.
+
+### 4.16 Celebration
+
+Full-screen overlay for: goal reached, quiz finished (10/10), points earned after a save.
+
+- Snow-and-confetti burst in ornament palette colours, `--duration-celebrate`, big text in `--font-size-3xl`.
+- Tap anywhere or "Continue ▶" to close. Never blocks for more than 3 s without a way out.
+- Reduced motion: a static card with the same text.
+
+### 4.17 FatherModeBar
+
+Shown at the top while father mode is on, so it's always obvious.
+
+- Full-width `--color-father` bar, "👨 Dad mode" + "Exit" button.
+- Father mode exits on its own after 5 minutes of no activity, or when the app goes to the background.
+
+### 4.18 DragItem and TreeCanvas
+
+For the Christmas tree game (PRD Req 11.7).
+
+- `DragItem`: on touch-down lifts (scale 1.1, `--shadow-2`, `--z-drag`). Uses Pointer Events with `touch-action: none` (not HTML5 drag-and-drop, which is unreliable on iPad Safari).
+- `TreeCanvas`: SVG tree. Hanging items drop only inside the tree outline; outside, they fly back with `--ease-bounce`. The star snaps to the top slot. Tinsel and garland snap to 3 fixed rows each.
+- When a limit is reached (30 hanging items, 1 star, 3+3 rows), the item's tray button shows a "Full" badge and drags are refused with a gentle wiggle.
+- Tapping a placed item opens a small popover: Change / Remove.
+
+---
+
+## 5. Patterns
+
+### 5.1 Main screen
+
+- `wide` (iPad landscape): 3 columns. Left column Goal + Recent activities; middle Character; right Christmas tree. Bottom-right floating primary button "➕ Add activity". Menu tiles (Character, Christmas tree) under the goal. FatherMode button: small 👨 icon in the top-right corner, `--tap-min`, deliberately low emphasis.
+- `regular` (portrait): Goal full width on top; Character and Tree side by side; Recent activities below.
+- `compact`: single column in the same order.
+
+### 5.2 Record activity
+
+Sheet → step 1 choose type (two IconTiles: 📚 English, 🧗 Climbing) → step 2 details (English: date chips only; Climbing: date chips + one Stepper per route type, with a live "= 3 ⭐" total) → primary "Save" → Toast "Saved! ⭐ +3" + points pop on GoalProgress → bonus quiz (3 correct).
+
+### 5.3 Save → quiz flow (PRD Req 12)
+
+1. Save completes on the server first.
+2. Success feedback (Toast + points animation).
+3. Quiz screen slides in with a "Start ▶" button (needed on iPad: speech can only start after a tap).
+4. Quiz ends with a Celebration, then returns to where Kaya was.
+
+Daily first-open quiz uses the same screen with a target of 10.
+
+### 5.4 Editors (Character, Tree)
+
+Split layout: live preview on the left (60%), tabs + OptionGrid on the right (40%); stacked in portrait. Tabs are icon + label (🎩 Hat, 👓 Glasses, 👗 Dress, 👟 Shoes). Save (primary) and Cancel (secondary) at the bottom. Leaving with unsaved changes asks "Keep your changes?" with Save / Don't save.
+
+### 5.5 Father mode
+
+Entered via PinPad. Shows FatherModeBar; ActivityRows become editable; a "Dad" menu appears with: Goal, Point rules, Route types, Change PIN, Full history. Delete always opens a confirm dialog: "Delete this activity? Kaya will lose 3 ⭐." with danger + secondary buttons.
+
+### 5.6 Feedback and errors
+
+| Situation | Pattern |
+|---|---|
+| Saved | Success Toast + points animation |
+| Offline when saving | Attention Toast with "Try again"; the sheet stays open with Kaya's input intact |
+| Server error | Same as offline, text "Something went wrong. Try again 🔄" |
+| Loading | Skeleton tiles in `--color-surface-sunken`, no spinners longer than 1 s without a skeleton |
+| Wrong quiz answer | QuizCard "Revealed correct" state, spoken word, Next |
+
+---
+
+## 6. iPad and Safari rules
+
+- `viewport-fit=cover`; pad with `env(safe-area-inset-*)` (the home indicator and rounded corners).
+- Use `100dvh`, not `100vh` (Safari toolbars).
+- `touch-action: manipulation` on all controls (no double-tap zoom); `touch-action: none` on drag areas.
+- `-webkit-touch-callout: none` and `user-select: none` on game elements, pictures and buttons (no long-press menus).
+- `-webkit-tap-highlight-color: transparent`; our own pressed states replace it.
+- Speech (`speechSynthesis`) and sounds start only after a user tap. Pick an `en-US` or `en-GB` voice and slow it a little (rate 0.9).
+- Home Screen PWA: `theme-color` = `--color-bg` value (`#F3F8FC`), `display: standalone`, landscape and portrait both supported.
+- Test on: iPad (10th gen, 820×1180) and iPad mini (744×1133) in both orientations.
+
+---
+
+## 7. Do's and Don'ts
+
+| ✅ Do | ❌ Don't |
+|---|---|
+| Use semantic tokens (`--color-primary`) | Use palette variables or hex codes in components |
+| Pair every icon with an English label | Ship icon-only buttons on child screens |
+| Speak quiz prompts and colour names | Rely on Kaya reading instructions |
+| Show wrong answers calmly with the right one | Use red, ✗, buzzers or "Wrong!" |
+| Put delete and edit behind father mode | Put destructive actions on child screens |
+| Use gold as a fill with navy text | Use gold for text or thin lines on white |
+| Keep targets ≥ 60 px, gaps ≥ 12 px | Pack small targets together |
+| Respect reduced motion | Animate without a reduced-motion fallback |
+
+---
+
+## 8. Open questions
+
+- **Sound set:** which sounds for correct, gentle wrong, points and celebration (and should they be theme tokens)? Proposal: one short, soft set; a mute toggle in father mode.
+- **Doll proportions and art style:** need one reference sketch before drawing 48 clothing layers, so all of them line up.
+- **App icon and splash screen:** not covered yet; should follow the Winter palette.

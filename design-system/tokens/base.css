@@ -1,0 +1,97 @@
+/*
+ * Kaya design system — base element styles and iPad / Safari touch rules.
+ * Load after tokens.css and the theme file.
+ */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  font-family: var(--font-family);
+  font-size: 100%; /* 1rem = 16px */
+  font-weight: var(--font-weight-regular);
+  line-height: var(--line-height-normal);
+  color: var(--color-text);
+  background-color: var(--color-bg);
+  -webkit-text-size-adjust: 100%;
+  -webkit-tap-highlight-color: transparent;
+}
+
+body {
+  margin: 0;
+  min-height: 100dvh;
+  font-size: var(--font-size-md);
+  background: var(--theme-background), var(--color-bg);
+  background-attachment: fixed;
+  padding: var(--safe-top) var(--safe-right) var(--safe-bottom) var(--safe-left);
+  overscroll-behavior: none;
+}
+
+h1,
+h2,
+h3 {
+  margin: 0;
+  font-weight: var(--font-weight-heavy);
+  line-height: var(--line-height-tight);
+}
+
+h1 { font-size: var(--font-size-xl); }
+h2 { font-size: var(--font-size-lg); }
+h3 { font-size: var(--font-size-md); }
+
+p {
+  margin: 0;
+}
+
+img,
+svg {
+  display: block;
+  max-width: 100%;
+}
+
+/* Controls: no double-tap zoom, no long-press menus, no text selection */
+button,
+[role="button"],
+[role="radio"],
+a {
+  font: inherit;
+  color: inherit;
+  touch-action: manipulation;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
+button {
+  border: 0;
+  background: none;
+  padding: 0;
+  cursor: pointer;
+}
+
+/* Pictures and game pieces must not open the iOS long-press menu */
+img,
+.no-callout {
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-user-drag: none;
+}
+
+/* Drag areas (Christmas tree): the app handles every touch itself */
+[data-drag-area] {
+  touch-action: none;
+}
+
+/* Focus ring for iPads with a keyboard */
+:focus-visible {
+  outline: var(--focus-ring-width) solid var(--color-focus);
+  outline-offset: var(--focus-ring-gap);
+}
+
+:focus:not(:focus-visible) {
+  outline: none;
+}

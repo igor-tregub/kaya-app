@@ -1,0 +1,97 @@
+/*
+ * Kaya design system — theme-independent scales.
+ * Same values in every theme. Colours, shadows and backgrounds live in the theme file (winter.css).
+ * Spec: design-system/README.md
+ */
+
+:root {
+  /* Typography */
+  --font-family: ui-rounded, "SF Pro Rounded", "Nunito", system-ui, -apple-system, sans-serif;
+
+  --font-size-xs: 1rem;      /* 16px — father-mode fine print only */
+  --font-size-sm: 1.125rem;  /* 18px — dates, captions */
+  --font-size-md: 1.25rem;   /* 20px — body (child minimum) */
+  --font-size-lg: 1.5rem;    /* 24px — button labels, tile titles */
+  --font-size-xl: 2rem;      /* 32px — screen titles, quiz prompt */
+  --font-size-2xl: 2.5rem;   /* 40px — quiz words, goal name */
+  --font-size-3xl: 3.5rem;   /* 56px — big numbers, celebrations */
+
+  --font-weight-regular: 500;
+  --font-weight-bold: 700;
+  --font-weight-heavy: 800;
+
+  --line-height-tight: 1.1;
+  --line-height-normal: 1.3;
+
+  /* Spacing (4pt base) */
+  --space-1: 0.25rem;  /* 4px */
+  --space-2: 0.5rem;   /* 8px */
+  --space-3: 0.75rem;  /* 12px */
+  --space-4: 1rem;     /* 16px */
+  --space-5: 1.5rem;   /* 24px */
+  --space-6: 2rem;     /* 32px */
+  --space-7: 3rem;     /* 48px */
+  --space-8: 4rem;     /* 64px */
+
+  /* Sizing and touch */
+  --tap-min: 60px;
+  --tap-comfort: 72px;
+  --tap-father-min: 44px;
+
+  --icon-sm: 24px;
+  --icon-md: 32px;
+  --icon-lg: 48px;
+  --icon-xl: 64px;
+
+  --quiz-card-size: 200px;
+  --picker-swatch-size: 88px;
+  --content-max: 1180px;
+
+  /* Radius */
+  --radius-sm: 12px;
+  --radius-md: 20px;
+  --radius-lg: 28px;
+  --radius-pill: 999px;
+
+  /* Press depth for "chunky" 3D buttons */
+  --press-depth: 6px;
+
+  /* Focus ring */
+  --focus-ring-width: 3px;
+  --focus-ring-gap: 2px;
+
+  /* Motion */
+  --duration-fast: 120ms;
+  --duration-base: 200ms;
+  --duration-slow: 350ms;
+  --duration-celebrate: 1600ms;
+
+  --ease-standard: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --ease-bounce: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --ease-exit: cubic-bezier(0.4, 0, 1, 1);
+
+  /* Layers */
+  --z-base: 0;
+  --z-raised: 10;
+  --z-drag: 100;
+  --z-sheet: 200;
+  --z-overlay: 300;
+  --z-toast: 400;
+  --z-celebration: 500;
+
+  /* Safe areas (iPad home indicator, rounded corners) */
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-right: env(safe-area-inset-right, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-left: env(safe-area-inset-left, 0px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --duration-fast: 1ms;
+    --duration-base: 1ms;
+    --duration-slow: 1ms;
+    --duration-celebrate: 1ms;
+    --ease-bounce: var(--ease-standard);
+  }
+}

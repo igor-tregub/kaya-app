@@ -172,8 +172,8 @@ Visual language, tokens, components and patterns: [design-system/README.md](desi
 ## Assets
 
 1. Quiz pictures: **Microsoft Fluent Emoji** (MIT licence) wherever a matching noun exists;  
-2. Nouns not covered by Fluent Emoji: AI-generated images in Fluent Emoji's 3D style, reviewed before use, so all cards look like one set;  
-3. Funny ornaments and star-like toys: Fluent Emoji (e.g. hot-dog);  
+2. Quiz pictures use Fluent Emoji's **flat** style (SVG). Nouns not covered by Fluent Emoji get custom SVG pictures hand-drawn to match the flat style (same canvas, soft gradients, no outlines), each checked for recognisability before use. Words whose picture stays unclear are dropped from the list;  
+3. Funny ornaments and star-like toys: Fluent Emoji, flat style (e.g. hot-dog);  
 4. Bubbles, colouring patterns, tinsel and garlands: SVG with CSS colours;  
 5. Doll and clothes: custom SVG layers (Req 1.2.7);  
 6. All assets are listed in a manifest (each quiz word stores its picture path), so art can be replaced later without code changes.

@@ -318,7 +318,7 @@ One of 4 answer cards (PRD Req 13).
 | Part | Spec |
 |---|---|
 | Card | `--quiz-card-size` square, `--radius-lg`, `--color-surface`, `--shadow-1` |
-| Picture | Fluent Emoji or AI gap-fill picture, 120 px |
+| Picture | Fluent Emoji (flat style) or a custom SVG drawn in the same style, 120 px |
 | Word | English word, `--font-size-2xl`, heavy |
 
 | State | Visual | Behaviour |

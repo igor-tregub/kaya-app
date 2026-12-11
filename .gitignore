@@ -29,3 +29,6 @@ seed.local.*
 *.log
 .vscode/
 .idea/
+
+# Generated review images (quiz contact sheets)
+tmp/

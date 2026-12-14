@@ -1,5 +1,6 @@
 import { env } from 'cloudflare:workers';
 import { eq } from 'drizzle-orm';
+import { restoreDatabase, snapshotDatabase } from '../test/reset';
 import { getDb } from './client';
 import { activityTypes, children, families, routeTypes } from './schema';
 
@@ -23,12 +24,25 @@ it('seeds the default family, child and point rules', async () => {
 });
 
 describe('test isolation', () => {
-  it('writes data', async () => {
-    await getDb(env).update(children).set({ spentPoints: 99 }).where(eq(children.id, 'child-1'));
-    const [c] = await getDb(env).select().from(children);
-    expect(c.spentPoints).toBe(99);
+  it('restoreDatabase puts the seeded state back after changes and deletions', async () => {
+    const snapshot = await snapshotDatabase();
+    const db = getDb(env);
+    await db.update(children).set({ spentPoints: 99 }).where(eq(children.id, 'child-1'));
+    await db.delete(routeTypes);
+    await restoreDatabase(snapshot);
+    const [c] = await db.select().from(children);
+    expect(c.spentPoints).toBe(0);
+    expect(await db.select().from(routeTypes)).toHaveLength(4);
   });
-  it('sees the seeded state again in the next test', async () => {
+
+  // Two tests on purpose: the second only means something if the first really wrote.
+  let dirtied = false;
+  it('leaves changes behind for the next test (writer)', async () => {
+    await getDb(env).update(children).set({ spentPoints: 99 }).where(eq(children.id, 'child-1'));
+    dirtied = true;
+  });
+  it('beforeEach restored the seed after the writer ran', async ({ skip }) => {
+    skip(!dirtied);
     const [c] = await getDb(env).select().from(children);
     expect(c.spentPoints).toBe(0);
   });

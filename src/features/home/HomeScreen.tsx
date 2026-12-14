@@ -1,6 +1,7 @@
 import { useRef } from 'react';
 import { useNavigate } from 'react-router';
 import type { AppState } from '../../../shared/types';
+import { usePageHidden } from '../../lib/usePageHidden';
 import { FrostCard } from './FrostCard';
 import { GoalSign } from './GoalSign';
 import { HomeScene } from './HomeScene';
@@ -22,6 +23,7 @@ export interface HomeScreenProps {
 /** The main screen: the illustrated scene with the goal, recent activities and big buttons over it. */
 export function HomeScreen({ state, onAddActivity = nothingYet, onDad = nothingYet }: HomeScreenProps) {
   const navigate = useNavigate();
+  const hidden = usePageHidden();
   const signRef = useRef<HTMLDivElement>(null);
   const cardRef = useRef<HTMLDivElement>(null);
   const overlays = useOverlayEdges(signRef, cardRef);
@@ -29,7 +31,7 @@ export function HomeScreen({ state, onAddActivity = nothingYet, onDad = nothingY
   const decorateTree = () => void navigate('/game/tree');
 
   return (
-    <main className={styles.home}>
+    <main className={`${styles.home} ${hidden ? styles.paused : ''}`}>
       <HomeScene state={state} overlays={overlays} onDollTap={dressUp} onTreeTap={decorateTree} />
       <Snowfall />
       <div className={styles.overlay}>

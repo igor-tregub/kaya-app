@@ -15,10 +15,6 @@
   animation: tilt 900ms var(--ease-standard);
 }
 
-.paused {
-  animation-play-state: paused;
-}
-
 @keyframes sway {
   from {
     transform: rotate(-1.5deg);

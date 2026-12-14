@@ -1,5 +1,5 @@
-import { fireEvent, render } from '@testing-library/react';
-import { vi } from 'vitest';
+import { act, fireEvent, render } from '@testing-library/react';
+import { afterEach, vi } from 'vitest';
 import { ArtImage, slotTransform } from './ArtImage';
 import { type ArtRef, dollArt } from './manifest';
 
@@ -47,4 +47,44 @@ it('draws nothing when the file fails, instead of a giant broken-picture icon', 
 
   rerender(ui(dollArt.eyesClosed));
   expect(container.querySelector('image')).toBeInTheDocument();
+});
+
+describe('retrying a failed file', () => {
+  afterEach(() => vi.restoreAllMocks());
+
+  const failed = () => {
+    const view = render(
+      <svg>
+        <ArtImage art={dollArt.base} />
+      </svg>,
+    );
+    fireEvent.error(view.container.querySelector('image')!);
+    expect(view.container.querySelector('image')).not.toBeInTheDocument();
+    return view.container;
+  };
+
+  it('tries again when the browser comes back online', () => {
+    const container = failed();
+    act(() => void window.dispatchEvent(new Event('online')));
+    expect(container.querySelector('image')).toBeInTheDocument();
+  });
+
+  it('tries again when the page becomes visible, not when it goes to the background', () => {
+    const visibility = vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden');
+    const container = failed();
+    act(() => void document.dispatchEvent(new Event('visibilitychange')));
+    expect(container.querySelector('image')).not.toBeInTheDocument();
+    visibility.mockReturnValue('visible');
+    act(() => void document.dispatchEvent(new Event('visibilitychange')));
+    expect(container.querySelector('image')).toBeInTheDocument();
+  });
+
+  it('waits for the next sign when the retry fails too', () => {
+    const container = failed();
+    act(() => void window.dispatchEvent(new Event('online')));
+    fireEvent.error(container.querySelector('image')!);
+    expect(container.querySelector('image')).not.toBeInTheDocument();
+    act(() => void window.dispatchEvent(new Event('online')));
+    expect(container.querySelector('image')).toBeInTheDocument();
+  });
 });

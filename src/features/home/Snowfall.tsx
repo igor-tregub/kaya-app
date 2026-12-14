@@ -1,6 +1,5 @@
 import { type CSSProperties, useState } from 'react';
 import { prefersReducedMotion } from '../../lib/motion';
-import { usePageHidden } from '../../lib/usePageHidden';
 import styles from './Snowfall.module.css';
 
 const FLAKES = 30;
@@ -26,11 +25,10 @@ function randomFlake(): CSSProperties {
 
 /** Falling snow over its positioned parent; decoration only. */
 export function Snowfall() {
-  const hidden = usePageHidden();
   const [flakes] = useState(() => (snowfallAllowed() ? Array.from({ length: FLAKES }, randomFlake) : []));
   if (flakes.length === 0) return null;
   return (
-    <div className={`${styles.snow} ${hidden ? styles.paused : ''}`} aria-hidden="true">
+    <div className={styles.snow} aria-hidden="true">
       {flakes.map((style, i) => (
         <span key={i} className={styles.flake} style={style} />
       ))}

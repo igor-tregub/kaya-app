@@ -13,10 +13,6 @@
   animation: fall linear infinite;
 }
 
-.paused .flake {
-  animation-play-state: paused;
-}
-
 @keyframes fall {
   to {
     transform: translate(var(--drift), 110vh);

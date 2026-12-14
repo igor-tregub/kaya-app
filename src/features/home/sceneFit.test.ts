@@ -13,6 +13,32 @@ it.each([
   expect(fit(w, h)).toEqual({ scale: 1, dx: 0, dy: 0 });
 });
 
+it('leaves the three standard landscape sizes alone with the signs measured in the browser', () => {
+  // Bottom edge of the sign for a one-line goal name (Lego), in CSS pixels.
+  for (const [w, h, sign] of [[1180, 820, 130], [1133, 744, 130], [844, 390, 88]] as const) {
+    expect(fit(w, h, 0, { sign, card: 305 })).toEqual({ scale: 1, dx: 0, dy: 0 });
+  }
+});
+
+it('shrinks in a resizable landscape window when a tall sign would cover the star', () => {
+  const [w, h] = [1100, 600];
+  const sign = 230;
+  const { scale, dx, dy } = fit(w, h, 0, { sign, card: 0 });
+  expect(scale).toBeLessThan(1);
+  const px = Math.max(w / 2400, h / 1350);
+  const topCrop = (1350 - h / px) / 2;
+  const starTopPx = ((scene.keepOut[1]!.y * scale + dy) - topCrop) * px;
+  expect(starTopPx).toBeGreaterThanOrEqual(sign - 0.01);
+  // Feet stay on the ground and the pair stays centred.
+  expect(scene.treeSlot.y * scale + dy).toBeCloseTo(scene.treeSlot.y, 5);
+  const centre = (scene.dollSlot.x - scene.dollSlot.height * (120 / 520) + scene.treeSlot.x + scene.treeSlot.height * (290 / 720)) / 2;
+  expect(centre * scale + dx).toBeCloseTo(centre, 5);
+});
+
+it('never shrinks landscape below the minimum', () => {
+  expect(fit(1100, 600, 0, { sign: 590, card: 0 }).scale).toBe(0.35);
+});
+
 it.each([
   [820, 1180],
   [744, 1133],

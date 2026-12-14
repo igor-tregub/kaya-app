@@ -58,10 +58,6 @@
   }
 }
 
-.paused .smoke {
-  animation-play-state: paused;
-}
-
 @media (prefers-reduced-motion: reduce) {
   .smoke {
     display: none;

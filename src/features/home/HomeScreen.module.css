@@ -10,6 +10,12 @@
   -webkit-touch-callout: none;
 }
 
+/* In the background every idle animation below (snow, smoke, lights, doll, gift) stands still. */
+.paused,
+.paused * {
+  animation-play-state: paused !important;
+}
+
 /* Landscape: card left, sign in the middle, Dad right; menu and "Add activity" in the bottom corners. */
 .overlay {
   --gutter: var(--space-5);

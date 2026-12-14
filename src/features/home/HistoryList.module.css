@@ -39,19 +39,10 @@
   transform: translateY(2px);
 }
 
-/* With 3 activities or fewer there is only more to see where the card shortens them. */
-.onlyWhenShortened {
-  display: none;
-}
-
 @media (max-width: 699px), (orientation: portrait) and (max-height: 900px), (orientation: landscape) and (max-height: 559px) {
   .preview {
     --activity-lines: 1;
     gap: 0;
-  }
-
-  .onlyWhenShortened {
-    display: grid;
   }
 
   .empty > div {

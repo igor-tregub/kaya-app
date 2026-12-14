@@ -82,6 +82,31 @@ it('keeps the old item until the new one has loaded', () => {
   expect(image('winter-coat')).not.toBeInTheDocument();
 });
 
+it('keeps the old item when the new file fails to load', () => {
+  const { image, wear, load, fail, doll } = setup({ ...naked, dress: 'winter-coat' });
+  load('base');
+  load('winter-coat');
+  wear({ ...naked, dress: 'party-dress' });
+  fail('party-dress');
+  expect(doll).toBeVisible();
+  expect(image('winter-coat')).toBeVisible();
+  expect(image('party-dress')).not.toBeInTheDocument();
+});
+
+it('stays hidden while the base is missing, however late or broken, and appears when it loads', () => {
+  const { doll, load, fail, clothes } = setup({ ...naked, hat: 'santa-hat' });
+  load('santa-hat');
+  expect(doll).not.toBeVisible();
+  act(() => vi.advanceTimersByTime(10_000));
+  expect(doll).not.toBeVisible();
+  fail('base');
+  expect(doll).not.toBeVisible();
+  expect(clothes()).toHaveLength(1);
+  act(() => void window.dispatchEvent(new Event('online')));
+  load('base');
+  expect(doll).toBeVisible();
+});
+
 it('takes an item off at once, and waits again when it is put back on', () => {
   const { image, wear, load } = setup({ ...naked, hat: 'crown' });
   load('base');

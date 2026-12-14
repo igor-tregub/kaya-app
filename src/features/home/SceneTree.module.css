@@ -49,10 +49,6 @@
   }
 }
 
-.paused .twinkle {
-  animation-play-state: paused;
-}
-
 @media (prefers-reduced-motion: reduce) {
   .twinkle,
   .jiggling .star,

@@ -12,7 +12,7 @@ export function ActivityRow({ activity, now }: { activity: ActivityDto; now: Dat
         {activity.emoji}
       </span>
       <div>
-        <p className={styles.what}>{describeActivity(activity)}</p>
+        <p className={styles.what} data-clampable>{describeActivity(activity)}</p>
         <p className={styles.when}>{formatActivityDate(activity.date, now)}</p>
       </div>
       <span className={styles.points}>

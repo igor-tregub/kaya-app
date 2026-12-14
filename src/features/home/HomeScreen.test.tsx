@@ -4,6 +4,7 @@ import { afterEach, beforeEach, vi } from 'vitest';
 import type { AppState } from '../../../shared/types';
 import { makeState } from '../../test-fixtures';
 import { HomeScreen } from './HomeScreen';
+import styles from './HomeScreen.module.css';
 import dollStyles from './SceneDoll.module.css';
 
 function Where() {
@@ -114,4 +115,21 @@ it('dresses an undressed saved character in the starter outfit, only for show', 
 it('shows exactly what she saved once she wears anything', () => {
   const { clothes } = setup({ character: { name: '', hat: 'crown', glasses: null, dress: null, shoes: null } });
   expect(clothes()).toEqual(['/art/clothes/hat/crown.svg']);
+});
+
+describe('idle motion while the page is hidden', () => {
+  afterEach(() => vi.restoreAllMocks());
+
+  it('pauses everything from one flag on the home root', () => {
+    const visibility = vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('visible');
+    setup();
+    const root = screen.getByRole('main');
+    expect(root).not.toHaveClass(styles.paused!);
+    visibility.mockReturnValue('hidden');
+    act(() => void document.dispatchEvent(new Event('visibilitychange')));
+    expect(root).toHaveClass(styles.paused!);
+    visibility.mockReturnValue('visible');
+    act(() => void document.dispatchEvent(new Event('visibilitychange')));
+    expect(root).not.toHaveClass(styles.paused!);
+  });
 });

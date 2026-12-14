@@ -18,9 +18,11 @@ export type OverlayEdges = { sign: number; card: number };
 export type ActorsFit = { scale: number; dx: number; dy: number };
 
 /**
- * Where the doll and tree go when a portrait screen does not show the whole scene: both stand
- * on one ground line above the bottom buttons, inside the visible width, and are scaled down
- * together when the width, the goal sign or the activities card leaves too little room.
+ * Where the doll and tree go. On a portrait screen, which does not show the whole scene, both
+ * stand on one ground line above the bottom buttons, inside the visible width, and are scaled
+ * down together when the width, the goal sign or the activities card leaves too little room.
+ * In landscape they stay on their ground and shrink towards it only when a tall goal sign
+ * (long name, ready message, short window) would cover the tree's star.
  * Scene units; scale 1 without a shift leaves both in their slots.
  */
 export function fitActors(
@@ -28,18 +30,30 @@ export function fitActors(
   scene: SceneArt,
   overlays: OverlayEdges = { sign: 0, card: 0 },
 ): ActorsFit {
-  if (width >= height) return { scale: 1, dx: 0, dy: 0 };
-
-  const unitsPerPx = canvas.scene.height / height;
   const { dollSlot, treeSlot, portraitFocusX } = scene;
   const groundY = treeSlot.y;
+  const starTop = Math.min(...scene.keepOut.map((zone) => zone.y));
+
+  if (width >= height) {
+    // The scene is scaled to cover the screen, so a window that is wide for its height crops the top and bottom.
+    const unitsPerPx = 1 / Math.max(width / canvas.scene.width, height / canvas.scene.height);
+    const cropTop = (canvas.scene.height - height * unitsPerPx) / 2;
+    const scale = Math.max(
+      MIN_SCALE,
+      Math.min(1, (groundY - cropTop - overlays.sign * unitsPerPx) / (groundY - starTop)),
+    );
+    if (scale === 1) return { scale: 1, dx: 0, dy: 0 };
+    const centre = (dollSlot.x - dollSlot.height * DOLL_REACH + treeSlot.x + treeSlot.height * TREE_REACH) / 2;
+    return { scale, dx: centre * (1 - scale), dy: groundY * (1 - scale) };
+  }
+
+  const unitsPerPx = canvas.scene.height / height;
   const lowestFeetY = canvas.scene.height - (BOTTOM_BUTTONS_PX + safeBottom) * unitsPerPx;
   const newGroundY = Math.min(groundY, lowestFeetY + (groundY - dollSlot.y));
 
   const left = dollSlot.x - dollSlot.height * DOLL_REACH;
   const right = treeSlot.x + treeSlot.height * TREE_REACH;
   const fillable = width * unitsPerPx * FILL;
-  const starTop = Math.min(...scene.keepOut.map((zone) => zone.y));
   const scale = Math.max(
     MIN_SCALE,
     Math.min(

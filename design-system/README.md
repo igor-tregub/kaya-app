@@ -281,7 +281,7 @@ Shows the active goal (PRD Req 2). On the main screen it sits inside the GoalSig
 | Part | Spec |
 |---|---|
 | Goal name | `--font-size-2xl`, heavy |
-| Bar | 32 px high, `--radius-pill`, track `--color-surface-sunken`, fill `--color-reward` with a 2 px `--color-reward-edge` outline |
+| Bar | 26 px high, `--radius-pill`, track `--color-surface-sunken`, fill `--color-reward` with a 2 px `--color-reward-edge` outline |
 | End marker | 🎁 Fluent Emoji at the end of the track |
 | Numbers | "12 / 30 ⭐" in `--font-size-xl`, always shown (the bar alone is not enough) |
 
@@ -303,7 +303,7 @@ Pill with ⭐ and a number. `--color-reward` fill, `--color-text` number, `--rad
 One history entry (PRD Req 4).
 
 - Layout: activity emoji (📚 English, 🧗 Climbing) · title ("English" / "Climbing: 2× Frog, 1× 4b") · date ("Today", "Yesterday", "Mon 8 Dec") · `PointsBadge sm` "+3".
-- Height ≥ `--tap-min`. Child: not interactive. Father mode: tapping opens the edit sheet; a trailing ✏️ is shown.
+- Height about 52 px (emoji 26 px plus padding); the rows are not tappable for the child, so they need not reach `--tap-min`. Father mode: tapping opens the edit sheet; a trailing ✏️ is shown.
 
 ### 4.7 Stepper
 
@@ -453,7 +453,7 @@ Big round game button over the scene: 88 px (`--tap-comfort` + ring), fill colou
 The Scene (4.19) fills the screen; overlays respect safe areas.
 
 - `wide` (iPad landscape): GoalSign top-centre; FrostCard with recent activities top-left; Dad RoundButton top-right; menu RoundButtons (👗 🎄) bottom-left; primary RoundButton "➕ Add activity" bottom-right. Doll and tree stand in the middle of the clearing.
-- `regular` (iPad portrait) and `compact` (phones): GoalSign top, full width minus gutters; Dad button top-right corner; scene cropped around doll and tree; FrostCard bottom-left above the menu buttons; "➕ Add activity" bottom-right.
+- `regular` (iPad portrait) and `compact` (phones): GoalSign top, full width minus gutters; Dad button top-right corner; scene cropped around doll and tree; FrostCard hangs under the GoalSign (in portrait the doll stands lower and the card must not cover her), as in the approved sample; "➕ Add activity" bottom-right.
 - Overlays never cover the doll's face or the tree's star (keep-out zones defined in scene coordinates in the art manifest).
 
 ### 5.2 Record activity

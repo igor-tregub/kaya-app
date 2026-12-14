@@ -4,7 +4,6 @@ import { defaultTheme } from '../../../design-system/tokens/tokens';
 import { ArtImage, slotTransform } from '../../art/ArtImage';
 import { type ArtRef, canvas, dollArt, sceneArt, treeArt } from '../../art/manifest';
 import { prefersReducedMotion } from '../../lib/motion';
-import { usePageHidden } from '../../lib/usePageHidden';
 import { useViewport } from '../../lib/useViewport';
 import styles from './HomeScene.module.css';
 import { SceneDoll } from './SceneDoll';
@@ -107,7 +106,6 @@ export interface HomeSceneProps {
 
 /** The illustrated home scene; fills its positioned parent. */
 export function HomeScene({ state, overlays, onDollTap, onTreeTap }: HomeSceneProps) {
-  const hidden = usePageHidden();
   const fit = fitActors(useViewport(), scene, overlays);
   const [tapped, setTapped] = useState<'doll' | 'tree' | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
@@ -124,7 +122,7 @@ export function HomeScene({ state, overlays, onDollTap, onTreeTap }: HomeScenePr
   };
 
   return (
-    <div className={`${styles.scene} ${hidden ? styles.paused : ''}`} data-testid="home-scene">
+    <div className={styles.scene} data-testid="home-scene">
       <SceneLayers layers={scene.layers.slice(0, -1)} />
       <SceneSheet>
         <Smoke />

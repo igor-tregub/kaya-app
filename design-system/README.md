@@ -11,6 +11,7 @@ This is the visual language for the Kaya app described in [Kaya App - PRD.md](..
 | [tokens/base.css](tokens/base.css) | Base element styles and iPad/Safari touch rules |
 | [tokens/tokens.ts](tokens/tokens.ts) | Typed references to the CSS variables, plus raw values JavaScript needs (motion timings, breakpoints, ornament palette) |
 | [style-sample.html](style-sample.html) | Style sample of the illustrated home scene (doll, tree, cabin, game-styled overlays). Approved 2026-12-14: the reference for all further art |
+| [quiz-sample.html](quiz-sample.html) | Playable style sample of the English quiz. Approved 2026-12-14: the reference for the quiz screen. Its pictures are system emoji standing in for Fluent flat ones |
 | [preview.html](preview.html) | Visual preview built on the real token files: colours with live contrast checks, type, spacing, motion and interactive component mock-ups |
 
 **Viewing the preview:** it must be served over HTTP (browsers block some features on `file://`). From the repo root run `python3 -m http.server 4321` and open http://localhost:4321/design-system/preview.html (or `style-sample.html`).
@@ -131,8 +132,8 @@ Font stack: `ui-rounded, "SF Pro Rounded", "Nunito", system-ui, sans-serif`. On 
 | `--font-size-sm` | 18 px | 500 | 1.3 | Dates, captions |
 | `--font-size-md` | 20 px | 500 | 1.3 | Body, list rows (the child minimum) |
 | `--font-size-lg` | 24 px | 700 | 1.3 | Button labels, tile titles |
-| `--font-size-xl` | 32 px | 800 | 1.1 | Screen titles, quiz prompt |
-| `--font-size-2xl` | 40 px | 800 | 1.1 | Quiz card words, goal name |
+| `--font-size-xl` | 32 px | 800 | 1.1 | Screen titles, quiz question on phones |
+| `--font-size-2xl` | 40 px | 800 | 1.1 | Quiz question, goal name |
 | `--font-size-3xl` | 56 px | 800 | 1.1 | Big numbers (points, score), celebrations |
 
 Weights: `--font-weight-regular 500`, `--font-weight-bold 700`, `--font-weight-heavy 800`. No text smaller than 18 px on child screens. Sentence case everywhere; no all-caps (harder for early readers).
@@ -159,7 +160,7 @@ Weights: `--font-weight-regular 500`, `--font-weight-bold 700`, `--font-weight-h
 | `--tap-comfort` | 72 px | Main buttons, steppers, picker swatches |
 | `--tap-father-min` | 44 px | Father-mode-only controls (Apple's minimum) |
 | `--icon-sm` / `-md` / `-lg` / `-xl` | 24 / 32 / 48 / 64 px | Icons and emoji |
-| `--quiz-card-size` | 200 px | Quiz answer card (square, 2×2 grid) |
+| `--quiz-card-size` | 130–230 px landscape, up to 280 px portrait | Quiz answer card (square, 2×2 grid); scales with the screen |
 | `--picker-swatch-size` | 88 px | 12-item picker cells |
 | `--content-max` | 1180 px | Max content width on large iPads |
 
@@ -337,29 +338,31 @@ The 12-item picker used everywhere the PRD says "one out of 12": hats, glasses, 
 
 ### 4.10 QuizCard
 
-One of 4 answer cards (PRD Req 13).
+One of 4 answer cards (PRD Req 13): a chunky ice tile with a plain white middle, so the picture and word stay easy to recognise. Reference: [quiz-sample.html](quiz-sample.html).
 
 | Part | Spec |
 |---|---|
-| Card | `--quiz-card-size` square, `--radius-lg`, `--color-surface`, `--shadow-1` |
-| Picture | Fluent Emoji (flat style) or a custom SVG drawn in the same style, 120 px |
-| Word | English word, `--font-size-2xl`, heavy |
+| Tile | `--quiz-card-size` square, `--radius-lg`, `--color-secondary` with `--game-highlight`, outline and 8 px bottom edge in `--color-secondary-edge`, snow cap on top |
+| Plate | `--color-surface`, `--radius-md`, 9 px inside the tile. No texture behind the picture |
+| Picture | Fluent Emoji (flat style) or a custom SVG drawn in the same style, about 46 % of the card |
+| Word | English word, about 17 % of the card (22–40 px), heavy |
 
 | State | Visual | Behaviour |
 |---|---|---|
 | Idle | As above | Tappable |
-| Pressed | Scales to 0.96 | — |
-| Correct (picked) | `--color-success-soft` fill, 4 px `--color-success` ring, ✓ badge, bounce | Plays a happy sound; score dot fills; next question after 900 ms |
-| Wrong (picked) | `--color-attention-soft` fill, 3 px `--color-attention` ring, "🤔" badge. No red, no X | Gentle sound |
-| Revealed correct | Same as Correct, plus a pulsing ring | Shown after a wrong pick; word is spoken; "Next ▶" button appears |
-| Dimmed | 40% opacity | Other cards after an answer |
+| Pressed | Sinks 7 px onto its bottom edge | — |
+| Correct (picked) | Tile `--color-success`, edge `--color-success-text`, plate `--color-success-soft`, ✓ badge, pop | Next bulb lights, doll hops, next question after 900 ms |
+| Wrong (picked) | Tile `--color-reward`, edge `--color-attention`, plate `--color-attention-soft`, 🤔 badge, stays pressed. No red, no ✗ | Doll tilts her head kindly |
+| Revealed correct | Same colours as Correct, gently bobbing | Sign shows and speaks "This is a cat"; "Next ▶" appears |
+| Dimmed | 40 % opacity | Other cards after an answer |
 
-Accessibility: the 4 cards are a `role="radiogroup"` named by the question; each card's name is the word.
+The first tap locks all cards, so a fast double tap counts once. Accessibility: the cards are buttons in a `role="group"` named by the question; each card's name is the word.
 
-### 4.11 QuizHeader
+### 4.11 QuizSign, LightString and quiz doll
 
-- Question text ("Pick a dog") in `--font-size-xl` with a round 🔊 IconButton (`--tap-comfort`) that replays it.
-- Progress: a row of 10 (or 3) snowflake dots; correct answers fill them with `--color-success`. Wrong answers don't remove anything.
+- **QuizSign:** wooden sign with a snow cap (`--material-wood`), question in `--font-size-2xl` (`--font-size-xl` on phones), and a round ice 🔊 button (`--tap-comfort`) that repeats what the sign says. `aria-live="polite"`.
+- **LightString:** a wire with one bulb per right answer needed (10 or 3). Unlit bulbs are pale ice; lit bulbs are larger, coloured (ornament palette without white and silver) and glow. Bulbs never go out. `role="progressbar"`, `aria-valuetext="4 of 10"`.
+- **Doll:** the same doll as on the home screen, in the clothes Kaya saved. Hops on a right answer, tilts on a wrong one. Decorative (`aria-hidden`).
 - No timer, ever.
 
 ### 4.12 PinPad
@@ -388,7 +391,7 @@ Emoji (64 px) + one short sentence + optional action. Used for "Ask Dad for a ne
 
 ### 4.16 Celebration
 
-Full-screen overlay for: goal reached, quiz finished (10/10), points earned after a save.
+Full-screen overlay for: goal reached, points earned after a save. Finishing a quiz celebrates on the quiz screen itself (5.3).
 
 - Snow-and-confetti burst in ornament palette colours, `--duration-celebrate`, big text in `--font-size-3xl`.
 - Tap anywhere or "Continue ▶" to close. Never blocks for more than 3 s without a way out.
@@ -460,9 +463,11 @@ Sheet → step 1 choose type (two IconTiles: 📚 English, 🧗 Climbing) → st
 1. Save completes on the server first.
 2. Success feedback (Toast + points animation).
 3. Quiz screen slides in with a "Start ▶" button (needed on iPad: speech can only start after a tap).
-4. Quiz ends with a Celebration, then returns to where Kaya was.
+4. After the last right answer the cards leave, the sign says "Great job!", all bulbs twinkle, snow and confetti fall, and the doll hops. "Continue ▶" returns to where Kaya was.
 
 Daily first-open quiz uses the same screen with a target of 10.
+
+**Layout:** the home scene is the background, blurred (7 px) and lightened with 35 % `--color-bg`; it is static, with no snowfall, so nothing competes with the cards. Landscape: sign and lights on top, doll left, cards right, main button bottom-right. Portrait and phones: sign, lights, cards, then the doll bottom-left and the main button bottom-right.
 
 ### 5.4 Editors (Character, Tree)
 
@@ -483,7 +488,7 @@ Entered via PinPad. Shows FatherModeBar; ActivityRows become editable; a "Dad" m
 | Offline when saving | Attention Toast with "Try again"; the sheet stays open with Kaya's input intact |
 | Server error | Same as offline, text "Something went wrong. Try again 🔄" |
 | Loading | Skeleton tiles in `--color-surface-sunken`, no spinners longer than 1 s without a skeleton |
-| Wrong quiz answer | QuizCard "Revealed correct" state, spoken word, Next |
+| Wrong quiz answer | QuizCard "Revealed correct" state, spoken sentence ("This is a cat"), Next |
 
 ---
 

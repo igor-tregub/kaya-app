@@ -43,7 +43,7 @@
   --icon-lg: 48px;
   --icon-xl: 64px;
 
-  --quiz-card-size: 200px;
+  --quiz-card-size: clamp(130px, min(27vh, 21vw), 230px); /* portrait override below */
   --picker-swatch-size: 88px;
   --content-max: 1180px;
 
@@ -84,6 +84,12 @@
   --safe-right: env(safe-area-inset-right, 0px);
   --safe-bottom: env(safe-area-inset-bottom, 0px);
   --safe-left: env(safe-area-inset-left, 0px);
+}
+
+@media (orientation: portrait) {
+  :root {
+    --quiz-card-size: min(38vw, 25vh, 280px);
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

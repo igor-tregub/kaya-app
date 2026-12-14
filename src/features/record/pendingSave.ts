@@ -74,9 +74,10 @@ function writeStored(entry: PendingSave) {
   }
 }
 
-function removeStored() {
+/** Only its own entry: another tab may have stored a newer one since. */
+function removeStored(clientId: string) {
   try {
-    localStorage.removeItem(STORAGE_KEY);
+    if (readStored()?.clientId === clientId) localStorage.removeItem(STORAGE_KEY);
   } catch {
     // Nothing could be stored either.
   }
@@ -113,7 +114,7 @@ export function createPendingSaveStore({
   let listener: ((state: PendingSaveState) => void) | null = null;
   let sheet: OpenSheet | null = null;
   // Refused while no sheet was open. It stays in storage until a sheet has shown it.
-  let refused: ActivityEntry | null = null;
+  let refused: PendingSave | null = null;
 
   function set(change: Partial<PendingSaveState>) {
     state = { ...state, ...change };
@@ -127,18 +128,21 @@ export function createPendingSaveStore({
     if (!entry || state.sending) return;
     set({ sending: true });
     toast.dismiss();
+    let activity: unknown;
     try {
-      const activity = await send(requestBody(entry));
-      if (isRecord(activity)) saved(entry, activity);
-      else uncertain(new Error('not a record'));
+      activity = await send(requestBody(entry));
     } catch (error) {
       if (isRefusal(error)) refuse(entry, error.code);
       else uncertain(error);
+      return;
     }
+    // Outside the try: a mistake in what follows a save must not look like a failed save.
+    if (isRecord(activity)) saved(entry, activity);
+    else uncertain(new Error('not a record'));
   }
 
   function saved(entry: PendingSave, activity: ActivityDto) {
-    removeStored();
+    removeStored(entry.clientId);
     set({ pending: null, sending: false });
     toast.success(activity.points > 0 ? `Saved! ⭐ +${activity.points}` : 'Saved! ⭐');
     sheet?.onSaved(activity, entry.balanceBefore);
@@ -151,12 +155,12 @@ export function createPendingSaveStore({
     offerRetry(error instanceof OfflineError ? 'No internet.' : 'Something went wrong.');
   }
 
-  function refuse({ clientId: _used, ...content }: PendingSave, code: string) {
-    const entry = code === 'invalid_date' ? { ...content, date: toIsoDate(new Date()) } : content;
+  function refuse(sent: PendingSave, code: string) {
+    const entry = code === 'invalid_date' ? { ...sent, date: toIsoDate(new Date()) } : sent;
     set({ pending: null, sending: false });
     refreshState();
     if (sheet) {
-      removeStored();
+      removeStored(entry.clientId);
       sheet.onRefused(entry);
       toast.attention('Something went wrong.');
     } else {
@@ -188,7 +192,7 @@ export function createPendingSaveStore({
       void retry();
     },
 
-    retry: () => void retry(),
+    retry,
 
     /** Returns content that was refused while no sheet was open, for editing. */
     sheetOpened(opened: OpenSheet): ActivityEntry | null {
@@ -199,7 +203,7 @@ export function createPendingSaveStore({
       const entry = refused;
       if (entry) {
         refused = null;
-        removeStored();
+        removeStored(entry.clientId);
       }
       return entry;
     },

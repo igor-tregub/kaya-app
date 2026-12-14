@@ -16,7 +16,7 @@ const nothingYet = () => {};
 
 export interface HomeScreenProps {
   state: AppState;
-  /** Task 12 opens father mode here. */
+  /** Opens father mode. */
   onDad?: () => void;
 }
 

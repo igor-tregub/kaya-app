@@ -1,0 +1,166 @@
+/* Shared by all father screens: plain cards, no scene and no materials. */
+.screen {
+  display: grid;
+  gap: var(--space-5);
+  max-width: 760px;
+  margin: 0 auto;
+  padding: var(--space-5) var(--space-5) var(--space-7);
+}
+
+.header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3) var(--space-4);
+}
+
+.back {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--tap-father-min);
+  padding: 0 var(--space-4);
+  border-radius: var(--radius-sm);
+  background: var(--color-secondary);
+  font-weight: var(--font-weight-bold);
+  text-decoration: none;
+}
+
+.back:active {
+  background: var(--color-secondary-pressed);
+}
+
+.card {
+  display: grid;
+  gap: var(--space-4);
+  min-width: 0;
+  padding: var(--space-5);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-1);
+}
+
+.card > button {
+  justify-self: start;
+}
+
+.secondary {
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-sm);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-4);
+}
+
+.strong {
+  font-weight: var(--font-weight-bold);
+  overflow-wrap: anywhere;
+}
+
+.total {
+  font-size: var(--font-size-xl);
+  font-weight: var(--font-weight-heavy);
+}
+
+/* Label above its input. */
+.field {
+  display: grid;
+  gap: var(--space-2);
+  min-width: 0;
+  font-weight: var(--font-weight-bold);
+}
+
+.field input {
+  width: 100%;
+  min-width: 0;
+  min-height: var(--tap-min);
+  padding: var(--space-2) var(--space-4);
+  border: 2px solid var(--color-border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font: inherit;
+  font-size: var(--font-size-md);
+}
+
+/* iPad Safari centres the text of date inputs and lets them outgrow their box. */
+.field input[type='date'] {
+  -webkit-appearance: none;
+  appearance: none;
+  text-align: left;
+}
+
+.field input::-webkit-date-and-time-value {
+  text-align: left;
+}
+
+.list {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* A name on the left, its control on the right; the control wraps below on a phone. */
+.line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.line > :first-child {
+  flex: 1 1 5rem;
+  min-width: 0;
+}
+
+.smallButton {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--tap-father-min);
+  padding: 0 var(--space-4);
+  border-radius: var(--radius-sm);
+  background: var(--color-secondary);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-bold);
+}
+
+.smallButton:active {
+  background: var(--color-secondary-pressed);
+}
+
+/* A whole row or card that can be tapped. */
+.row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-4);
+  width: 100%;
+  min-height: var(--tap-min);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  color: var(--color-text);
+  text-align: left;
+  text-decoration: none;
+}
+
+.row:active {
+  background: var(--color-surface-sunken);
+}
+
+.skeleton {
+  height: var(--space-8);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-sunken);
+}

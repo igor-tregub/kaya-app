@@ -1,0 +1,49 @@
+/* Everything that respects the top safe area (page, home overlay, sheets, toasts) starts below the bar. */
+:global(:root[data-father-mode]) {
+  --father-bar-height: 56px;
+  --safe-top: calc(env(safe-area-inset-top, 0px) + var(--father-bar-height));
+}
+
+.bar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: var(--z-raised);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  height: var(--safe-top);
+  padding: env(safe-area-inset-top, 0px) calc(var(--safe-right) + var(--space-4)) 0 calc(var(--safe-left) + var(--space-4));
+  background: var(--color-father);
+  color: var(--color-text-on-accent);
+}
+
+.title {
+  font-weight: var(--font-weight-bold);
+}
+
+.emoji {
+  display: inline-block;
+  min-width: 1.4em;
+  margin-right: var(--space-2);
+}
+
+.done {
+  min-width: var(--tap-comfort);
+  min-height: var(--tap-father-min);
+  padding: 0 var(--space-5);
+  border-radius: var(--radius-sm);
+  background: var(--color-father-soft);
+  color: var(--color-text);
+  font-weight: var(--font-weight-bold);
+}
+
+.done:active {
+  background: var(--color-secondary);
+}
+
+.done:focus-visible {
+  outline-color: var(--color-text-on-accent);
+}

@@ -2,6 +2,7 @@ import { QueryClientProvider } from '@tanstack/react-query';
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import { BrowserRouter } from 'react-router';
 import { applyTheme } from '../design-system/tokens/tokens';
+import { FatherProvider } from './features/father/FatherProvider';
 import { PendingSaveProvider } from './features/record/PendingSaveProvider';
 import { SignInScreen } from './features/signin/SignInScreen';
 import { getSignInRequired, subscribeSignInRequired } from './lib/api';
@@ -27,7 +28,9 @@ export function App() {
         <StateRefresher />
         <PendingSaveProvider>
           <BrowserRouter>
-            <AppRoutes />
+            <FatherProvider>
+              <AppRoutes />
+            </FatherProvider>
           </BrowserRouter>
         </PendingSaveProvider>
       </ToastProvider>

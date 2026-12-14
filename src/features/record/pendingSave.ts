@@ -28,6 +28,8 @@ export interface PendingSave extends ActivityEntry {
 export interface PendingSaveState {
   pending: PendingSave | null;
   sending: boolean;
+  /** Refused while no sheet was open. It stays in storage until a sheet has shown it. */
+  refused: PendingSave | null;
   /** A toast asked for the record sheet; the app goes home and HomeScreen opens it. */
   sheetRequested: boolean;
 }
@@ -110,11 +112,9 @@ export function createPendingSaveStore({
   /** A refusal usually means the activity types on screen are out of date. */
   refreshState: () => void;
 }) {
-  let state: PendingSaveState = { pending: readStored(), sending: false, sheetRequested: false };
+  let state: PendingSaveState = { pending: readStored(), sending: false, refused: null, sheetRequested: false };
   let listener: ((state: PendingSaveState) => void) | null = null;
   let sheet: OpenSheet | null = null;
-  // Refused while no sheet was open. It stays in storage until a sheet has shown it.
-  let refused: PendingSave | null = null;
 
   function set(change: Partial<PendingSaveState>) {
     state = { ...state, ...change };
@@ -157,17 +157,18 @@ export function createPendingSaveStore({
 
   function refuse(sent: PendingSave, code: string) {
     const entry = code === 'invalid_date' ? { ...sent, date: toIsoDate(new Date()) } : sent;
-    set({ pending: null, sending: false });
+    set({ pending: null, sending: false, refused: sheet ? null : entry });
     refreshState();
     if (sheet) {
       removeStored(entry.clientId);
       sheet.onRefused(entry);
       toast.attention('Something went wrong.');
     } else {
-      refused = entry;
-      toast.attention('Something went wrong.', { label: TRY_AGAIN, onClick: () => set({ sheetRequested: true }) });
+      toast.attention('Something went wrong.', { label: TRY_AGAIN, onClick: requestSheet });
     }
   }
+
+  const requestSheet = () => set({ sheetRequested: true });
 
   return {
     getState: () => state,
@@ -193,18 +194,25 @@ export function createPendingSaveStore({
     },
 
     retry,
+    requestSheet,
+
+    /** For Dad: forgets the entry, whatever the server thinks of it. Not while a request is under way. */
+    discard() {
+      const entry = state.pending ?? state.refused;
+      if (!entry || state.sending) return;
+      removeStored(entry.clientId);
+      set({ pending: null, refused: null });
+      toast.dismiss();
+    },
 
     /** Returns content that was refused while no sheet was open, for editing. */
     sheetOpened(opened: OpenSheet): ActivityEntry | null {
       sheet = opened;
       // Its action belongs to the time before the sheet; the sheet has its own buttons.
       toast.dismiss();
-      set({ sheetRequested: false });
-      const entry = refused;
-      if (entry) {
-        refused = null;
-        removeStored(entry.clientId);
-      }
+      const entry = state.refused;
+      set({ sheetRequested: false, refused: null });
+      if (entry) removeStored(entry.clientId);
       return entry;
     },
 

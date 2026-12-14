@@ -76,7 +76,14 @@ function parseJson(text: string): unknown {
 
 export async function api<T>(
   path: string,
-  init: { method?: string; body?: unknown; father?: boolean } = {},
+  init: {
+    method?: string;
+    body?: unknown;
+    /** `true`: with the current father token. A string: with this token (to end a session the app has already left). */
+    father?: boolean | string;
+    /** Lets the request finish while the app goes to the background. */
+    keepalive?: boolean;
+  } = {},
 ): Promise<T> {
   if (navigator.onLine === false) throw new OfflineError();
 
@@ -85,7 +92,7 @@ export async function api<T>(
   const headers = new Headers({ 'X-Requested-With': 'XMLHttpRequest' });
   if (init.body !== undefined) headers.set('Content-Type', 'application/json');
   if (init.father) {
-    const token = fatherToken();
+    const token = typeof init.father === 'string' ? init.father : fatherToken();
     if (token) headers.set('X-Father-Token', token);
   }
 
@@ -101,6 +108,7 @@ export async function api<T>(
       headers,
       body: init.body === undefined ? undefined : JSON.stringify(init.body),
       signal: controller.signal,
+      keepalive: init.keepalive,
     });
     text = res.status === 204 ? '' : await res.text();
   } catch (e) {

@@ -373,7 +373,9 @@ The first tap locks all cards, so a fast double tap counts once. Accessibility: 
 Father mode entry (PRD Req 15).
 
 - 4 dots + a 3×4 keypad (1–9, ⌫, 0, ✓), keys `--tap-father-min` at least, `--color-father` theme.
-- Wrong PIN: dots shake (`--duration-slow`), then clear. After 5 wrong tries, wait 30 seconds (enforced by the server).
+- Wrong PIN: dots shake (`--duration-slow`), then clear, with "3 tries left". After 5 wrong tries, wait 30 seconds (enforced by the server): the keys are off and "Wait 30 s" counts down.
+- Digits are never shown. A hardware keyboard works too (digits, Backspace, Enter).
+- First use and "Change PIN": the new PIN is entered twice; different entries start again. Both warn "Remember this PIN. It can't be shown again."
 - Lives in a Sheet with the title "Dad mode".
 
 ### 4.13 Sheet
@@ -408,8 +410,9 @@ Full-screen overlay for: goal reached, points earned after a save. Finishing a q
 
 Shown at the top while father mode is on, so it's always obvious.
 
-- Full-width `--color-father` bar, "👨 Dad mode" + "Exit" button.
-- Father mode exits on its own after 5 minutes of no activity, or when the app goes to the background.
+- Full-width `--color-father` bar, "👨 Dad mode" + "Done" button, which leads Home. It raises `--safe-top` by its height, so screens, sheets and toasts start below it.
+- Father mode exits on its own after 5 minutes of no activity, or when the app goes to the background. Father screens and sheets close and unsaved input is dropped.
+- If only the server session has expired, the next request opens the PinPad over the form and is then sent again; closing the pad keeps the form.
 
 ### 4.18 DragItem and TreeCanvas
 
@@ -490,6 +493,8 @@ Both editors are game screens with their own illustrated setting; tabs, Save (pr
 ### 5.5 Father mode
 
 Entered via PinPad. Shows FatherModeBar; ActivityRows become editable; a "Dad" menu appears with: Goal, Point rules, Route types, Change PIN, Full history. Delete always opens a confirm dialog: "Delete this activity? Kaya will lose 3 ⭐." with danger + secondary buttons.
+
+The menu also shows an activity that is still not saved ("Not saved yet: …") with "Try again 🔄" and "Throw away" (confirm). It is the only place to drop an entry the server never accepts.
 
 ### 5.6 Feedback and errors
 

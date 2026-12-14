@@ -7,12 +7,11 @@ import { api } from '../lib/api';
 
 export type CreateActivityInput = z.infer<typeof createActivitySchema>;
 
+/** The date is read when the request starts, so a refetch after a long sleep is never stale. */
+export const fetchAppState = () => api<AppState>(`/api/state?today=${toIsoDate(new Date())}`);
+
 export function useAppState() {
-  return useQuery({
-    queryKey: ['state'],
-    // The date is read when the request starts, so a refetch after a long sleep is never stale.
-    queryFn: () => api<AppState>(`/api/state?today=${toIsoDate(new Date())}`),
-  });
+  return useQuery({ queryKey: ['state'], queryFn: fetchAppState });
 }
 
 function useStateMutation<TInput, TResult>(send: (input: TInput) => Promise<TResult>) {

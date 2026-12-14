@@ -11,7 +11,7 @@ export default defineConfig({
         plugins: [
           cloudflareTest({
             wrangler: { configPath: './wrangler.jsonc' },
-            miniflare: { bindings: { ACCESS_BYPASS: '1', TEST_MIGRATIONS: migrations } },
+            miniflare: { bindings: { ACCESS_BYPASS: '1', INITIAL_FATHER_PIN: '', TEST_MIGRATIONS: migrations } },
           }),
         ],
         test: {

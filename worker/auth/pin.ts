@@ -1,4 +1,7 @@
-const ITERATIONS = 100_000; // Workers maximum
+// The Workers Free plan allows about 10 ms CPU per request, and 20 000 iterations
+// already use most of it, so a request derives at most once. A 4-digit PIN is
+// protected by the 5-try lock, not by the iteration count.
+const ITERATIONS = 20_000;
 const SALT_BYTES = 16;
 
 function toBase64(bytes: Uint8Array): string {
@@ -23,8 +26,12 @@ export async function hashPin(pin: string, salt?: Uint8Array<ArrayBuffer>): Prom
 export async function verifyPin(pin: string, hash: string, salt: string): Promise<boolean> {
   const actual = await derive(pin, fromBase64(salt));
   const expected = fromBase64(hash);
-  if (actual.length !== expected.length) return false;
+  return constantTimeEqual(actual, expected);
+}
+
+export function constantTimeEqual(a: Uint8Array, b: Uint8Array): boolean {
+  if (a.length !== b.length) return false;
   let diff = 0;
-  for (let i = 0; i < actual.length; i++) diff |= actual[i]! ^ expected[i]!;
+  for (let i = 0; i < a.length; i++) diff |= a[i]! ^ b[i]!;
   return diff === 0;
 }

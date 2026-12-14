@@ -102,8 +102,9 @@ describe('session', () => {
   it('stores only a hash of the token', async () => {
     const token = await fatherToken();
     const rows = await env.DB.prepare('SELECT token_hash FROM father_sessions').all<{ token_hash: string }>();
-    expect(rows.results).toHaveLength(1);
-    expect(rows.results[0]!.token_hash).not.toBe(token);
+    const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(token)));
+    const expected = btoa(String.fromCharCode(...digest)).replaceAll('+', '-').replaceAll('/', '_').replaceAll('=', '');
+    expect(rows.results.map((r) => r.token_hash)).toEqual([expected]);
   });
 
   it('expires after 5 min idle and slides on use', async () => {
@@ -182,6 +183,61 @@ describe('lockout', () => {
     expect(statuses.filter((s) => s === 423)).toHaveLength(8);
     // The right PIN cannot sneak in once the budget is spent.
     expect((await login('1234')).status).toBe(423);
+  });
+});
+
+describe('CPU budget', () => {
+  const derivations = () => vi.spyOn(crypto.subtle, 'deriveBits');
+  afterEach(() => vi.restoreAllMocks());
+
+  it('derives once per login with a stored PIN, wrong or right', async () => {
+    await setup();
+    const spy = derivations();
+    await login('0000');
+    await login('1234');
+    expect(spy).toHaveBeenCalledTimes(2);
+  });
+
+  it('derives only once on the first INITIAL_FATHER_PIN login, and never on a wrong guess', async () => {
+    env.INITIAL_FATHER_PIN = '4321';
+    try {
+      const spy = derivations();
+      expect((await login('1111')).status).toBe(401);
+      expect(spy).toHaveBeenCalledTimes(0);
+      expect((await login('4321')).status).toBe(200);
+      expect(spy).toHaveBeenCalledTimes(1);
+    } finally {
+      env.INITIAL_FATHER_PIN = '';
+    }
+  });
+});
+
+describe('login racing a PIN change', () => {
+  afterEach(() => vi.restoreAllMocks());
+
+  it('does not create a session or reset the counter when the PIN changed during verification', async () => {
+    const mine = await fatherToken();
+    await login('0000'); // counter = 1
+    const original = crypto.subtle.deriveBits.bind(crypto.subtle);
+    let changed = false;
+    vi.spyOn(crypto.subtle, 'deriveBits').mockImplementation(async (...args: Parameters<SubtleCrypto['deriveBits']>) => {
+      const bits = await original(...args);
+      if (!changed) {
+        changed = true; // Dad changes the PIN while this login is verifying the old one.
+        await env.DB.prepare("UPDATE families SET pin_hash = 'other', pin_salt = 'other'").run();
+      }
+      return bits;
+    });
+    const res = await login('1234');
+    expect(res.status).toBe(401);
+    const body = await json<{ error: string; attemptsLeft: number }>(res);
+    expect(body.error).toBe('wrong_pin');
+    expect(body.attemptsLeft).toBeGreaterThanOrEqual(1);
+    const sessions = await env.DB.prepare('SELECT count(*) AS n FROM father_sessions').first<{ n: number }>();
+    expect(sessions?.n).toBe(1); // only the one from before
+    const family = await env.DB.prepare('SELECT failed_pin_count AS n FROM families').first<{ n: number }>();
+    expect(family?.n).toBe(2); // not reset
+    expect(mine).toBeTruthy();
   });
 });
 

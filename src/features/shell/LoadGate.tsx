@@ -1,9 +1,10 @@
 import type { ReactNode } from 'react';
 import type { AppState } from '../../../shared/types';
+import { Button } from '../../components/Button';
 import { OfflineError } from '../../lib/api';
 import { useAppState } from '../../state/useAppState';
 import styles from './LoadGate.module.css';
-import { MessageScreen, messageStyles } from './MessageScreen';
+import { MessageScreen } from './MessageScreen';
 
 /** Never a blank screen: skeleton while loading, a calm message with "Try again" when the first load fails. */
 export function LoadGate({ children }: { children: (state: AppState) => ReactNode }) {
@@ -15,9 +16,9 @@ export function LoadGate({ children }: { children: (state: AppState) => ReactNod
     const offline = error instanceof OfflineError;
     return (
       <MessageScreen emoji={offline ? '📡' : '🤔'} title={offline ? 'No internet' : 'Something went wrong'}>
-        <button type="button" className={messageStyles.button} disabled={isFetching} onClick={() => void refetch()}>
-          <span aria-hidden="true">🔄</span> Try again
-        </button>
+        <Button icon="🔄" loading={isFetching} onClick={() => void refetch()}>
+          Try again
+        </Button>
       </MessageScreen>
     );
   }

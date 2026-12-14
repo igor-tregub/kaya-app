@@ -1,0 +1,121 @@
+.button {
+  --btn-bg: var(--color-primary);
+  --btn-pressed: var(--color-primary-pressed);
+  --btn-edge: var(--color-primary-edge);
+  --btn-fg: var(--color-text-on-accent);
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: var(--tap-min);
+  padding: var(--space-3) var(--space-5);
+  border-radius: var(--radius-md);
+  background: var(--btn-bg);
+  color: var(--btn-fg);
+  font-weight: var(--font-weight-bold);
+  box-shadow: 0 var(--press-depth) 0 var(--btn-edge), var(--shadow-1);
+  transform: translateY(0);
+  transition:
+    transform var(--duration-fast) var(--ease-standard),
+    box-shadow var(--duration-fast) var(--ease-standard),
+    background var(--duration-fast);
+}
+
+.button:active {
+  transform: translateY(var(--press-depth));
+  box-shadow: 0 0 0 var(--btn-edge);
+  background: var(--btn-pressed);
+}
+
+.lg {
+  min-height: var(--tap-comfort);
+  font-size: var(--font-size-lg);
+}
+
+.md {
+  min-height: var(--tap-min);
+  font-size: var(--font-size-md);
+}
+
+.secondary {
+  --btn-bg: var(--color-secondary);
+  --btn-pressed: var(--color-secondary-pressed);
+  --btn-edge: var(--color-secondary-edge);
+  --btn-fg: var(--color-text);
+}
+
+.ghost {
+  --btn-bg: transparent;
+  --btn-pressed: var(--color-surface-sunken);
+  --btn-edge: transparent;
+  --btn-fg: var(--color-text);
+  box-shadow: none;
+}
+
+.danger {
+  --btn-bg: var(--color-danger);
+  --btn-pressed: var(--color-primary-edge);
+  --btn-edge: var(--color-primary-edge);
+}
+
+.father {
+  --btn-bg: var(--color-father);
+  --btn-pressed: var(--color-text-secondary);
+  --btn-edge: var(--color-text-secondary);
+}
+
+.button:disabled {
+  opacity: 0.4;
+  box-shadow: none;
+  cursor: default;
+  pointer-events: none;
+}
+
+.button[aria-disabled='true'] {
+  cursor: default;
+  pointer-events: none;
+}
+
+.content,
+.contentHidden {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.contentHidden {
+  visibility: hidden;
+}
+
+/* Emoji sit in their own box so a plain space never makes them touch the word (README 3.2). */
+.icon {
+  display: inline-block;
+  min-width: 1.4em;
+  text-align: center;
+}
+
+.spinner {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font-size: var(--icon-md);
+  line-height: 1;
+}
+
+.flake {
+  display: inline-block;
+  animation: spin 1.2s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .flake {
+    animation: none;
+  }
+}

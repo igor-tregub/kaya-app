@@ -1,0 +1,17 @@
+.empty {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-3);
+  padding: var(--space-5);
+  text-align: center;
+}
+
+.emoji {
+  font-size: var(--icon-xl);
+  line-height: 1;
+}
+
+.text {
+  font-size: var(--font-size-md);
+  color: var(--color-text-secondary);
+}

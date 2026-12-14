@@ -1,0 +1,69 @@
+.stepper {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.button {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: var(--tap-comfort);
+  height: var(--tap-comfort);
+  border-radius: var(--radius-pill);
+  background: var(--color-secondary);
+  box-shadow: 0 4px 0 var(--color-secondary-edge);
+  font-size: var(--font-size-2xl);
+  font-weight: var(--font-weight-heavy);
+  line-height: 1;
+  /* Holding must not select text or trigger a double-tap zoom on iPad. */
+  touch-action: manipulation;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  transition:
+    transform var(--duration-fast),
+    box-shadow var(--duration-fast),
+    opacity var(--duration-base);
+}
+
+.button:active {
+  transform: translateY(4px);
+  box-shadow: none;
+}
+
+.button[aria-disabled='true'] {
+  opacity: 0.4;
+  box-shadow: none;
+  cursor: default;
+}
+
+.button[aria-disabled='true']:active {
+  transform: none;
+}
+
+.value {
+  min-width: var(--space-8);
+  text-align: center;
+  font-size: var(--font-size-2xl);
+  font-weight: var(--font-weight-heavy);
+  line-height: var(--line-height-tight);
+  border-radius: var(--radius-sm);
+  touch-action: manipulation;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+.value > span {
+  display: inline-block;
+}
+
+.bump {
+  animation: bump var(--duration-base) var(--ease-bounce);
+}
+
+@keyframes bump {
+  50% {
+    transform: scale(1.2);
+  }
+}

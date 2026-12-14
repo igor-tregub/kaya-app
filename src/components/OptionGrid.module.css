@@ -1,0 +1,57 @@
+/* Flex, not a fixed-column grid: a long word ("Sunglasses") widens its own cell instead of breaking mid-word. */
+.grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+
+.cell {
+  position: relative;
+  display: grid;
+  place-items: center;
+  align-content: center;
+  gap: var(--space-1);
+  min-width: var(--picker-swatch-size);
+  min-height: var(--picker-swatch-size);
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface-sunken);
+  font-weight: var(--font-weight-bold);
+  transition: transform var(--duration-fast) var(--ease-standard);
+}
+
+.cell:active {
+  transform: scale(0.96);
+}
+
+.checked {
+  box-shadow: 0 0 0 3px var(--color-primary);
+}
+
+.art {
+  display: grid;
+  place-items: center;
+  font-size: var(--icon-lg);
+  line-height: 1;
+}
+
+.label {
+  text-align: center;
+  font-size: var(--font-size-sm);
+  line-height: var(--line-height-tight);
+}
+
+.check {
+  position: absolute;
+  top: calc(-1 * var(--space-2));
+  right: calc(-1 * var(--space-2));
+  display: grid;
+  place-items: center;
+  width: var(--icon-sm);
+  height: var(--icon-sm);
+  border-radius: var(--radius-pill);
+  background: var(--color-primary);
+  color: var(--color-text-on-accent);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-heavy);
+}

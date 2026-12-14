@@ -5,6 +5,7 @@ import { applyTheme } from '../design-system/tokens/tokens';
 import { SignInScreen } from './features/signin/SignInScreen';
 import { getSignInRequired, subscribeSignInRequired } from './lib/api';
 import { createQueryClient } from './lib/queryClient';
+import { ToastProvider } from './components/Toast';
 import { AppRoutes } from './routes';
 import { StateRefresher } from './state/StateRefresher';
 
@@ -21,10 +22,12 @@ export function App() {
 
   return (
     <QueryClientProvider client={client}>
-      <StateRefresher />
-      <BrowserRouter>
-        <AppRoutes />
-      </BrowserRouter>
+      <ToastProvider>
+        <StateRefresher />
+        <BrowserRouter>
+          <AppRoutes />
+        </BrowserRouter>
+      </ToastProvider>
     </QueryClientProvider>
   );
 }

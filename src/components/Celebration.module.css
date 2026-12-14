@@ -1,0 +1,58 @@
+.overlay {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-celebration);
+  display: grid;
+  place-items: center;
+  padding: var(--space-5);
+  overflow: hidden;
+  background: var(--color-scrim);
+}
+
+.card {
+  display: grid;
+  gap: var(--space-5);
+  justify-items: center;
+  max-width: 100%;
+  padding: var(--space-7);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-3);
+  text-align: center;
+  outline: none;
+  animation: pop var(--duration-slow) var(--ease-bounce);
+}
+
+.emoji {
+  font-size: calc(var(--icon-xl) * 1.5);
+  line-height: 1;
+}
+
+.title {
+  font-size: var(--font-size-3xl);
+  font-weight: var(--font-weight-heavy);
+  overflow-wrap: anywhere;
+}
+
+.confetti {
+  position: absolute;
+  top: calc(-1 * var(--space-5));
+  width: var(--space-3);
+  height: var(--space-4);
+  border-radius: var(--space-1);
+  pointer-events: none;
+  animation: fall var(--duration-celebrate) var(--ease-exit) both;
+}
+
+@keyframes fall {
+  to {
+    transform: translateY(110vh) rotate(540deg);
+  }
+}
+
+@keyframes pop {
+  from {
+    transform: scale(0.8);
+    opacity: 0;
+  }
+}

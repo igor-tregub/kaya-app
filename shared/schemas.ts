@@ -1,0 +1,36 @@
+import { z } from 'zod';
+
+const date = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
+
+const routes = z
+  .array(z.object({ routeTypeId: z.string().min(1), count: z.number().int().min(0).max(30) }))
+  .refine((rs) => new Set(rs.map((r) => r.routeTypeId)).size === rs.length, {
+    message: 'Each route type may be listed only once',
+  });
+
+export const createActivitySchema = z.object({
+  clientId: z.uuid(),
+  activityTypeId: z.string().min(1),
+  date,
+  routes: routes.optional(),
+});
+
+export const updateActivitySchema = z.object({
+  date: date.optional(),
+  routes: routes.optional(),
+});
+
+export const goalSchema = z.object({
+  name: z.string().trim().min(1).max(60),
+  cost: z.number().int().min(1).max(10000),
+});
+
+export const routeTypeSchema = z.object({
+  name: z.string().min(1).max(20),
+  points: z.number().int().min(1).max(10),
+  perRoutes: z.number().int().min(1).max(10),
+});
+
+export const flatPointsSchema = z.object({ points: z.number().int().min(0).max(20) });
+
+export const pinSchema = z.object({ pin: z.string().regex(/^\d{4}$/) });

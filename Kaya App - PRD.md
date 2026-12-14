@@ -137,7 +137,7 @@ Father:
 13. English learning exercise \- words learning quiz to reach the target number of correct answers (10 or 3, see Req 12):  
     1. Each question is a simple question in English with a goal to select one correct card out of 4\. Example: Pick a dog;  
     2. The question is read aloud (browser text-to-speech), with a button to replay it;  
-    3. 4 possible answers are shown as: Picture \+ English word;  
+    3. 4 possible answers are shown as pictures only, so the word can't be found by matching letters with the question. The English words appear on all 4 cards after the child answers;  
     4. One answer is correct;  
     5. If answered correctly, it adds one to the quiz score (counts toward the 10 or 3 target);  
     6. If answered wrongly, the correct card lights up, a full sentence is shown and spoken (e.g. "This is a cat"), and the child taps Next for a new question. Progress is never taken away;  

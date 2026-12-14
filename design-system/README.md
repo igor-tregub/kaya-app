@@ -344,15 +344,15 @@ One of 4 answer cards (PRD Req 13): a chunky ice tile with a plain white middle,
 |---|---|
 | Tile | `--quiz-card-size` square, `--radius-lg`, `--color-secondary` with `--game-highlight`, outline and 8 px bottom edge in `--color-secondary-edge`, snow cap on top |
 | Plate | `--color-surface`, `--radius-md`, 9 px inside the tile. No texture behind the picture |
-| Picture | Fluent Emoji (flat style) or a custom SVG drawn in the same style, about 46 % of the card |
-| Word | English word, about 17 % of the card (22–40 px), heavy |
+| Picture | Fluent Emoji (flat style) or a custom SVG drawn in the same style, about 58 % of the card; shrinks to 46 % when the word appears |
+| Word | **Hidden until she answers**, then shown on all 4 cards; about 17 % of the card (22–40 px), heavy. Showing it earlier would let her match letters with the sign instead of learning the meaning |
 
 | State | Visual | Behaviour |
 |---|---|---|
-| Idle | As above | Tappable |
+| Idle | Picture only, no word | Tappable |
 | Pressed | Sinks 7 px onto its bottom edge | — |
-| Correct (picked) | Tile `--color-success`, edge `--color-success-text`, plate `--color-success-soft`, ✓ badge, pop | Next bulb lights, doll hops, next question after 900 ms |
-| Wrong (picked) | Tile `--color-reward`, edge `--color-attention`, plate `--color-attention-soft`, 🤔 badge, stays pressed. No red, no ✗ | Doll tilts her head kindly |
+| Correct (picked) | Tile `--color-success`, edge `--color-success-text`, plate `--color-success-soft`, ✓ badge, pop | Words appear, next bulb lights, doll hops, next question after 1.5 s (time to see the word) |
+| Wrong (picked) | Tile `--color-reward`, edge `--color-attention`, plate `--color-attention-soft`, 🤔 badge, stays pressed. No red, no ✗ | Words appear, doll tilts her head kindly |
 | Revealed correct | Same colours as Correct, gently bobbing | Sign shows and speaks "This is a cat"; "Next ▶" appears |
 | Dimmed | 40 % opacity | Other cards after an answer |
 

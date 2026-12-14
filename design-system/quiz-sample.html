@@ -55,8 +55,11 @@
       transition: transform var(--duration-fast) var(--ease-standard), box-shadow var(--duration-fast), opacity var(--duration-base); }
     .card:active, .card[data-state="wrong"] { transform: translateY(7px); box-shadow: 0 1px 0 var(--edge, var(--color-secondary-edge)), var(--shadow-1); }
     .card__plate { height: 100%; border-radius: var(--radius-md); background: var(--plate, var(--color-surface)); display: grid; place-items: center; align-content: center; gap: 2%; transition: background var(--duration-base); }
-    .card__pic { font-size: calc(var(--quiz-card-size) * 0.46); line-height: 1.1; }
-    .card__word { font-size: clamp(22px, calc(var(--quiz-card-size) * 0.17), var(--font-size-2xl)); font-weight: var(--font-weight-heavy); line-height: var(--line-height-tight); }
+    /* Picture only until she answers; then the picture makes room and the word appears */
+    .card__pic { font-size: calc(var(--quiz-card-size) * 0.58); line-height: 1.1; transition: font-size var(--duration-base) var(--ease-standard); }
+    .answered .card__pic { font-size: calc(var(--quiz-card-size) * 0.46); }
+    .card__word { font-size: clamp(22px, calc(var(--quiz-card-size) * 0.17), var(--font-size-2xl)); font-weight: var(--font-weight-heavy); line-height: var(--line-height-tight); display: none; }
+    .answered .card__word { display: block; }
     .card__badge { position: absolute; right: -14px; top: -20px; width: 52px; height: 52px; border-radius: 50%; display: none; place-items: center; z-index: 1;
       font-size: 28px; font-weight: var(--font-weight-heavy); border: 3px solid var(--color-surface); box-shadow: var(--shadow-1); }
     .card[data-state="correct"], .card[data-state="revealed"] { --ice: var(--color-success); --edge: var(--color-success-text); --plate: var(--color-success-soft); }
@@ -194,6 +197,7 @@
     const theme = themes[Math.floor(Math.random() * themes.length)];
     const options = shuffle(theme.filter(([w]) => w !== last)).slice(0, 4);
     answer = options[0][0]; last = answer;
+    $('cards').classList.remove('answered');
     $('cards').replaceChildren(...shuffle(options).map(([word, pic]) => {
       const b = document.createElement('button');
       b.className = 'card snowcap'; b.dataset.word = word; b.dataset.state = 'idle'; b.setAttribute('aria-label', word);
@@ -205,11 +209,12 @@
   }
   function pick(card) {
     if (locked) return; locked = true;
+    $('cards').classList.add('answered');
     const cards = [...$('cards').children], right = cards.find(c => c.dataset.word === answer);
     cards.forEach(c => { if (c !== card && c !== right) c.dataset.state = 'dimmed'; });
     if (card === right) {
       card.dataset.state = 'correct'; score++; updateLights(); move('hop');
-      timer = setTimeout(score >= target ? finish : ask, 900);
+      timer = setTimeout(score >= target ? finish : ask, 1500);
     } else {
       card.dataset.state = 'wrong'; card.querySelector('.card__badge').textContent = '🤔';
       right.dataset.state = 'revealed'; move('tilt');

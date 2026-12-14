@@ -154,3 +154,22 @@ it('closing a lower sheet does not steal focus from the sheet on top', () => {
   rerender(<Two lower={false} />);
   expect(screen.getByLabelText('inside B')).toHaveFocus();
 });
+
+it('onBack adds a Back button in the header', async () => {
+  const onBack = vi.fn();
+  render(<Sheet open title="T" onBack={onBack} onClose={() => {}}>x</Sheet>);
+  await userEvent.click(screen.getByRole('button', { name: 'Back' }));
+  expect(onBack).toHaveBeenCalledTimes(1);
+});
+
+it('busy makes Close, Back and Escape do nothing', async () => {
+  const onClose = vi.fn();
+  const onBack = vi.fn();
+  render(<Sheet open busy title="T" onBack={onBack} onClose={onClose}>x</Sheet>);
+  await userEvent.click(screen.getByRole('button', { name: 'Close' }));
+  await userEvent.click(screen.getByRole('button', { name: 'Back' }));
+  await userEvent.keyboard('{Escape}');
+  expect(onClose).not.toHaveBeenCalled();
+  expect(onBack).not.toHaveBeenCalled();
+  expect(screen.getByRole('button', { name: 'Close' })).toHaveAttribute('aria-disabled', 'true');
+});

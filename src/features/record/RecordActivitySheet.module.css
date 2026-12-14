@@ -1,4 +1,8 @@
 .step {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
   display: grid;
   gap: var(--space-5);
   align-content: start;
@@ -11,10 +15,6 @@
   justify-content: center;
   gap: var(--space-5);
   padding: var(--space-3) 0;
-}
-
-.back {
-  justify-self: start;
 }
 
 .routes {

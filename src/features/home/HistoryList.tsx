@@ -43,7 +43,7 @@ export function HistoryList({ activities }: { activities: ActivityDto[] }) {
           </span>
         </button>
       )}
-      <Sheet open={open} title="Recent activities" onClose={() => setOpen(false)}>
+      <Sheet open={open} look="game" title="Recent activities" onClose={() => setOpen(false)}>
         <ul className={styles.list}>{rows(MAX)}</ul>
       </Sheet>
     </>

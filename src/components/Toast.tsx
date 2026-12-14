@@ -57,6 +57,9 @@ export function ToastProvider({ children }: { children: ReactNode }) {
       attention(msg, action) {
         setAttention({ id: ++nextId.current, msg, action });
       },
+      dismiss() {
+        setAttention(null);
+      },
     }),
     [],
   );

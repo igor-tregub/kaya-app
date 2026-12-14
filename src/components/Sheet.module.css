@@ -53,9 +53,12 @@
 }
 
 .title {
+  flex: 1;
+  min-width: 0;
   font-size: var(--font-size-xl);
 }
 
+.back,
 .close {
   display: grid;
   flex: none;
@@ -67,8 +70,41 @@
   font-size: var(--font-size-lg);
 }
 
+.back:active,
 .close:active {
   background: var(--color-secondary);
+}
+
+.back[aria-disabled='true'],
+.close[aria-disabled='true'] {
+  opacity: 0.4;
+}
+
+.back[aria-disabled='true']:active,
+.close[aria-disabled='true']:active {
+  background: var(--color-surface-sunken);
+}
+
+/* Child screens: a frosted-ice panel (more opaque than the cards, so text keeps AA contrast) with a snow cap. */
+.game {
+  position: relative;
+  border: 2px solid var(--material-ice-edge);
+  background: var(--material-ice-strong);
+  -webkit-backdrop-filter: blur(var(--material-ice-blur));
+  backdrop-filter: blur(var(--material-ice-blur));
+  box-shadow: var(--shadow-3), inset 0 0 18px var(--material-ice-glow);
+}
+
+.game::before {
+  content: '';
+  position: absolute;
+  top: -14px;
+  left: -6px;
+  right: -6px;
+  height: 26px;
+  background: var(--snowcap-image) no-repeat center / 100% 100%;
+  filter: drop-shadow(var(--shadow-1));
+  pointer-events: none;
 }
 
 /* The content scrolls inside the panel; the page behind never does. */
@@ -109,5 +145,18 @@
   from {
     opacity: 0;
     transform: translateY(var(--space-6));
+  }
+}
+
+/* The pinned footer is part of the ice, full width, not a white box inside it. */
+.game .footer {
+  margin-inline: calc(-1 * var(--space-6));
+  padding-inline: var(--space-6);
+  background: var(--color-surface);
+}
+
+@media (orientation: landscape) {
+  .game .footer {
+    border-radius: 0 0 var(--radius-lg) var(--radius-lg);
   }
 }

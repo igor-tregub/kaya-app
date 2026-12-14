@@ -116,3 +116,10 @@ it('Tab does not reach toast buttons hidden beneath a Celebration', async () => 
     expect(screen.getByRole('button', { name: 'Dismiss' })).not.toHaveFocus();
   }
 });
+
+it('dismiss removes the attention toast', () => {
+  setup();
+  act(() => toast.attention('No internet.', { label: 'Try again', onClick: () => {} }));
+  act(() => toast.dismiss());
+  expect(screen.queryByText('No internet.')).not.toBeInTheDocument();
+});

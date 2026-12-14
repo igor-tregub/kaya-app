@@ -111,6 +111,7 @@
   --material-wood-track: var(--winter-wood-700);
   --color-text-on-wood: var(--winter-cream);
   --material-ice: rgb(255 255 255 / 0.78);
+  --material-ice-strong: rgb(255 255 255 / 0.97); /* sheets: text must stay AA over any scene */
   --material-ice-blur: 12px;
   --material-ice-edge: rgb(255 255 255 / 0.9);
   --material-wood-shade: rgb(94 53 25 / 0.6); /* under text on wood */

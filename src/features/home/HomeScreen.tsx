@@ -2,7 +2,9 @@ import { useRef, useState } from 'react';
 import { useNavigate } from 'react-router';
 import type { AppState } from '../../../shared/types';
 import { usePageHidden } from '../../lib/usePageHidden';
+import { useToast } from '../../components/toast-context';
 import { RecordActivitySheet } from '../record/RecordActivitySheet';
+import { useRecordDraft } from '../record/useRecordDraft';
 import { FrostCard } from './FrostCard';
 import { GoalSign } from './GoalSign';
 import { HomeScene } from './HomeScene';
@@ -26,7 +28,15 @@ export function HomeScreen({ state, onDad = nothingYet }: HomeScreenProps) {
   const signRef = useRef<HTMLDivElement>(null);
   const cardRef = useRef<HTMLDivElement>(null);
   const overlays = useOverlayEdges(signRef, cardRef);
+  const toast = useToast();
   const [adding, setAdding] = useState(false);
+  const draft = useRecordDraft();
+  // Closing with an unanswered save behind it must not lose it: say so, and offer the way back.
+  const closeSheet = () => {
+    setAdding(false);
+    if (draft.current) toast.attention('Not saved yet.', { label: 'Try again 🔄', onClick: () => setAdding(true) });
+    else toast.dismiss();
+  };
   const dressUp = () => void navigate('/game/character');
   const decorateTree = () => void navigate('/game/tree');
 
@@ -56,7 +66,8 @@ export function HomeScreen({ state, onDad = nothingYet }: HomeScreenProps) {
         open={adding}
         activityTypes={state.activityTypes}
         balance={state.balance}
-        onClose={() => setAdding(false)}
+        draft={draft}
+        onClose={closeSheet}
         // Task 16 starts the bonus quiz here.
         onSaved={() => setAdding(false)}
       />

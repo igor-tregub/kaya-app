@@ -217,6 +217,7 @@ Child screens use three "materials" on top of the colour tokens. They are theme 
 | `--material-wood-edge` | wood-700 `#5E3519` | 3 px outline and 6 px bottom edge of wooden pieces |
 | `--color-text-on-wood` | cream `#FFF7E8` (5.0:1 on wood-500) | Text on wooden signs, always heavy weight |
 | `--material-ice` | white at 78 % over the scene + `backdrop-filter: blur(12px)` | Recent-activities card, popovers over the scene |
+| `--material-ice-strong` | white at 97 % + the same blur | Sheets on child screens (`look="game"`): text stays AA over any scene |
 | `--material-ice-edge` | white at 90 %, 2 px, plus an inner glow | Ice panel outline |
 | `--snowcap-image` | SVG data URI of a soft, lumpy snow cap | Placed on the top edge of signs, panels and round buttons |
 | `--game-outline` | 3 px, the darker shade of the fill | Chunky outline on game buttons |
@@ -382,6 +383,9 @@ Bottom sheet (portrait) or centred dialog (landscape) for: record activity, edit
 - `--color-surface`, `--radius-lg` top corners, `--shadow-3`, `--color-scrim` behind, opens with `--duration-slow` `--ease-standard`.
 - Always has a visible close button (✕, `--tap-min`) top-right. Child sheets don't close on scrim tap (prevents losing input by accident).
 - Accessibility: `role="dialog"`, `aria-modal="true"`, focus moves in and is trapped.
+- `look`: `plain` (default, father screens) or `game` (child screens: `--material-ice-strong` with `--material-ice-edge`, an inner glow and a snow cap, like FrostCard). Used by the record sheet and "Recent activities".
+- `onBack`: a Back icon button (≥ 60 px, name "Back") in the header, left of the title, for multi-step sheets.
+- `busy`: while work is running ✕, Back and Escape do nothing and the buttons look disabled (a save must not be abandoned half-way).
 
 ### 4.14 Toast
 
@@ -458,7 +462,9 @@ The Scene (4.19) fills the screen; overlays respect safe areas.
 
 ### 5.2 Record activity
 
-Sheet → step 1 choose type (two IconTiles: 📚 English, 🧗 Climbing) → step 2 details (English: date chips only; Climbing: date chips + one Stepper per route type, with a live "= 3 ⭐" total) → primary "Save" → Toast "Saved! ⭐ +3" + points pop on GoalProgress → bonus quiz (3 correct).
+Sheet (game look, Back in the header on step 2) → step 1 choose type (two large IconTiles: 📚 English, 🧗 Climbing) → step 2 details (English: date chips only; Climbing: date chips + one Stepper per route type, with a live "= 3 ⭐" total) → primary "Save" → Toast "Saved! ⭐ +3" + points pop on GoalProgress → bonus quiz (3 correct).
+
+**Date:** chips show only "Today", "Yesterday" and "📅 Another day", which opens the rest of the last 8 days; an older chosen day stays as the selected chip with its label. The chosen calendar date never changes by itself (at midnight only the labels do). While a save runs the sheet cannot be closed; if a save gets no answer the content is kept as a draft (same clientId) and reopening the sheet restores it.
 
 ### 5.3 Save → quiz flow (PRD Req 12)
 

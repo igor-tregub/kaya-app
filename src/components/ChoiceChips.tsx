@@ -31,10 +31,11 @@ export function ChoiceChips<T extends string>({ label, options, value, onChange 
             onClick={() => onChange(option.value)}
             onKeyDown={(event) => roving.onKeyDown(event, index)}
           >
-            {/* Always rendered (hidden when unselected) so a chip never changes width on selection. */}
-            <span className={checked ? styles.check : styles.checkHidden} aria-hidden="true">
-              ✓
-            </span>
+            {checked && (
+              <span className={styles.check} aria-hidden="true">
+                ✓
+              </span>
+            )}
             {option.label}
           </button>
         );

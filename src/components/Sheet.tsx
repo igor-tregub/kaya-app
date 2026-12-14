@@ -10,6 +10,12 @@ export interface SheetProps {
   onClose: () => void;
   /** Child sheets keep this false so a stray tap never loses the input. */
   closeOnScrim?: boolean;
+  /** `plain` (default, father screens) or `game`: a frosted-ice panel with a snow cap for child screens. */
+  look?: 'plain' | 'game';
+  /** A Back icon button in the header, left of the title. */
+  onBack?: () => void;
+  /** Work is running: ✕, Back and Escape do nothing and ✕/Back look disabled. */
+  busy?: boolean;
   children: ReactNode;
 }
 
@@ -35,13 +41,14 @@ function useVisualViewportInsets(open: boolean, scrimRef: React.RefObject<HTMLEl
   }, [open, scrimRef]);
 }
 
-export function Sheet({ open, title, onClose, closeOnScrim = false, children }: SheetProps) {
+export function Sheet({ open, title, onClose, closeOnScrim = false, look = 'plain', onBack, busy = false, children }: SheetProps) {
   const titleId = useId();
   const scrimRef = useRef<HTMLDivElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
   const pressedScrim = useRef(false);
 
-  useModal(open, panelRef, onClose, { reachToasts: true });
+  const close = busy ? () => {} : onClose;
+  useModal(open, panelRef, close, { reachToasts: true });
   useVisualViewportInsets(open, scrimRef);
 
   if (!open) return null;
@@ -56,23 +63,28 @@ export function Sheet({ open, title, onClose, closeOnScrim = false, children }: 
         pressedScrim.current = event.target === event.currentTarget;
       }}
       onClick={(event) => {
-        if (closeOnScrim && pressedScrim.current && event.target === event.currentTarget) onClose();
+        if (closeOnScrim && pressedScrim.current && event.target === event.currentTarget) close();
         pressedScrim.current = false;
       }}
     >
       <div
         ref={panelRef}
-        className={styles.panel}
+        className={`${styles.panel} ${look === 'game' ? styles.game : ''}`}
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
         tabIndex={-1}
       >
         <header className={styles.header}>
+          {onBack && (
+            <button type="button" className={styles.back} aria-label="Back" aria-disabled={busy || undefined} onClick={() => !busy && onBack()}>
+              <span aria-hidden="true">←</span>
+            </button>
+          )}
           <h2 id={titleId} className={styles.title}>
             {title}
           </h2>
-          <button type="button" className={styles.close} aria-label="Close" onClick={onClose}>
+          <button type="button" className={styles.close} aria-label="Close" aria-disabled={busy || undefined} onClick={close}>
             <span aria-hidden="true">✕</span>
           </button>
         </header>

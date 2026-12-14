@@ -12,6 +12,7 @@ import { ApiError, OfflineError, SignInError } from '../../lib/api';
 import { useNow } from '../../lib/useNow';
 import { useRecordActivity } from '../../state/useAppState';
 import styles from './RecordActivitySheet.module.css';
+import type { RecordDraftRef } from './useRecordDraft';
 
 export interface RecordActivitySheetProps {
   open: boolean;
@@ -19,6 +20,8 @@ export interface RecordActivitySheetProps {
   activityTypes: ActivityTypeDto[];
   /** The balance now, handed back to `onSaved` so the bonus quiz knows what it was before. */
   balance: number;
+  /** Kept by the parent: what an unanswered save left behind (see useRecordDraft). */
+  draft: RecordDraftRef;
   onClose: () => void;
   onSaved: (activity: ActivityDto, balanceBefore: number) => void;
 }
@@ -27,6 +30,7 @@ type Counts = Record<string, number>;
 type CountedRoute = { routeTypeId: string; count: number };
 
 const TRY_AGAIN = 'Try again 🔄';
+const ANOTHER_DAY = 'another-day';
 
 /** Closed sheets render nothing, so every opening starts fresh with a new clientId. */
 export function RecordActivitySheet(props: RecordActivitySheetProps) {
@@ -34,33 +38,45 @@ export function RecordActivitySheet(props: RecordActivitySheetProps) {
   return <OpenSheet {...props} />;
 }
 
-function OpenSheet({ activityTypes, balance, onClose, onSaved }: RecordActivitySheetProps) {
+function OpenSheet({ activityTypes, balance, draft, onClose, onSaved }: RecordActivitySheetProps) {
   const toast = useToast();
   const record = useRecordActivity();
   const now = useNow();
 
-  const [typeId, setTypeId] = useState<string | null>(null);
+  // A draft left by an unanswered save is picked up again: same content, same clientId.
+  const [resumed] = useState(() => draft.current);
+  const [typeId, setTypeId] = useState<string | null>(resumed?.typeId ?? null);
   // The calendar date she picked. It never follows "Today" past midnight; only the chip labels do.
-  const [date, setDate] = useState(() => recentDateOptions(new Date())[0].value);
-  const [counts, setCounts] = useState<Counts>({});
+  const [date, setDate] = useState(() => resumed?.date ?? recentDateOptions(new Date())[0].value);
+  const [counts, setCounts] = useState<Counts>(resumed?.counts ?? {});
+  const [moreDays, setMoreDays] = useState(false);
   const [saving, setSaving] = useState(false);
 
   const type = activityTypes.find((t) => t.id === typeId) ?? null;
   const routeTypes = type?.routes.filter((r) => !r.archived) ?? [];
 
-  const clientId = useRef(crypto.randomUUID());
-  // What the last failed attempt sent, and whether the server definitely answered (so nothing was saved).
+  const clientId = useRef(resumed?.clientId ?? crypto.randomUUID());
+  const balanceBefore = useRef<number | null>(resumed?.balanceBefore ?? null);
+  // What the last failed attempt sent, and whether the server definitely refused it (4xx: nothing stored).
   const lastFailure = useRef<{ key: string; definite: boolean } | null>(null);
-  // Once any attempt with this id ended without an answer, the server may hold it: the id never changes again.
-  const idMayExist = useRef(false);
+  // Once an attempt with this id ended without a definite answer the server may hold it: the id never changes.
+  const idMayExist = useRef(resumed !== null);
   const sending = useRef(false);
-  const mounted = useRef(true);
+
+  // A toast left over from before (its action belongs to an older sheet) goes away when the sheet opens.
   useEffect(() => {
-    mounted.current = true;
-    return () => {
-      mounted.current = false;
-    };
-  }, []);
+    toast.dismiss();
+  }, [toast]);
+
+  // Edits after an unanswered save stay in the draft, so closing and reopening keeps them.
+  useEffect(() => {
+    const current = draft.current;
+    if (current) {
+      current.typeId = typeId;
+      current.date = date;
+      current.counts = counts;
+    }
+  }, [draft, typeId, date, counts]);
 
   const counted: CountedRoute[] = routeTypes
     .filter((r) => (counts[r.id] ?? 0) > 0)
@@ -78,14 +94,16 @@ function OpenSheet({ activityTypes, balance, onClose, onSaved }: RecordActivityS
     ),
   });
 
-  const dateOptions = recentDateOptions(now);
+  // Today and Yesterday, the chosen day if it is older, and "Another day" for the rest.
+  const week = recentDateOptions(now);
+  const dateOptions = moreDays ? week : week.slice(0, 2);
   if (!dateOptions.some((o) => o.value === date)) {
-    // Chosen a week ago, and the window moved on at midnight: keep it selectable.
     dateOptions.push({ value: date, label: formatActivityDate(date, now) });
   }
+  const anotherDay = { value: ANOTHER_DAY, label: '📅 Another day' };
 
   // Keyboard and screen-reader users land on the new step instead of a removed button.
-  const stepRef = useRef<HTMLDivElement>(null);
+  const stepRef = useRef<HTMLFieldSetElement>(null);
   const firstStep = useRef(true);
   useEffect(() => {
     if (firstStep.current) firstStep.current = false;
@@ -93,8 +111,27 @@ function OpenSheet({ activityTypes, balance, onClose, onSaved }: RecordActivityS
   }, [typeId]);
 
   function choose(id: string) {
+    if (saving) return;
+    toast.dismiss();
     if (id !== typeId) setCounts({});
     setTypeId(id);
+  }
+
+  function goBack() {
+    // The error toast's "Try again" belongs to this step.
+    toast.dismiss();
+    setMoreDays(false);
+    setTypeId(null);
+  }
+
+  function pickDate(value: string) {
+    if (saving) return;
+    if (value === ANOTHER_DAY) {
+      setMoreDays(true);
+      return;
+    }
+    setDate(value);
+    setMoreDays(false);
   }
 
   async function save() {
@@ -103,34 +140,60 @@ function OpenSheet({ activityTypes, balance, onClose, onSaved }: RecordActivityS
     const routes = type.kind === 'routes' ? counted : undefined;
     const key = JSON.stringify([type.id, date, routes ?? null]);
     const failed = lastFailure.current;
-    // A new request body may reuse an id only if the old body could have been stored under it.
+    // A new request body may reuse an id only if the old body can not have been stored under it.
     if (failed && failed.key !== key && failed.definite && !idMayExist.current) {
       clientId.current = crypto.randomUUID();
     }
+    balanceBefore.current ??= balance;
 
     sending.current = true;
     setSaving(true);
+    toast.dismiss();
     try {
-      const activity = await record.mutateAsync({
-        clientId: clientId.current,
-        activityTypeId: type.id,
-        date,
-        ...(routes ? { routes } : {}),
-      });
-      lastFailure.current = null;
-      if (!sameAsSent(activity, type.id, date, routes)) {
+      for (let attempt = 0; ; attempt++) {
+        const activity = await record.mutateAsync({
+          clientId: clientId.current,
+          activityTypeId: type.id,
+          date,
+          ...(routes ? { routes } : {}),
+        });
+        if (sameAsSent(activity, type.id, date, routes)) {
+          draft.current = null;
+          lastFailure.current = null;
+          toast.success(activity.points > 0 ? `Saved! ⭐ +${activity.points}` : 'Saved! ⭐');
+          onSaved(activity, balanceBefore.current);
+          return;
+        }
+        // The id was already stored with other content. A different type or day is a separate activity that
+        // is safely saved: send this one again under a new id. Anything else is the same activity, changed.
+        if (attempt === 0 && (activity.activityTypeId !== type.id || activity.date !== date)) {
+          clientId.current = crypto.randomUUID();
+          idMayExist.current = false;
+          draft.current = null;
+          lastFailure.current = null;
+          continue;
+        }
+        draft.current = null;
+        lastFailure.current = null;
+        onClose();
         toast.attention('It was already saved. Ask Dad to change it.');
-        if (mounted.current) onClose();
         return;
       }
-      toast.success(activity.points > 0 ? `Saved! ⭐ +${activity.points}` : 'Saved! ⭐');
-      if (mounted.current) onSaved(activity, balance);
     } catch (error) {
-      const definite = error instanceof ApiError && error.status >= 400;
+      const definite = error instanceof ApiError && error.status >= 400 && error.status < 500;
       lastFailure.current = { key, definite };
       if (!definite) idMayExist.current = true;
-      // The sign-in screen replaces everything; a closed sheet has nobody to retry.
-      if (mounted.current && !(error instanceof SignInError)) {
+      if (idMayExist.current) {
+        draft.current = {
+          clientId: clientId.current,
+          typeId: type.id,
+          date,
+          counts,
+          balanceBefore: balanceBefore.current,
+        };
+      }
+      // The sign-in screen replaces everything.
+      if (!(error instanceof SignInError)) {
         toast.attention(error instanceof OfflineError ? 'No internet.' : 'Something went wrong.', {
           label: TRY_AGAIN,
           onClick: () => void saveRef.current(),
@@ -138,7 +201,7 @@ function OpenSheet({ activityTypes, balance, onClose, onSaved }: RecordActivityS
       }
     } finally {
       sending.current = false;
-      if (mounted.current) setSaving(false);
+      setSaving(false);
     }
   }
   // The toast's Try again must send what is on screen now, not what was there when it failed.
@@ -148,22 +211,29 @@ function OpenSheet({ activityTypes, balance, onClose, onSaved }: RecordActivityS
   const canSave = type !== null && (type.kind === 'flat' || counted.length > 0);
 
   return (
-    <Sheet open title={type ? `${type.emoji} ${type.name}` : 'Add activity'} onClose={onClose}>
-      <div ref={stepRef} tabIndex={-1} className={styles.step}>
+    <Sheet
+      open
+      look="game"
+      busy={saving}
+      title={type ? `${type.emoji} ${type.name}` : 'Add activity'}
+      onBack={type ? goBack : undefined}
+      onClose={onClose}
+    >
+      <fieldset ref={stepRef} tabIndex={-1} disabled={saving} className={styles.step}>
         {!type ? (
           <div className={styles.tiles}>
             {activityTypes.map((t) => (
-              <IconTile key={t.id} emoji={t.emoji} label={t.name} onClick={() => choose(t.id)} />
+              <IconTile key={t.id} large emoji={t.emoji} label={t.name} onClick={() => choose(t.id)} />
             ))}
           </div>
         ) : (
           <>
-            <div className={styles.back}>
-              <Button variant="secondary" size="md" icon="←" onClick={() => setTypeId(null)}>
-                Back
-              </Button>
-            </div>
-            <ChoiceChips label="Which day?" options={dateOptions} value={date} onChange={setDate} />
+            <ChoiceChips
+              label="Which day?"
+              options={moreDays ? dateOptions : [...dateOptions, anotherDay]}
+              value={date}
+              onChange={pickDate}
+            />
             {type.kind === 'routes' && (
               <ul className={styles.routes}>
                 {routeTypes.map((r) => (
@@ -179,7 +249,7 @@ function OpenSheet({ activityTypes, balance, onClose, onSaved }: RecordActivityS
                     <Stepper
                       label={`${r.name} routes`}
                       value={counts[r.id] ?? 0}
-                      onChange={(count) => setCounts((c) => ({ ...c, [r.id]: count }))}
+                      onChange={(count) => !saving && setCounts((c) => ({ ...c, [r.id]: count }))}
                     />
                   </li>
                 ))}
@@ -187,7 +257,7 @@ function OpenSheet({ activityTypes, balance, onClose, onSaved }: RecordActivityS
             )}
           </>
         )}
-      </div>
+      </fieldset>
       {canSave && (
         <SheetFooter>
           {type.kind === 'routes' ? (

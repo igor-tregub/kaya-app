@@ -48,3 +48,18 @@
   font-size: var(--font-size-sm);
   font-weight: var(--font-weight-heavy);
 }
+
+.large {
+  width: clamp(140px, 26vw, 200px);
+  box-shadow: 0 0 0 3px var(--color-border-strong), var(--shadow-2);
+  font-size: var(--font-size-lg);
+  font-weight: var(--font-weight-heavy);
+}
+
+.large .emoji {
+  font-size: calc(var(--icon-xl) * 1.5);
+}
+
+.large.selected {
+  box-shadow: 0 0 0 3px var(--color-primary), var(--shadow-2);
+}

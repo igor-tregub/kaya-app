@@ -5,14 +5,16 @@ export interface IconTileProps {
   label: string;
   /** Omit for a plain menu tile; pass true/false when the tile is one of a set of choices. */
   selected?: boolean;
+  /** A bigger tile with a clear edge, for the main choice on a screen. */
+  large?: boolean;
   onClick: () => void;
 }
 
-export function IconTile({ emoji, label, selected, onClick }: IconTileProps) {
+export function IconTile({ emoji, label, selected, large, onClick }: IconTileProps) {
   return (
     <button
       type="button"
-      className={`${styles.tile} ${selected ? styles.selected : ''}`}
+      className={`${styles.tile} ${selected ? styles.selected : ''} ${large ? styles.large : ''}`}
       aria-pressed={selected}
       onClick={onClick}
     >

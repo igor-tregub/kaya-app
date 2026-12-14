@@ -6,9 +6,11 @@ export interface ChoiceChipsProps<T extends string> {
   options: { value: T; label: string }[];
   value: T;
   onChange: (value: T) => void;
+  /** After `onChange`, only for a tap, Enter or Space: arrow keys also select but are still moving through the list. */
+  onPress?: (value: T) => void;
 }
 
-export function ChoiceChips<T extends string>({ label, options, value, onChange }: ChoiceChipsProps<T>) {
+export function ChoiceChips<T extends string>({ label, options, value, onChange, onPress }: ChoiceChipsProps<T>) {
   const roving = useRovingRadio(
     options.length,
     options.findIndex((option) => option.value === value),
@@ -28,7 +30,10 @@ export function ChoiceChips<T extends string>({ label, options, value, onChange 
             aria-checked={checked}
             tabIndex={roving.tabIndex(index)}
             className={`${styles.chip} ${checked ? styles.checked : ''}`}
-            onClick={() => onChange(option.value)}
+            onClick={() => {
+              onChange(option.value);
+              onPress?.(option.value);
+            }}
             onKeyDown={(event) => roving.onKeyDown(event, index)}
           >
             {checked && (

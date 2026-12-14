@@ -14,6 +14,8 @@ export interface SheetProps {
   look?: 'plain' | 'game';
   /** A Back icon button in the header, left of the title. */
   onBack?: () => void;
+  /** Back stays visible but does nothing. */
+  backDisabled?: boolean;
   /** Work is running: ✕, Back and Escape do nothing and ✕/Back look disabled. */
   busy?: boolean;
   children: ReactNode;
@@ -41,12 +43,13 @@ function useVisualViewportInsets(open: boolean, scrimRef: React.RefObject<HTMLEl
   }, [open, scrimRef]);
 }
 
-export function Sheet({ open, title, onClose, closeOnScrim = false, look = 'plain', onBack, busy = false, children }: SheetProps) {
+export function Sheet({ open, title, onClose, closeOnScrim = false, look = 'plain', onBack, backDisabled = false, busy = false, children }: SheetProps) {
   const titleId = useId();
   const scrimRef = useRef<HTMLDivElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
   const pressedScrim = useRef(false);
 
+  const noBack = busy || backDisabled;
   const close = busy ? () => {} : onClose;
   useModal(open, panelRef, close, { reachToasts: true });
   useVisualViewportInsets(open, scrimRef);
@@ -77,7 +80,7 @@ export function Sheet({ open, title, onClose, closeOnScrim = false, look = 'plai
       >
         <header className={styles.header}>
           {onBack && (
-            <button type="button" className={styles.back} aria-label="Back" aria-disabled={busy || undefined} onClick={() => !busy && onBack()}>
+            <button type="button" className={styles.back} aria-label="Back" aria-disabled={noBack || undefined} onClick={() => !noBack && onBack()}>
               <span aria-hidden="true">←</span>
             </button>
           )}

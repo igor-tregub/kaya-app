@@ -9,6 +9,11 @@
   outline: none;
 }
 
+/* A pending save can not be edited; the chosen day stays readable. */
+.step:disabled button:not([aria-checked='true']) {
+  opacity: 0.4;
+}
+
 .tiles {
   display: flex;
   flex-wrap: wrap;

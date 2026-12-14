@@ -2,12 +2,10 @@ import { QueryClientProvider } from '@tanstack/react-query';
 import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, vi } from 'vitest';
-import { MemoryRouter } from 'react-router';
 import type { ActivityDto, ActivityTypeDto } from '../../../shared/types';
 import { ToastProvider } from '../../components/Toast';
 import { createQueryClient } from '../../lib/queryClient';
-import { HomeScreen } from '../home/HomeScreen';
-import { makeState } from '../../test-fixtures';
+import { PendingSaveProvider } from './PendingSaveProvider';
 import { RecordActivitySheet } from './RecordActivitySheet';
 
 const english: ActivityTypeDto = {
@@ -47,14 +45,15 @@ function setup(props: { activityTypes?: ActivityTypeDto[]; onSaved?: () => void;
   const utils = render(
     <QueryClientProvider client={createQueryClient()}>
       <ToastProvider>
-        <RecordActivitySheet
-          open
-          activityTypes={props.activityTypes ?? [english, climbing]}
-          balance={5}
-          draft={{ current: null }}
-          onClose={onClose}
-          onSaved={onSaved}
-        />
+        <PendingSaveProvider>
+          <RecordActivitySheet
+            open
+            activityTypes={props.activityTypes ?? [english, climbing]}
+            balance={5}
+            onClose={onClose}
+            onSaved={onSaved}
+          />
+        </PendingSaveProvider>
       </ToastProvider>
     </QueryClientProvider>,
   );
@@ -65,6 +64,7 @@ const save = () => screen.getByRole('button', { name: /save/i });
 const plus = (name: string) => screen.getByRole('button', { name: `Increase ${name}` });
 
 beforeEach(() => {
+  localStorage.clear();
   fetchMock.mockReset();
   vi.stubGlobal('fetch', fetchMock);
   vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(true);
@@ -181,55 +181,12 @@ it('offline: attention toast, sheet and counts stay, Try again re-posts the same
   await user.click(save());
   await screen.findByText('No internet.');
   expect(screen.getByRole('alert')).toHaveTextContent('No internet.');
-  expect(screen.getByRole('button', { name: 'Try again 🔄' })).toBeInTheDocument();
   expect(screen.getByRole('spinbutton', { name: 'Frog routes' })).toHaveAttribute('aria-valuenow', '1');
-  await user.click(screen.getByRole('button', { name: /try again/i }));
+  await user.click(within(screen.getByRole('alert')).getByRole('button', { name: 'Try again 🔄' }));
   await waitFor(() => expect(onSaved).toHaveBeenCalled());
   const sent = posts();
   expect(sent).toHaveLength(2);
   expect(sent[1].clientId).toBe(sent[0].clientId);
-});
-
-it('Try again sends what is on screen now, not what was there at the failure', async () => {
-  fetchMock.mockRejectedValueOnce(new TypeError('x')).mockImplementation(echo);
-  const { user, onSaved } = setup();
-  await user.click(screen.getByRole('button', { name: 'Climbing' }));
-  await user.click(plus('Frog routes'));
-  await user.click(save());
-  await screen.findByText('No internet.');
-  await user.click(plus('Frog routes'));
-  await user.click(screen.getByRole('button', { name: /try again/i }));
-  await waitFor(() => expect(onSaved).toHaveBeenCalled());
-  expect(posts()[1].routes).toEqual([{ routeTypeId: 'rt-frog', count: 2 }]);
-});
-
-it('a 400 answer is definite: unchanged content keeps the clientId, changed content gets a new one', async () => {
-  fetchMock.mockImplementation(() => Promise.resolve(json(400, { error: 'bad' })));
-  const { user } = setup();
-  await user.click(screen.getByRole('button', { name: 'Climbing' }));
-  await user.click(plus('Frog routes'));
-  await user.click(save());
-  await screen.findByText('Something went wrong.');
-  await user.click(save());
-  await waitFor(() => expect(posts()).toHaveLength(2));
-  expect(posts()[1].clientId).toBe(posts()[0].clientId);
-  await user.click(plus('Frog routes'));
-  await user.click(save());
-  await waitFor(() => expect(posts()).toHaveLength(3));
-  expect(posts()[2].clientId).not.toBe(posts()[0].clientId);
-});
-
-it('a 500 proves nothing: changed content keeps the clientId', async () => {
-  fetchMock.mockImplementation(() => Promise.resolve(json(500, { error: 'boom' })));
-  const { user } = setup();
-  await user.click(screen.getByRole('button', { name: 'Climbing' }));
-  await user.click(plus('Frog routes'));
-  await user.click(save());
-  await screen.findByText('Something went wrong.');
-  await user.click(plus('Frog routes'));
-  await user.click(save());
-  await waitFor(() => expect(posts()).toHaveLength(2));
-  expect(posts()[1].clientId).toBe(posts()[0].clientId);
 });
 
 it('while saving, the sheet cannot be closed or stepped back, and its inputs are off', async () => {
@@ -251,54 +208,6 @@ it('while saving, the sheet cannot be closed or stepped back, and its inputs are
   await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('Saved!'));
 });
 
-it('after a timeout, changed content keeps the clientId (the first request may have succeeded)', async () => {
-  fetchMock.mockRejectedValueOnce(new TypeError('x')).mockImplementation(echo);
-  const { user, onSaved } = setup();
-  await user.click(screen.getByRole('button', { name: 'Climbing' }));
-  await user.click(plus('Frog routes'));
-  await user.click(save());
-  await screen.findByText('No internet.');
-  await user.click(plus('4b routes'));
-  await user.click(save());
-  await waitFor(() => expect(onSaved).toHaveBeenCalled());
-  expect(posts()[1].clientId).toBe(posts()[0].clientId);
-});
-
-it('a clientId that met a timeout never rotates, even if a later attempt gets a server answer', async () => {
-  fetchMock
-    .mockRejectedValueOnce(new TypeError('x'))
-    .mockResolvedValueOnce(json(500, { error: 'boom' }))
-    .mockImplementation(echo);
-  const { user, onSaved } = setup();
-  await user.click(screen.getByRole('button', { name: 'Climbing' }));
-  await user.click(plus('Frog routes'));
-  await user.click(save());
-  await screen.findByText('No internet.');
-  await user.click(plus('4b routes'));
-  await user.click(save());
-  await screen.findByText('Something went wrong.');
-  await user.click(plus('4b routes'));
-  await user.click(save());
-  await waitFor(() => expect(onSaved).toHaveBeenCalled());
-  const ids = posts().map((p) => p.clientId);
-  expect(new Set(ids).size).toBe(1);
-});
-
-it('if the server returns an older, different record, says so, closes and does not report a normal save', async () => {
-  const old = activityFor({ activityTypeId: 'at-climbing', date: '2026-12-11', routes: [{ routeTypeId: 'rt-frog', count: 1 }] });
-  fetchMock.mockRejectedValueOnce(new TypeError('x')).mockResolvedValueOnce(json(200, old));
-  const { user, onSaved, onClose } = setup();
-  await user.click(screen.getByRole('button', { name: 'Climbing' }));
-  await user.click(plus('Frog routes'));
-  await user.click(save());
-  await screen.findByText('No internet.');
-  await user.click(plus('4b routes'));
-  await user.click(save());
-  await waitFor(() => expect(onClose).toHaveBeenCalled());
-  expect(screen.getByRole('alert')).toHaveTextContent('It was already saved. Ask Dad to change it.');
-  expect(onSaved).not.toHaveBeenCalled();
-});
-
 it('midnight with the sheet open keeps the chosen calendar date and relabels the chips', async () => {
   vi.setSystemTime(new Date(2026, 11, 11, 23, 59, 58));
   fetchMock.mockImplementation(echo);
@@ -312,100 +221,61 @@ it('midnight with the sheet open keeps the chosen calendar date and relabels the
   expect(posts()[0].date).toBe('2026-12-11');
 });
 
-it('Back removes the error toast, whose Try again belongs to the step it left', async () => {
-  fetchMock.mockRejectedValue(new TypeError('x'));
+it('a refused save can be edited: no locked entry, and Back removes the error toast', async () => {
+  fetchMock.mockImplementation(() => Promise.resolve(json(400, { error: 'invalid_route' })));
   const { user } = setup();
   await user.click(screen.getByRole('button', { name: 'English' }));
   await user.click(save());
-  await screen.findByText('No internet.');
+  await screen.findByText('Something went wrong.');
   await user.click(screen.getByRole('button', { name: 'Back' }));
-  expect(screen.queryByText('No internet.')).not.toBeInTheDocument();
+  expect(screen.queryByText('Something went wrong.')).not.toBeInTheDocument();
+  expect(screen.getByRole('button', { name: 'Climbing' })).toBeInTheDocument();
 });
 
-it('after an uncertain save that had stored a different type, both are recorded, once each', async () => {
-  const oldEnglish: ActivityDto = {
-    ...activityFor({ activityTypeId: 'at-english', date: '2026-12-11' }),
-    activityTypeId: 'at-english', key: 'english', name: 'English', emoji: '📚', points: 2, details: { kind: 'flat', points: 2 },
-  };
-  fetchMock
-    .mockRejectedValueOnce(new TypeError('x')) // English: stored, but the answer never arrived
-    .mockResolvedValueOnce(json(200, oldEnglish)) // Climbing under the same id: the server returns English
-    .mockImplementation(echo);
+it('taps that land after the save finished send nothing, even if the parent keeps the sheet open', async () => {
+  fetchMock.mockImplementation(echo);
   const { user, onSaved } = setup();
   await user.click(screen.getByRole('button', { name: 'English' }));
   await user.click(save());
-  await screen.findByText('No internet.');
-  await user.click(screen.getByRole('button', { name: 'Back' }));
-  await user.click(screen.getByRole('button', { name: 'Climbing' }));
-  await user.click(plus('Frog routes'));
-  await user.click(save());
   await waitFor(() => expect(onSaved).toHaveBeenCalledTimes(1));
-  const sent = posts();
-  expect(sent).toHaveLength(3);
-  expect(sent[1].clientId).toBe(sent[0].clientId);
-  expect(sent[2].clientId).not.toBe(sent[0].clientId);
-  expect(sent[2]).toMatchObject({ activityTypeId: 'at-climbing', routes: [{ routeTypeId: 'rt-frog', count: 1 }] });
-  expect(screen.getByRole('status')).toHaveTextContent('Saved! ⭐ +1');
-  expect((onSaved as ReturnType<typeof vi.fn>).mock.calls[0][1]).toBe(5);
+  await user.click(save());
+  expect(posts()).toHaveLength(1);
 });
 
-function setupHome() {
-  const utils = render(
-    <QueryClientProvider client={createQueryClient()}>
-      <ToastProvider>
-        <MemoryRouter>
-          <HomeScreen state={makeState({ activityTypes: [english, climbing], balance: 5 })} />
-        </MemoryRouter>
-      </ToastProvider>
-    </QueryClientProvider>,
-  );
-  return { ...utils, user: userEvent.setup({ advanceTimers: vi.advanceTimersByTime }) };
-}
+describe('keyboard in the date chips', () => {
+  const day = (name: RegExp) => screen.getByRole('radio', { name });
+  async function openDays() {
+    const { user } = setup();
+    await user.click(screen.getByRole('button', { name: 'English' }));
+    day(/Another day/).focus();
+    await user.keyboard('{Enter}');
+    return user;
+  }
 
-it('closing after an unanswered save keeps the draft: the toast and a reopened sheet bring it back with the same clientId', async () => {
-  fetchMock.mockRejectedValueOnce(new TypeError('x')).mockImplementation(echo);
-  const { user } = setupHome();
-  await user.click(screen.getByRole('button', { name: 'Add activity' }));
-  await user.click(screen.getByRole('button', { name: 'Climbing' }));
-  await user.click(plus('Frog routes'));
-  await user.click(save());
-  await screen.findByText('No internet.');
-  await user.click(plus('Frog routes'));
-  await user.click(screen.getByRole('button', { name: 'Close' }));
-  expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
-  expect(screen.getByRole('alert')).toHaveTextContent('Not saved yet.');
+  it('opening the rest of the week keeps focus on the chosen day', async () => {
+    await openDays();
+    expect(screen.getAllByRole('radio')).toHaveLength(8);
+    expect(day(/Today/)).toHaveFocus();
+  });
 
-  // Via the toast...
-  await user.click(screen.getByRole('button', { name: 'Try again 🔄' }));
-  expect(screen.getByRole('dialog')).toBeInTheDocument();
-  expect(screen.getByRole('spinbutton', { name: 'Frog routes' })).toHaveAttribute('aria-valuenow', '2');
-  expect(screen.queryByText('Not saved yet.')).not.toBeInTheDocument();
-  // ...and via the big button the content is there as well.
-  await user.click(screen.getByRole('button', { name: 'Close' }));
-  await user.click(screen.getByRole('button', { name: 'Add activity' }));
-  expect(screen.getByRole('spinbutton', { name: 'Frog routes' })).toHaveAttribute('aria-valuenow', '2');
-  await user.click(save());
-  await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
-  const sent = posts();
-  expect(sent).toHaveLength(2);
-  expect(sent[1].clientId).toBe(sent[0].clientId);
-  expect(sent[1].routes).toEqual([{ routeTypeId: 'rt-frog', count: 2 }]);
+  it('arrows move through the open list without collapsing it; Enter chooses, collapses and keeps focus', async () => {
+    const user = await openDays();
+    await user.keyboard('{ArrowRight}{ArrowRight}{ArrowRight}');
+    expect(screen.getAllByRole('radio')).toHaveLength(8);
+    expect(day(/Tue 8 Dec/)).toBeChecked();
+    expect(day(/Tue 8 Dec/)).toHaveFocus();
+    await user.keyboard('{Enter}');
+    expect(screen.getAllByRole('radio')).toHaveLength(4);
+    expect(day(/Tue 8 Dec/)).toBeChecked();
+    expect(day(/Tue 8 Dec/)).toHaveFocus();
+  });
 
-  // Saved for sure: the next opening starts fresh.
-  await user.click(screen.getByRole('button', { name: 'Add activity' }));
-  expect(screen.getByRole('button', { name: 'Climbing' })).toBeInTheDocument();
-});
-
-it('closing without any unanswered save starts fresh next time and leaves no toast', async () => {
-  fetchMock.mockImplementation(() => Promise.resolve(json(400, { error: 'bad' })));
-  const { user } = setupHome();
-  await user.click(screen.getByRole('button', { name: 'Add activity' }));
-  await user.click(screen.getByRole('button', { name: 'Climbing' }));
-  await user.click(plus('Frog routes'));
-  await user.click(save());
-  await screen.findByText('Something went wrong.');
-  await user.click(screen.getByRole('button', { name: 'Close' }));
-  expect(screen.queryByRole('alert')).toBeEmptyDOMElement();
-  await user.click(screen.getByRole('button', { name: 'Add activity' }));
-  expect(screen.getByRole('button', { name: 'Climbing' })).toBeInTheDocument();
+  it('arrowing onto "Another day" opens the list and stays inside it', async () => {
+    const { user } = setup();
+    await user.click(screen.getByRole('button', { name: 'English' }));
+    day(/Today/).focus();
+    await user.keyboard('{ArrowRight}{ArrowRight}');
+    expect(screen.getAllByRole('radio')).toHaveLength(8);
+    expect(day(/Yesterday/)).toHaveFocus();
+  });
 });

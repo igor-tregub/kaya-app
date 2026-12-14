@@ -6,6 +6,7 @@ import type { AppState } from '../../../shared/types';
 import { ToastProvider } from '../../components/Toast';
 import { createQueryClient } from '../../lib/queryClient';
 import { makeState } from '../../test-fixtures';
+import { PendingSaveProvider } from '../record/PendingSaveProvider';
 import { HomeScreen } from './HomeScreen';
 import styles from './HomeScreen.module.css';
 import dollStyles from './SceneDoll.module.css';
@@ -18,13 +19,15 @@ function setup(state: Partial<AppState> = {}, props: { onDad?: () => void } = {}
   const view = render(
     <QueryClientProvider client={createQueryClient()}>
       <ToastProvider>
-        <MemoryRouter>
-          <Routes>
-            <Route path="/" element={<HomeScreen state={makeState(state)} {...props} />} />
-            <Route path="*" element={null} />
-          </Routes>
-          <Where />
-        </MemoryRouter>
+        <PendingSaveProvider>
+          <MemoryRouter>
+            <Routes>
+              <Route path="/" element={<HomeScreen state={makeState(state)} {...props} />} />
+              <Route path="*" element={null} />
+            </Routes>
+            <Where />
+          </MemoryRouter>
+        </PendingSaveProvider>
       </ToastProvider>
     </QueryClientProvider>,
   );

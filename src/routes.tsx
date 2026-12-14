@@ -1,9 +1,20 @@
-import { Navigate, Route, Routes } from 'react-router';
+import { useEffect } from 'react';
+import { Navigate, Route, Routes, useLocation, useNavigate } from 'react-router';
 import { HomeScreen } from './features/home/HomeScreen';
+import { usePendingSave } from './features/record/PendingSaveProvider';
 import { GameRoute } from './features/shell/GameRoute';
 import { LoadGate } from './features/shell/LoadGate';
 
 export function AppRoutes() {
+  const navigate = useNavigate();
+  const { pathname } = useLocation();
+  const { sheetRequested } = usePendingSave();
+
+  // The record sheet lives on the home screen.
+  useEffect(() => {
+    if (sheetRequested && pathname !== '/') void navigate('/');
+  }, [sheetRequested, pathname, navigate]);
+
   return (
     <Routes>
       <Route path="/" element={<LoadGate>{(state) => <HomeScreen state={state} />}</LoadGate>} />

@@ -173,3 +173,14 @@ it('busy makes Close, Back and Escape do nothing', async () => {
   expect(onBack).not.toHaveBeenCalled();
   expect(screen.getByRole('button', { name: 'Close' })).toHaveAttribute('aria-disabled', 'true');
 });
+
+it('backDisabled switches off only Back', async () => {
+  const onClose = vi.fn();
+  const onBack = vi.fn();
+  render(<Sheet open backDisabled title="T" onBack={onBack} onClose={onClose}>x</Sheet>);
+  expect(screen.getByRole('button', { name: 'Back' })).toHaveAttribute('aria-disabled', 'true');
+  await userEvent.click(screen.getByRole('button', { name: 'Back' }));
+  expect(onBack).not.toHaveBeenCalled();
+  await userEvent.click(screen.getByRole('button', { name: 'Close' }));
+  expect(onClose).toHaveBeenCalledTimes(1);
+});

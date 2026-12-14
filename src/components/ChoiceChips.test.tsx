@@ -58,3 +58,15 @@ it('roving tabindex and arrow keys move and select, with wrap-around', async () 
   await userEvent.keyboard('{End}');
   expect(screen.getByRole('radio', { name: /pick day/i })).toHaveFocus();
 });
+
+it('onPress reports taps and Enter, not arrow keys', async () => {
+  const onPress = vi.fn();
+  render(<ChoiceChips label="Day" options={[...options]} value="today" onChange={() => {}} onPress={onPress} />);
+  screen.getByRole('radio', { name: /today/i }).focus();
+  await userEvent.keyboard('{ArrowRight}');
+  expect(onPress).not.toHaveBeenCalled();
+  await userEvent.keyboard('{Enter}');
+  expect(onPress).toHaveBeenLastCalledWith('yesterday');
+  await userEvent.click(screen.getByRole('radio', { name: /pick day/i }));
+  expect(onPress).toHaveBeenLastCalledWith('pick');
+});

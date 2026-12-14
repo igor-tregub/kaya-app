@@ -385,6 +385,7 @@ Bottom sheet (portrait) or centred dialog (landscape) for: record activity, edit
 - Accessibility: `role="dialog"`, `aria-modal="true"`, focus moves in and is trapped.
 - `look`: `plain` (default, father screens) or `game` (child screens: `--material-ice-strong` with `--material-ice-edge`, an inner glow and a snow cap, like FrostCard). Used by the record sheet and "Recent activities".
 - `onBack`: a Back icon button (≥ 60 px, name "Back") in the header, left of the title, for multi-step sheets.
+- `backDisabled`: Back looks disabled and does nothing, while ✕ still works.
 - `busy`: while work is running ✕, Back and Escape do nothing and the buttons look disabled (a save must not be abandoned half-way).
 
 ### 4.14 Toast
@@ -464,7 +465,9 @@ The Scene (4.19) fills the screen; overlays respect safe areas.
 
 Sheet (game look, Back in the header on step 2) → step 1 choose type (two large IconTiles: 📚 English, 🧗 Climbing) → step 2 details (English: date chips only; Climbing: date chips + one Stepper per route type, with a live "= 3 ⭐" total) → primary "Save" → Toast "Saved! ⭐ +3" + points pop on GoalProgress → bonus quiz (3 correct).
 
-**Date:** chips show only "Today", "Yesterday" and "📅 Another day", which opens the rest of the last 8 days; an older chosen day stays as the selected chip with its label. The chosen calendar date never changes by itself (at midnight only the labels do). While a save runs the sheet cannot be closed; if a save gets no answer the content is kept as a draft (same clientId) and reopening the sheet restores it.
+**Date:** chips show only "Today", "Yesterday" and "📅 Another day", which opens the rest of the last 8 days; an older chosen day stays as the selected chip with its label. The chosen calendar date never changes by itself (at midnight only the labels do). Arrow keys move through the open list; a tap or Enter chooses and closes it.
+
+**Saving:** pressing Save freezes the entry as the one *pending save*, owned by the app (not the sheet) and kept on the device until the server has answered for certain. While a request runs the sheet cannot be closed. Without a certain answer the sheet shows the entry locked (day, steppers and Back dimmed and off) and "Save" becomes "Try again 🔄", which sends the identical request. The sheet can be closed; "Add activity" then brings back the locked entry, so a new activity cannot start before this one is settled. Nothing is ever re-sent without a tap.
 
 ### 5.3 Save → quiz flow (PRD Req 12)
 
@@ -493,8 +496,10 @@ Entered via PinPad. Shows FatherModeBar; ActivityRows become editable; a "Dad" m
 | Situation | Pattern |
 |---|---|
 | Saved | Success Toast + points animation |
-| Offline when saving | Attention Toast with "Try again"; the sheet stays open with Kaya's input intact |
-| Server error | Same as offline, text "Something went wrong. Try again 🔄" |
+| Offline when saving | Attention Toast "No internet." + "Try again 🔄"; the sheet stays open with the entry locked (§5.2). The toast's button works on every screen |
+| Server error or unclear answer when saving | Same as offline, text "Something went wrong." |
+| Sheet closed, or app started, with a pending save | Attention Toast "Not saved yet." + "Try again 🔄" |
+| Save refused by the server (nothing stored) | Attention Toast "Something went wrong."; the entry can be edited in the sheet and saved again (a refused day goes back to Today). If the sheet is closed, the toast's "Try again 🔄" opens it with the entry filled in |
 | Loading | Skeleton tiles in `--color-surface-sunken`, no spinners longer than 1 s without a skeleton |
 | Wrong quiz answer | QuizCard "Revealed correct" state, spoken sentence ("This is a cat"), Next |
 

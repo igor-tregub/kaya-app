@@ -1,4 +1,4 @@
-import { type SVGProps, useEffect, useState } from 'react';
+import { type SVGProps, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { ArtRef } from './manifest';
 
 /** SVG transform that maps the art's canvas onto a slot: its anchor lands on (x, y) at the given height. */
@@ -41,17 +41,24 @@ export function ArtImage({
     };
   }, [failed]);
 
+  // Not set in the markup: React builds elements before they are in the page, and a picture from
+  // the cache can finish loading by then. React drops that event, and `onLoad` would never come.
+  const ref = useRef<SVGImageElement>(null);
+  useLayoutEffect(() => {
+    ref.current?.setAttribute('href', art.src);
+  }, [art.src, failed]);
+
   if (failed) return null;
 
   const scale = height / art.height;
   return (
     <image
       {...rest}
+      ref={ref}
       onError={(event) => {
         setFailedSrc(art.src);
         onError?.(event);
       }}
-      href={art.src}
       x={x - art.anchor.x * scale}
       y={y - art.anchor.y * scale}
       width={art.width * scale}

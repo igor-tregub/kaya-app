@@ -88,3 +88,20 @@ describe('retrying a failed file', () => {
     expect(container.querySelector('image')).toBeInTheDocument();
   });
 });
+
+it('starts loading only once it is in the page: React drops a load event that comes earlier', () => {
+  const connected: boolean[] = [];
+  const setAttribute = Element.prototype.setAttribute;
+  vi.spyOn(Element.prototype, 'setAttribute').mockImplementation(function (this: Element, name, value) {
+    if (name === 'href') connected.push(this.isConnected);
+    setAttribute.call(this, name, value);
+  });
+  const { container } = render(
+    <svg>
+      <ArtImage art={dollArt.base} />
+    </svg>,
+  );
+  expect(connected).toEqual([true]);
+  expect(container.querySelector('image')).toHaveAttribute('href', dollArt.base.src);
+  vi.restoreAllMocks();
+});

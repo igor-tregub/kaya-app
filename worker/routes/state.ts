@@ -1,11 +1,12 @@
 import { eq, and, isNotNull, sql } from 'drizzle-orm';
 import { Hono } from 'hono';
 import { utcDayOffset } from '../../shared/dates';
-import type { ActivityTypeDto, AppState, Character, Tree } from '../../shared/types';
+import type { AppState, Character, Tree } from '../../shared/types';
 import { initialPin } from '../auth/pin';
 import { getDb } from '../db/client';
 import { activities, activityTypes, children, families, goals, routeTypes, wordProgress } from '../db/schema';
 import type { AppEnv } from '../env';
+import { toActivityTypeDto } from '../services/activity-types';
 import { activityOrder, dtoColumns, ownActivity, toDto } from '../services/activities';
 import { CHILD_ID } from '../services/context';
 
@@ -61,17 +62,7 @@ stateRoute.get('/', async (c) => {
   ]);
   if (!child) return c.json({ error: 'not_found' }, 404);
 
-  const activityTypeDtos: ActivityTypeDto[] = types.map((t) => ({
-    id: t.id,
-    key: t.key,
-    name: t.name,
-    emoji: t.emoji,
-    kind: t.kind as 'flat' | 'routes',
-    points: t.points,
-    routes: routes
-      .filter((r) => r.activityTypeId === t.id)
-      .map((r) => ({ id: r.id, name: r.name, points: r.points, perRoutes: r.perRoutes, archived: false })),
-  }));
+  const activityTypeDtos = types.map((t) => toActivityTypeDto(t, routes));
 
   const state: AppState = {
     child: { id: child.id, name: child.name },

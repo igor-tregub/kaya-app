@@ -35,3 +35,6 @@ export const routeTypeSchema = z.object({
 export const flatPointsSchema = z.object({ points: z.number().int().min(0).max(20) });
 
 export const pinSchema = z.object({ pin: z.string().regex(/^\d{4}$/) });
+
+/** Body for creating or editing a route type; an edit may not move it to another activity type. */
+export const routeTypeBodySchema = routeTypeSchema.extend({ activityTypeId: z.string().min(1) });

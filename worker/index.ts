@@ -5,6 +5,8 @@ import { accessMiddleware } from './middleware/access';
 import { activitiesRoute } from './routes/activities';
 import { fatherActivities } from './routes/father-activities';
 import { fatherSession } from './routes/father-session';
+import { goalRoute } from './routes/goal';
+import { activityTypesRoute, routeTypesRoute } from './routes/rules';
 import { stateRoute } from './routes/state';
 
 export const app = new Hono<AppEnv>();
@@ -24,5 +26,8 @@ app.route('/api/state', stateRoute);
 app.route('/api/activities', activitiesRoute);
 app.route('/api/father', fatherSession);
 app.route('/api/father/activities', fatherActivities);
+app.route('/api/father/goal', goalRoute);
+app.route('/api/father/activity-types', activityTypesRoute);
+app.route('/api/father/route-types', routeTypesRoute);
 
 export default app;

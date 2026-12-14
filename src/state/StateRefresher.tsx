@@ -1,13 +1,11 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { useEffect } from 'react';
-
-function msUntilMidnight(now: Date): number {
-  return new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1).getTime() - now.getTime();
-}
+import { msUntilMidnight } from '../lib/useNow';
 
 /**
  * Mounted once. An iPad keeps the app open for days, so the state is refetched
- * when the app becomes visible again and just after local midnight: one refetch each.
+ * when the app becomes visible again, when the internet comes back and just after local
+ * midnight: one refetch each.
  */
 export function StateRefresher() {
   const client = useQueryClient();
@@ -30,9 +28,11 @@ export function StateRefresher() {
     };
     schedule();
     document.addEventListener('visibilitychange', onVisible);
+    window.addEventListener('online', refetch);
     return () => {
       clearTimeout(timer);
       document.removeEventListener('visibilitychange', onVisible);
+      window.removeEventListener('online', refetch);
     };
   }, [client]);
 

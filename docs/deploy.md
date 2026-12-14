@@ -116,7 +116,7 @@ Docs: [wrangler deploy](https://developers.cloudflare.com/workers/wrangler/comma
 
 The father PIN is four digits. Either:
 
-- **Choose it in the app** the first time you open father mode (nothing to do now)., or
+- **Choose it in the app** the first time you open father mode (nothing to do now), or
 - **Set it as a secret** now:
 
 ```bash

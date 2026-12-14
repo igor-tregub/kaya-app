@@ -1,7 +1,6 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { Link } from 'react-router';
-import { displayBalance } from '../../../shared/balance';
 import { formatActivityDate } from '../../../shared/dates';
 import type { AppState } from '../../../shared/types';
 import { Button } from '../../components/Button';
@@ -14,7 +13,7 @@ import { fatherStyles } from './FatherScreen';
 
 export function FatherMenu({ state }: { state: AppState }) {
   const { goal } = state;
-  const balance = displayBalance(state.balance);
+  const { balance } = state; // Dad sees the real number, even below zero
   const items = [
     { to: 'goal', emoji: '🎁', label: 'Goal', detail: goal ? `${goal.name}: ${balance} of ${goal.cost} ⭐` : `No goal yet. Kaya has ${balance} ⭐` },
     { to: 'rules', emoji: '⭐', label: 'Point rules', detail: 'English and climbing routes' },

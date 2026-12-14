@@ -61,7 +61,6 @@ it('refetches when the connection comes back, also from the "No internet" screen
   expect(await screen.findByText('No internet', undefined, { timeout: 5000 })).toBeInTheDocument();
   fetchMock.mockReset();
   fetchMock.mockResolvedValue(json(200, makeState({ balance: 4 })));
-  window.dispatchEvent(new Event('offline'));
   window.dispatchEvent(new Event('online'));
   expect(await screen.findByText('4')).toBeInTheDocument();
 });
@@ -71,7 +70,6 @@ it('refetches the state when the connection comes back on a loaded screen', asyn
   render(<App />);
   expect(await screen.findByText('12')).toBeInTheDocument();
   fetchMock.mockResolvedValue(json(200, makeState({ balance: 13 })));
-  window.dispatchEvent(new Event('offline'));
   window.dispatchEvent(new Event('online'));
   expect(await screen.findByText('13')).toBeInTheDocument();
 });

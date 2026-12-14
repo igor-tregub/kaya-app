@@ -10,6 +10,10 @@ This is the visual language for the Kaya app described in [Kaya App - PRD.md](..
 | [tokens/winter.css](tokens/winter.css) | The Winter theme: palette and semantic colour tokens, shadows, background |
 | [tokens/base.css](tokens/base.css) | Base element styles and iPad/Safari touch rules |
 | [tokens/tokens.ts](tokens/tokens.ts) | Typed references to the CSS variables, plus raw values JavaScript needs (motion timings, breakpoints, ornament palette) |
+| [style-sample.html](style-sample.html) | Style sample of the illustrated home scene (doll, tree, cabin, game-styled overlays). Approved 2026-12-14: the reference for all further art |
+| [preview.html](preview.html) | Visual preview built on the real token files: colours with live contrast checks, type, spacing, motion and interactive component mock-ups |
+
+**Viewing the preview:** it must be served over HTTP (browsers block some features on `file://`). From the repo root run `python3 -m http.server 4321` and open http://localhost:4321/design-system/preview.html (or `style-sample.html`).
 
 Import order in the app: `tokens.css` → `winter.css` → `base.css`.
 
@@ -22,7 +26,8 @@ Import order in the app: `tokens.css` → `winter.css` → `base.css`.
 3. **Reward, never punish.** Correct answers and earned points get bright, bouncy feedback. Wrong quiz answers get a calm "here's the right one", never red crosses or buzzers.
 4. **Colour is never the only signal.** Every state also changes an icon, a shape or a label.
 5. **Theme through tokens only.** Components use semantic tokens (`--color-primary`), never palette values (`--winter-berry-500`) or hex codes. A new theme replaces one file.
-6. **Calm by default, joyful at moments.** The resting UI is soft and quiet; motion and colour peak at the moments that matter (points earned, goal reached, quiz finished).
+6. **A picture-book world.** Kaya's screens look like a kids' game: a painted snowy scene, a chibi doll, glossy ornaments, wooden signs and frosted-ice panels. Father-mode screens stay plain and clean.
+7. **Calm by default, joyful at moments.** The resting UI is soft and quiet; motion and colour peak at the moments that matter (points earned, goal reached, quiz finished).
 
 ---
 
@@ -39,7 +44,7 @@ Three layers:
 - The theme is set with `data-theme="winter"` on `<html>`. `:root` also falls back to Winter, so the app is styled even before the attribute is set.
 - **Rule:** components may only read semantic tokens and scales. Palette variables are private to their theme file.
 - **Adding a theme later** (PRD future extension): copy `winter.css`, rename the palette prefix, re-map every semantic token, check contrast (section 3.1), add the id to `themes` in `tokens.ts`.
-- Theme-able beyond colour: background art (`--theme-background`), snowfall decoration (`--theme-snowfall`), and later sound sets. Shape, spacing and type stay the same across themes so layouts never break.
+- Theme-able beyond colour: UI materials (wood, ice, snow caps, section 3.10), the home scene and the cabin room (section 9), background art (`--theme-background`), snowfall decoration (`--theme-snowfall`), and later sound sets. The doll, clothes, tree and ornaments are shared by all themes. Shape, spacing and type stay the same across themes so layouts never break.
 
 ---
 
@@ -99,7 +104,7 @@ Three layers:
 | border-strong on surface | 4.0 | UI 3:1 ✓ |
 | attention ring on surface | 3.3 | UI 3:1 ✓ |
 
-**Never** use `--color-reward` (gold) as text or as a thin line on snow (2.4:1). Gold is a fill, with navy text on it or a `--color-reward-edge` outline around it.
+**Never** use `--color-reward` (gold) as text or as a thin line on snow (1.8:1). Gold is a fill, with navy text on it or a `--color-reward-edge` outline around it.
 
 #### Ornament palette (game content, not theme)
 
@@ -131,6 +136,8 @@ Font stack: `ui-rounded, "SF Pro Rounded", "Nunito", system-ui, sans-serif`. On 
 | `--font-size-3xl` | 56 px | 800 | 1.1 | Big numbers (points, score), celebrations |
 
 Weights: `--font-weight-regular 500`, `--font-weight-bold 700`, `--font-weight-heavy 800`. No text smaller than 18 px on child screens. Sentence case everywhere; no all-caps (harder for early readers).
+
+**Emoji next to text** (titles, buttons, tiles) sit in their own inline-block box, `min-width: 1.4em`, followed by a `--space-2` gap. Emoji glyphs are often wider than their text advance, so a plain space makes them touch the word.
 
 ### 3.3 Spacing
 
@@ -199,6 +206,23 @@ Media queries can't read CSS variables, so breakpoints live in `tokens.ts` and i
 | `regular` | 700–1023 px | iPad portrait (mini 744 → Air/Pro 834) | 2 columns, tree and character side by side |
 | `wide` | ≥ 1024 px | iPad landscape | 3 columns |
 
+### 3.10 Materials (game-styled UI)
+
+Child screens use three "materials" on top of the colour tokens. They are theme tokens (a Spring theme could use painted wood and leaves instead).
+
+| Token | Winter value | Use |
+|---|---|---|
+| `--material-wood` | vertical gradient wood-300 → wood-500 with faint grain lines | Goal sign, tree-game ornament box, wardrobe shelves |
+| `--material-wood-edge` | wood-700 `#5E3519` | 3 px outline and 6 px bottom edge of wooden pieces |
+| `--color-text-on-wood` | cream `#FFF7E8` (5.0:1 on wood-500) | Text on wooden signs, always heavy weight |
+| `--material-ice` | white at 78 % over the scene + `backdrop-filter: blur(12px)` | Recent-activities card, popovers over the scene |
+| `--material-ice-edge` | white at 90 %, 2 px, plus an inner glow | Ice panel outline |
+| `--snowcap-image` | SVG data URI of a soft, lumpy snow cap | Placed on the top edge of signs, panels and round buttons |
+| `--game-outline` | 3 px, the darker shade of the fill | Chunky outline on game buttons |
+| `--game-highlight` | white at 35 %, inset top 40 % | Glossy top highlight on game buttons |
+
+Rules: text on ice uses `--color-text`; text on wood uses `--color-text-on-wood`. Snow caps are decoration (`aria-hidden`). Father mode uses none of the materials.
+
 ---
 
 ## 4. Components
@@ -240,16 +264,16 @@ Big square button with a Fluent Emoji and a label underneath. Used for the main 
 - Selected: `--color-primary-soft` fill and a 3 px `--color-primary` ring plus a check badge.
 - Accessibility: `role="button"` (or `radio` inside a choice group), name = the label.
 
-### 4.3 Tile (main-screen card)
+### 4.3 Tile (card)
 
-Container for the 4 main-screen blocks: Goal, Recent activities, Character, Christmas tree.
+Plain card for father-mode screens and lists. The main screen no longer uses tiles: it uses the Scene with overlays (4.19–4.22).
 
 - `--color-surface`, `--radius-lg`, `--space-5` padding, `--shadow-1`, title in `--font-size-lg` with a leading emoji.
 - Character and Tree tiles are tappable as a whole (open the editor) and show a small "✏️ Edit" chip in the corner.
 
 ### 4.4 GoalProgress
 
-Shows the active goal (PRD Req 2).
+Shows the active goal (PRD Req 2). On the main screen it sits inside the GoalSign (4.20); on wood the goal name and numbers use `--color-text-on-wood`.
 
 | Part | Spec |
 |---|---|
@@ -386,15 +410,46 @@ For the Christmas tree game (PRD Req 11.7).
 - When a limit is reached (30 hanging items, 1 star, 3+3 rows), the item's tray button shows a "Full" badge and drags are refused with a gentle wiggle.
 - Tapping a placed item opens a small popover: Change / Remove.
 
+### 4.19 Scene
+
+The full-screen illustrated home scene (PRD Main Screen).
+
+| Part | Spec |
+|---|---|
+| Canvas | One wide picture, `viewBox="0 0 2400 1350"` (16:9), drawn from the theme's scene layers (section 9) |
+| Fit | `cover`. Landscape shows it all; portrait crops the sides around the focal point x = 1200, so the doll and tree stay in view |
+| Doll slot | Feet at (1000, 1170), height 520 (doll canvas scaled 0.65) |
+| Tree slot | Trunk base at (1370, 1190), height 720 (tree canvas scaled 0.6) |
+| Narrow screens | When the visible scene is too narrow for both (phones), doll and tree are scaled down together around the ground line so neither is cropped |
+| Idle animation | Falling snow, doll blinks every 3–6 s and sways ±1.5°, garland lights twinkle, chimney smoke drifts. All off under reduced motion |
+| Tap doll | Doll does a happy hop (600 ms), then opens dress-up. The whole doll moves, so clothes with sleeves always stay aligned |
+| Tap tree | Ornaments jiggle (600 ms), then opens the tree game |
+
+Accessibility: the doll and tree are buttons named "Dress up" and "Decorate the tree"; the scene picture itself is decorative.
+
+### 4.20 GoalSign
+
+Wooden sign hanging from two ropes at the top of the scene: `--material-wood`, `--material-wood-edge`, snow cap on top, `--radius-md`. Contains the goal name (`--font-size-xl`, `--color-text-on-wood`), the GoalProgress bar (gold fill on a dark wood track) and "12 / 30 ⭐". No goal: points badge + "Ask Dad for a new goal!". Ready: the sign glows gold and the gift wiggles.
+
+### 4.21 FrostCard
+
+Frosted-ice panel over the scene for recent activities (3 rows, "Show more" expands to 15 in a Sheet). `--material-ice`, `--material-ice-edge`, `--radius-lg`, snow cap on top, max width 380 px.
+
+### 4.22 RoundButton
+
+Big round game button over the scene: 88 px (`--tap-comfort` + ring), fill colour + `--game-outline` + `--game-highlight` + small snow cap, emoji 44 px with a label below on a small ice pill. Variants: primary (berry, "➕ Add activity"), menu (ice-blue, 👗 / 🎄), dad (navy, 👨, smaller: 64 px).
+
 ---
 
 ## 5. Patterns
 
 ### 5.1 Main screen
 
-- `wide` (iPad landscape): 3 columns. Left column Goal + Recent activities; middle Character; right Christmas tree. Bottom-right floating primary button "➕ Add activity". Menu tiles (Character, Christmas tree) under the goal. FatherMode button: small 👨 icon in the top-right corner, `--tap-min`, deliberately low emphasis.
-- `regular` (portrait): Goal full width on top; Character and Tree side by side; Recent activities below.
-- `compact`: single column in the same order.
+The Scene (4.19) fills the screen; overlays respect safe areas.
+
+- `wide` (iPad landscape): GoalSign top-centre; FrostCard with recent activities top-left; Dad RoundButton top-right; menu RoundButtons (👗 🎄) bottom-left; primary RoundButton "➕ Add activity" bottom-right. Doll and tree stand in the middle of the clearing.
+- `regular` (iPad portrait) and `compact` (phones): GoalSign top, full width minus gutters; Dad button top-right corner; scene cropped around doll and tree; FrostCard bottom-left above the menu buttons; "➕ Add activity" bottom-right.
+- Overlays never cover the doll's face or the tree's star (keep-out zones defined in scene coordinates in the art manifest).
 
 ### 5.2 Record activity
 
@@ -411,7 +466,10 @@ Daily first-open quiz uses the same screen with a target of 10.
 
 ### 5.4 Editors (Character, Tree)
 
-Split layout: live preview on the left (60%), tabs + OptionGrid on the right (40%); stacked in portrait. Tabs are icon + label (🎩 Hat, 👓 Glasses, 👗 Dress, 👟 Shoes). Save (primary) and Cancel (secondary) at the bottom. Leaving with unsaved changes asks "Keep your changes?" with Save / Don't save.
+Both editors are game screens with their own illustrated setting; tabs, Save (primary) and Cancel (secondary) are game-styled. Leaving with unsaved changes asks "Keep your changes?" with Save / Don't save.
+
+- **Dress-up (cabin room):** warm wooden wall, a window with falling snow, the doll inside a mirror frame on the left (60 %). On the right, a wardrobe: tabs as wooden labels (🎩 Hat, 👓 Glasses, 👗 Dress, 👟 Shoes, ✏️ Name) and items as illustrated thumbnails on shelves (hats, glasses, shoes) or hangers (dresses), "None" first. Putting an item on: sparkle puff + small pose (300 ms). Portrait: doll on top, wardrobe below.
+- **Tree game (outdoors):** the home clearing zoomed in on the tree (left 60 %). On the right, a wooden ornament box with compartments for Bubbles, Ornaments, Star, Tinsel, Garland. Dropping an item plays a sparkle. Portrait: tree on top, box below.
 
 ### 5.5 Father mode
 
@@ -460,5 +518,39 @@ Entered via PinPad. Shows FatherModeBar; ActivityRows become editable; a "Dad" m
 ## 8. Open questions
 
 - **Sound set:** which sounds for correct, gentle wrong, points and celebration (and should they be theme tokens)? Proposal: one short, soft set; a mute toggle in father mode.
-- **Doll proportions and art style:** need one reference sketch before drawing 48 clothing layers, so all of them line up.
 - **App icon and splash screen:** not covered yet; should follow the Winter palette.
+
+---
+
+## 9. Illustration and art manifest
+
+### 9.1 Style
+
+- **Chibi characters:** head about 40 % of the doll's height, big shiny eyes with two highlights, rosy cheeks, short rounded limbs.
+- **Painted look in SVG:** every shape has a base gradient, a soft shadow side and a highlight; no flat fills on large shapes. Outlines are a darker shade of the fill (never black), 3–6 px at canvas scale.
+- **Light:** soft daylight from the upper left; shadows fall to the lower right in blue-grey (`#9DB7D3` at 35–50 %), never black.
+- **Winter scene palette:** the Winter tokens plus wood browns, pine greens (`#2F6B4F` → `#4E9A6F`) and warm window yellow (`#FFD27A`).
+- **Doll:** generic cute girl, brown bob with a fringe, brown eyes, light skin. She does not portray a real child.
+
+### 9.2 Swap-ready files
+
+Every piece is its own file on a fixed canvas, so any SVG can later be replaced with an AI-generated or bought PNG of the same canvas without code changes. Files live in `public/art/`.
+
+| Group | Path | Canvas | Anchor |
+|---|---|---|---|
+| Scene layers (theme) | `art/themes/winter/scene/{sky,hills,forest,cabin,snowman,ground,foreground}.svg` | 2400 × 1350 | full canvas, drawn in this order; doll and tree slots between `ground` and `foreground` |
+| Cabin room (theme) | `art/themes/winter/room/{wall,window,mirror}.svg` | 2400 × 1350 | full canvas |
+| Doll | `art/doll/{base,eyes-closed}.svg` | 400 × 800 | feet centre (200, 790) |
+| Clothes | `art/clothes/<slot>/<id>.svg` | 400 × 800 | same canvas as the doll; drawn to fit it |
+| Tree | `art/tree/tree.svg` | 1000 × 1200 | trunk base (500, 1180); star point (500, 110) |
+| Lights / tinsel / garland | `art/tree/{tinsel,garland}/<id>-row<1-3>.svg` | 1000 × 1200 | full canvas, one file per row |
+| Ornaments | `art/tree/ornaments/<id>.svg` | 100 × 120 | hook (50, 0); body centre (50, 65) |
+| Stars | `art/tree/stars/<id>.svg` | 200 × 200 | bottom (100, 190), placed on the tree's star point |
+
+Bubbles are procedural (React SVG): 12 patterns × 12 colours can't be pre-drawn.
+
+### 9.3 Manifest
+
+`src/art/manifest.ts` maps every catalog id to its file and anchor, plus per-theme scene data: layer list, doll and tree slots, portrait focal point and overlay keep-out zones. Code only reads the manifest, never file paths directly.
+
+**Loading:** preload the doll and every worn item before showing or switching them (keep the previous item visible until the new one has loaded), so the doll never flashes undressed.

@@ -22,10 +22,6 @@ How success is measured:
 2. The app counts English words mastered (a word is mastered after 3 correct answers in a row);  
 3. No analytics stack.
 
-## Release
-
-All scope below ships **before Christmas (Dec 24, 2026)**. Art choices (see Assets) are made to fit this deadline.
-
 ## Users
 
 Child \- records progress towards goals, practices English words, plays simple games in the app  
@@ -56,13 +52,14 @@ Father:
 1. Ability to create a user character:  
    1. Define a name;  
    2. Dress a character:  
-      1. Default character \- one fixed girl-like doll (fixed skin, hair and face), dressed in underwear;  
+      1. Default character \- one fixed chibi-style doll (big head, big shiny eyes, rosy cheeks; brown bob with a fringe, brown eyes, light skin), dressed in underwear. The doll is generic and does not portray the real child;  
       2. Selection of one hat out of 12;  
       3. Selection of one glasses out of 12;  
       4. Selection of one dress out of 12;  
       5. Selection of one shoes out of 12;  
       6. Ability to leave selection empty for each attribute;  
-      7. Doll and clothes are custom SVG layers drawn to fit the doll (a few base shapes recoloured or patterned to reach 12 per category).  
+      7. Doll and clothes are richly illustrated layers (gradients, shading, highlights, soft textures), in the look of casual kids' dress-up games, drawn to fit the doll;  
+      8. The dress-up game takes place inside a cosy cabin room: warm wooden wall, a window with snow outside, and a mirror frame around the doll. Items are shown as illustrated thumbnails on wardrobe shelves and hangers, grouped by category. Putting an item on plays a sparkle puff and a small pose.  
 2. Ability to view a goal:  
    1. Ability to view name of a goal;  
    2. Ability to see progress bar toward the goal (current balance / goal cost);  
@@ -128,7 +125,9 @@ Father:
        1. Up to 30 bubbles and other ornaments combined;  
        2. 1 top star;  
        3. Up to 3 tinsel rows and up to 3 garland rows.  
-    9. There is one tree. It can be edited or cleared at any time and is always shown on the main screen (no seasonal toggle).  
+    9. There is one tree. It can be edited or cleared at any time and is always shown on the main screen (no seasonal toggle);  
+    10. The game takes place outdoors in the same snowy clearing as the main screen, zoomed in on the tree, so the decorated tree looks exactly as it does at home. Ornaments come from a wooden box with compartments; dropping one on the tree plays a small sparkle;  
+    11. Tree, star, ornaments, tinsel and garlands are richly illustrated (glossy highlights, reflections, shading), in the look of casual kids' games.  
 12. Following actions trigger English learning exercise:  
     1. First opening of the app in a day \- full quiz (10 correct answers);  
     2. Saving an activity \- short bonus round (3 correct answers);  
@@ -154,16 +153,19 @@ Father:
     5. Father mode exits automatically after 5 minutes of inactivity or when the app goes to the background.  
 16. Interface language is English (full immersion). Navigation relies heavily on icons, so Kaya does not need to read to use the app.
 
-## Main Screen contains
+## Main Screen
 
-1. Goal (or point balance and "Ask Dad for a new goal!" when no goal is active);  
-2. Recent activities;  
-3. Dressed Character;  
-4. Decorated Christmas Tree;  
-5. Menu with:  
-   1. Character edit;  
-   2. Christmas tree game  
-6. Father mode button.
+The main screen is a full-screen illustrated winter scene, like a picture from a kids' game.
+
+1. Scene: soft snowy hills and a pine forest in the back, a small wooden cabin with warm lit windows and a smoking chimney, a snowman, falling snow and a pale blue daytime sky. In the foreground, on a snowy clearing, stand the dressed character and the decorated Christmas tree;  
+2. Overlays on top of the scene:  
+   1. Goal \- a wooden sign with a snow cap at the top (or point balance and "Ask Dad for a new goal!" when no goal is active);  
+   2. Recent activities \- a small frosted-ice card;  
+   3. Big round buttons: Add activity, Dad (father mode), and a menu with Character (👗) and Christmas tree (🎄);  
+3. Gentle idle animations: falling snow, the doll blinks and sways slightly, tree lights twinkle, chimney smoke drifts. All animations stop when the device's Reduce Motion setting is on;  
+4. Tapping the doll makes her do a happy hop, then opens the dress-up game. Tapping the tree makes the ornaments jiggle, then opens the tree game. The menu buttons open the same games;  
+5. Orientation: one wide scene. Landscape shows all of it; portrait (and phones) crops the sides, keeps the doll and tree centred, and rearranges the overlays (goal sign at the top, activities card at the bottom);  
+6. Father mode screens stay plain and clean (no scene, no game styling).
 
 ## Design System
 
@@ -175,8 +177,11 @@ Visual language, tokens, components and patterns: [design-system/README.md](desi
 2. Quiz pictures use Fluent Emoji's **flat** style (SVG). Nouns not covered by Fluent Emoji get custom SVG pictures hand-drawn to match the flat style (same canvas, soft gradients, no outlines), each checked for recognisability before use. Words whose picture stays unclear are dropped from the list;  
 3. Funny ornaments and star-like toys: Fluent Emoji, flat style (e.g. hot-dog);  
 4. Bubbles, colouring patterns, tinsel and garlands: SVG with CSS colours;  
-5. Doll and clothes: custom SVG layers (Req 1.2.7);  
-6. All assets are listed in a manifest (each quiz word stores its picture path), so art can be replaced later without code changes.
+5. Scene, doll, clothes, tree and ornaments: richly illustrated SVGs, hand-drawn for now (Req 1.2.7, 11.11, Main Screen);  
+6. Art is **swap-ready**: every piece (each scene layer, the doll, each clothing item, each ornament) is a separate file on a fixed canvas with anchor points, listed in an art manifest. Replacing an SVG with an AI-generated or bought PNG of the same canvas needs no code change;  
+7. Bubbles are drawn in code (procedural), because they combine 12 patterns with 12 colours;  
+8. All assets are listed in a manifest (each quiz word stores its picture path), so art can be replaced later without code changes;  
+9. Before the full art set is drawn, one style sample (home scene with the doll in 2 outfits, the decorated tree, cabin, snowman, and the game-styled goal sign and buttons) is approved by the father. Approved on 2026-12-14: [design-system/style-sample.html](design-system/style-sample.html) is the reference for all further art.
 
 ## Tech stack
 
@@ -193,7 +198,7 @@ Visual language, tokens, components and patterns: [design-system/README.md](desi
 1. One family for now, but all records carry `family_id` and `child_id` so more children can be added later without a migration. No sign-up or account management;  
 2. Activity types and their point rules are stored as data, not code, so new activity types need no code change;  
 3. Games (character, Christmas tree, future games) and exercises (word quiz, future exercises) are self-contained modules registered in a small registry (id, menu tile, save hook, quiz trigger). No plugin system or dynamic loading;  
-4. Visual theme: the app ships with one theme, **Winter** (the default). Colours, backgrounds and decorative elements come from theme tokens rather than being hard-coded, so more themes can be added later.
+4. Visual theme: the app ships with one theme, **Winter** (the default). Colours, UI materials (wood, ice, snow caps) and decorative elements come from theme tokens rather than being hard-coded, so more themes can be added later. The home scene and the cabin room belong to the theme: a future theme supplies its own scene layers through the art manifest, while the doll, clothes and tree are shared by all themes.
 
 ## Possible future extensions
 

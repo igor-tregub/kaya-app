@@ -66,6 +66,20 @@ export const color = {
   scrim: v('color-scrim'),
 } as const;
 
+/** Game-styled UI materials (child screens only; README 3.10). */
+export const material = {
+  wood: v('material-wood'),
+  woodEdge: v('material-wood-edge'),
+  woodTrack: v('material-wood-track'),
+  textOnWood: v('color-text-on-wood'),
+  ice: v('material-ice'),
+  iceBlur: v('material-ice-blur'),
+  iceEdge: v('material-ice-edge'),
+  outlineWidth: v('game-outline-width'),
+  highlight: v('game-highlight'),
+  snowcap: v('snowcap-image'),
+} as const;
+
 export const shadow = {
   1: v('shadow-1'),
   2: v('shadow-2'),

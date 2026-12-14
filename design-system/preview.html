@@ -1,0 +1,719 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="winter">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Kaya Design System — Winter preview</title>
+  <!-- The real token files: this page always shows the current values. -->
+  <link rel="stylesheet" href="tokens/tokens.css">
+  <link rel="stylesheet" href="tokens/winter.css">
+  <link rel="stylesheet" href="tokens/base.css">
+  <style>
+    /* ---------- Page chrome (preview only) ---------- */
+    .ds-page { max-width: var(--content-max); margin: 0 auto; padding: var(--space-6); display: grid; gap: var(--space-7); }
+    .ds-header h1 { font-size: var(--font-size-3xl); }
+    .ds-header p { color: var(--color-text-secondary); margin-top: var(--space-2); }
+    .ds-section { display: grid; gap: var(--space-5); }
+    .ds-section > h2 { font-size: var(--font-size-xl); border-bottom: 2px solid var(--color-border); padding-bottom: var(--space-2); }
+    .ds-sub { font-size: var(--font-size-lg); margin-top: var(--space-3); }
+    .ds-note { color: var(--color-text-secondary); font-size: var(--font-size-sm); }
+    .ds-row { display: flex; flex-wrap: wrap; gap: var(--space-4); align-items: center; }
+    .ds-grid { display: grid; gap: var(--space-4); grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); }
+    .ds-card { background: var(--color-surface); border-radius: var(--radius-lg); box-shadow: var(--shadow-1); padding: var(--space-5); display: grid; gap: var(--space-4); }
+    .ds-label { font-size: var(--font-size-xs); color: var(--color-text-secondary); font-family: ui-monospace, Menlo, monospace; }
+    .ds-nav { position: sticky; top: 0; z-index: var(--z-raised); background: var(--color-surface); box-shadow: var(--shadow-1); border-radius: var(--radius-pill); padding: var(--space-2) var(--space-4); display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-4); font-size: var(--font-size-sm); }
+    .ds-nav a { color: var(--color-text-secondary); text-decoration: none; font-weight: var(--font-weight-bold); }
+
+    .swatch { border-radius: var(--radius-md); overflow: hidden; background: var(--color-surface); box-shadow: var(--shadow-1); }
+    .swatch__chip { height: 72px; border-bottom: 1px solid var(--color-border); }
+    .swatch__meta { padding: var(--space-2) var(--space-3); display: grid; gap: 2px; }
+    .swatch__name { font-size: var(--font-size-xs); font-weight: var(--font-weight-bold); font-family: ui-monospace, Menlo, monospace; word-break: break-all; }
+
+    table.ds-table { border-collapse: collapse; width: 100%; background: var(--color-surface); border-radius: var(--radius-md); overflow: hidden; box-shadow: var(--shadow-1); font-size: var(--font-size-sm); }
+    .ds-table th, .ds-table td { text-align: left; padding: var(--space-2) var(--space-4); border-bottom: 1px solid var(--color-border); }
+    .ds-table th { background: var(--color-surface-sunken); }
+    .pass { color: var(--color-success-text); font-weight: var(--font-weight-bold); }
+    .fail { color: var(--color-attention-text); font-weight: var(--font-weight-bold); }
+    .sample { display: inline-block; padding: 2px var(--space-3); border-radius: var(--radius-sm); font-weight: var(--font-weight-bold); }
+
+    .type-row { display: grid; grid-template-columns: 200px 1fr; gap: var(--space-4); align-items: baseline; }
+    .space-bar { height: 24px; background: var(--color-primary); border-radius: 4px; }
+    .radius-box { width: 120px; height: 90px; background: var(--color-secondary); display: grid; place-items: center; font-size: var(--font-size-sm); }
+    .shadow-box { width: 160px; height: 100px; background: var(--color-surface); border-radius: var(--radius-lg); display: grid; place-items: center; }
+
+    .motion-track { position: relative; height: 56px; background: var(--color-surface-sunken); border-radius: var(--radius-pill); }
+    .motion-ball { position: absolute; left: 8px; top: 8px; width: 40px; height: 40px; border-radius: 50%; background: var(--color-reward); border: 2px solid var(--color-reward-edge); }
+    .motion-track.go .motion-ball { left: calc(100% - 48px); }
+
+    /* ---------- Components (semantic tokens only) ---------- */
+
+    /* Button */
+    .btn { --btn-bg: var(--color-primary); --btn-pressed: var(--color-primary-pressed); --btn-edge: var(--color-primary-edge); --btn-fg: var(--color-text-on-accent);
+      display: inline-flex; align-items: center; justify-content: center; gap: var(--space-2);
+      min-height: var(--tap-comfort); padding: var(--space-3) var(--space-5);
+      font-size: var(--font-size-lg); font-weight: var(--font-weight-bold);
+      color: var(--btn-fg); background: var(--btn-bg); border-radius: var(--radius-md);
+      box-shadow: 0 var(--press-depth) 0 var(--btn-edge), var(--shadow-1);
+      transform: translateY(0); transition: transform var(--duration-fast) var(--ease-standard), box-shadow var(--duration-fast) var(--ease-standard), background var(--duration-fast); }
+    .btn:active, .btn.is-pressed { transform: translateY(var(--press-depth)); box-shadow: 0 0 0 var(--btn-edge); background: var(--btn-pressed); }
+    .btn--md { min-height: var(--tap-min); font-size: var(--font-size-md); }
+    .btn--secondary { --btn-bg: var(--color-secondary); --btn-pressed: var(--color-secondary-pressed); --btn-edge: var(--color-secondary-edge); --btn-fg: var(--color-text); }
+    .btn--ghost { --btn-bg: transparent; --btn-pressed: var(--color-surface-sunken); --btn-edge: transparent; --btn-fg: var(--color-text); box-shadow: none; }
+    .btn--danger { --btn-bg: var(--color-danger); --btn-pressed: var(--color-primary-edge); --btn-edge: var(--color-primary-edge); }
+    .btn--father { --btn-bg: var(--color-father); --btn-pressed: var(--color-text-secondary); --btn-edge: var(--color-text-secondary); }
+    .btn[disabled] { opacity: 0.4; box-shadow: none; pointer-events: none; }
+    .btn--loading { pointer-events: none; }
+    .spinner { display: inline-block; animation: spin 1.2s linear infinite; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* IconTile */
+    .icon-tile { width: 140px; height: 140px; display: grid; place-items: center; align-content: center; gap: var(--space-2);
+      background: var(--color-surface); border-radius: var(--radius-lg); box-shadow: var(--shadow-1); font-size: var(--font-size-md); font-weight: var(--font-weight-bold); position: relative;
+      transition: transform var(--duration-fast) var(--ease-standard); }
+    .icon-tile:active { transform: scale(0.96); }
+    .icon-tile__emoji { font-size: var(--icon-xl); line-height: 1; }
+    .icon-tile[aria-checked="true"] { background: var(--color-primary-soft); box-shadow: 0 0 0 3px var(--color-primary), var(--shadow-1); }
+    .check-badge { position: absolute; top: -8px; right: -8px; width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center;
+      background: var(--color-primary); color: var(--color-text-on-accent); font-size: var(--font-size-sm); font-weight: var(--font-weight-heavy); }
+
+    /* Tile */
+    .tile { background: var(--color-surface); border-radius: var(--radius-lg); box-shadow: var(--shadow-1); padding: var(--space-5); display: grid; gap: var(--space-4); position: relative; }
+    .title-emoji { display: inline-block; min-width: 1.4em; margin-right: var(--space-2); }
+    .tile__title { font-size: var(--font-size-lg); font-weight: var(--font-weight-bold); }
+    .edit-chip { position: absolute; top: var(--space-4); right: var(--space-4); background: var(--color-surface-sunken); border-radius: var(--radius-pill); padding: var(--space-1) var(--space-3); font-size: var(--font-size-sm); font-weight: var(--font-weight-bold); }
+
+    /* GoalProgress */
+    .goal__name { font-size: var(--font-size-2xl); font-weight: var(--font-weight-heavy); line-height: var(--line-height-tight); }
+    .goal__bar { position: relative; height: 32px; background: var(--color-surface-sunken); border-radius: var(--radius-pill); margin-right: 40px; }
+    .goal__fill { position: absolute; inset: 0 auto 0 0; background: var(--color-reward); border: 2px solid var(--color-reward-edge); border-radius: var(--radius-pill);
+      transition: width var(--duration-slow) var(--ease-bounce); min-width: 0; }
+    .goal__fill[data-empty] { border-color: transparent; }
+    .goal__gift { position: absolute; right: -44px; top: 50%; transform: translateY(-50%); font-size: var(--icon-lg); line-height: 1; }
+    .goal.is-ready .goal__gift { animation: wiggle 900ms var(--ease-standard) infinite; }
+    @keyframes wiggle { 0%,100% { transform: translateY(-50%) rotate(0); } 25% { transform: translateY(-50%) rotate(-12deg); } 75% { transform: translateY(-50%) rotate(12deg); } }
+    .goal__numbers { font-size: var(--font-size-xl); font-weight: var(--font-weight-heavy); }
+    .goal__ready { font-size: var(--font-size-lg); font-weight: var(--font-weight-heavy); color: var(--color-success-text); }
+
+    /* PointsBadge */
+    .points { display: inline-flex; align-items: center; gap: var(--space-1); background: var(--color-reward); color: var(--color-text); border-radius: var(--radius-pill);
+      font-weight: var(--font-weight-heavy); padding: var(--space-1) var(--space-3); font-size: var(--font-size-sm); }
+    .points--lg { font-size: var(--font-size-xl); padding: var(--space-2) var(--space-5); }
+    .points.pop { animation: pop var(--duration-slow) var(--ease-bounce); }
+    @keyframes pop { 50% { transform: scale(1.2); } }
+
+    /* ActivityRow */
+    .activity { display: grid; grid-template-columns: auto 1fr auto; gap: var(--space-4); align-items: center; min-height: var(--tap-min); padding: var(--space-2) var(--space-4);
+      background: var(--color-surface); border-radius: var(--radius-md); }
+    .activity + .activity { margin-top: var(--space-2); }
+    .activity__emoji { font-size: var(--icon-md); }
+    .activity__title { font-weight: var(--font-weight-bold); }
+    .activity__date { font-size: var(--font-size-sm); color: var(--color-text-secondary); }
+
+    /* Stepper */
+    .stepper { display: inline-grid; grid-template-columns: var(--tap-comfort) 90px var(--tap-comfort); align-items: center; gap: var(--space-3); }
+    .stepper__btn { width: var(--tap-comfort); height: var(--tap-comfort); border-radius: 50%; background: var(--color-secondary); font-size: var(--font-size-2xl); font-weight: var(--font-weight-heavy);
+      box-shadow: 0 4px 0 var(--color-secondary-edge); transition: transform var(--duration-fast), box-shadow var(--duration-fast), opacity var(--duration-base); }
+    .stepper__btn:active { transform: translateY(4px); box-shadow: none; }
+    .stepper__btn[aria-disabled="true"] { opacity: 0.4; }
+    .stepper__value { text-align: center; font-size: var(--font-size-2xl); font-weight: var(--font-weight-heavy); }
+    .stepper__value.bump { animation: pop var(--duration-base) var(--ease-bounce); }
+    .stepper-row { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: var(--space-4); }
+
+    /* ChoiceChips */
+    .chips { display: flex; flex-wrap: wrap; gap: var(--space-3); }
+    .chip { min-height: var(--tap-min); padding: var(--space-2) var(--space-5); border-radius: var(--radius-sm); background: var(--color-surface);
+      box-shadow: inset 0 0 0 2px var(--color-border-strong); font-size: var(--font-size-md); font-weight: var(--font-weight-bold); transition: background var(--duration-base); }
+    .chip[aria-checked="true"] { background: var(--color-primary-soft); box-shadow: inset 0 0 0 3px var(--color-primary); }
+    .chip[aria-checked="true"]::before { content: "✓ "; }
+
+    /* OptionGrid */
+    .options { display: grid; grid-template-columns: repeat(auto-fill, var(--picker-swatch-size)); gap: var(--space-3); }
+    .option { width: var(--picker-swatch-size); height: var(--picker-swatch-size); border-radius: var(--radius-sm); background: var(--color-surface-sunken);
+      display: grid; place-items: center; align-content: center; gap: 2px; position: relative; font-size: var(--font-size-xs); font-weight: var(--font-weight-bold); }
+    .option__art { font-size: var(--icon-lg); line-height: 1; }
+    .option__dot { width: 48px; height: 48px; border-radius: 50%; }
+    .option[aria-checked="true"] { box-shadow: 0 0 0 3px var(--color-primary); }
+    .option[aria-checked="true"] .check-badge { display: grid; }
+    .option .check-badge { display: none; width: 26px; height: 26px; top: -6px; right: -6px; font-size: var(--font-size-xs); }
+
+    /* Quiz */
+    .quiz { display: grid; gap: var(--space-5); justify-items: center; background: var(--color-surface-sunken); border-radius: var(--radius-lg); padding: var(--space-6); }
+    .quiz__head { display: flex; align-items: center; gap: var(--space-4); }
+    .quiz__prompt { font-size: var(--font-size-xl); font-weight: var(--font-weight-heavy); }
+    .round-btn { width: var(--tap-comfort); height: var(--tap-comfort); border-radius: 50%; background: var(--color-surface); box-shadow: var(--shadow-1); font-size: var(--icon-md); }
+    .dots { display: flex; gap: var(--space-2); }
+    .dot { font-size: var(--font-size-lg); line-height: 1; color: var(--color-border-strong); opacity: 0.45; }
+    .dot.is-done { color: var(--color-success); opacity: 1; }
+    .quiz__cards { display: grid; grid-template-columns: repeat(2, var(--quiz-card-size)); gap: var(--space-5); }
+    .qcard { width: var(--quiz-card-size); height: var(--quiz-card-size); border-radius: var(--radius-lg); background: var(--color-surface); box-shadow: var(--shadow-1);
+      display: grid; place-items: center; align-content: center; gap: var(--space-2); position: relative;
+      transition: transform var(--duration-fast) var(--ease-standard), opacity var(--duration-base), background var(--duration-base); }
+    .qcard:active { transform: scale(0.96); }
+    .qcard__pic { font-size: 96px; line-height: 1; }
+    .qcard__word { font-size: var(--font-size-2xl); font-weight: var(--font-weight-heavy); line-height: var(--line-height-tight); }
+    .qcard__badge { position: absolute; top: -12px; right: -12px; width: 48px; height: 48px; border-radius: 50%; display: none; place-items: center; font-size: var(--font-size-lg); }
+    .qcard[data-state="correct"], .qcard[data-state="revealed"] { background: var(--color-success-soft); box-shadow: 0 0 0 4px var(--color-success), var(--shadow-1); }
+    .qcard[data-state="correct"] { animation: pop var(--duration-slow) var(--ease-bounce); }
+    .qcard[data-state="correct"] .qcard__badge, .qcard[data-state="revealed"] .qcard__badge { display: grid; background: var(--color-success); color: var(--color-text-on-accent); }
+    .qcard[data-state="revealed"] { animation: pulse 1.4s var(--ease-standard) infinite; }
+    @keyframes pulse { 50% { box-shadow: 0 0 0 10px var(--color-success-soft), 0 0 0 4px var(--color-success); } }
+    .qcard[data-state="wrong"] { background: var(--color-attention-soft); box-shadow: 0 0 0 3px var(--color-attention), var(--shadow-1); }
+    .qcard[data-state="wrong"] .qcard__badge { display: grid; background: var(--color-attention-soft); box-shadow: 0 0 0 3px var(--color-attention); }
+    .qcard[data-state="dimmed"] { opacity: 0.4; }
+
+    /* PinPad */
+    .pinpad { display: grid; gap: var(--space-5); justify-items: center; background: var(--color-surface); border-radius: var(--radius-lg); padding: var(--space-6); box-shadow: var(--shadow-3); width: 340px; }
+    .pinpad__title { font-size: var(--font-size-lg); font-weight: var(--font-weight-heavy); }
+    .pin-dots { display: flex; gap: var(--space-4); }
+    .pin-dots.shake { animation: shake var(--duration-slow) var(--ease-standard); }
+    @keyframes shake { 20%,60% { transform: translateX(-10px); } 40%,80% { transform: translateX(10px); } }
+    .pin-dot { width: 20px; height: 20px; border-radius: 50%; box-shadow: inset 0 0 0 2px var(--color-father); }
+    .pin-dot.is-filled { background: var(--color-father); }
+    .keys { display: grid; grid-template-columns: repeat(3, 76px); gap: var(--space-3); }
+    .key { height: 64px; border-radius: var(--radius-md); background: var(--color-father-soft); font-size: var(--font-size-xl); font-weight: var(--font-weight-bold); }
+    .key:active { background: var(--color-secondary); }
+    .key--ok { background: var(--color-father); color: var(--color-text-on-accent); }
+    .pin-msg { min-height: 1.3em; font-size: var(--font-size-sm); color: var(--color-attention-text); font-weight: var(--font-weight-bold); }
+
+    /* Toast */
+    .toast { display: inline-flex; align-items: center; gap: var(--space-4); padding: var(--space-3) var(--space-5); border-radius: var(--radius-md); box-shadow: var(--shadow-2);
+      font-size: var(--font-size-md); font-weight: var(--font-weight-bold); }
+    .toast--success { background: var(--color-success-soft); color: var(--color-success-text); box-shadow: inset 0 0 0 2px var(--color-success), var(--shadow-2); }
+    .toast--attention { background: var(--color-attention-soft); color: var(--color-attention-text); box-shadow: inset 0 0 0 2px var(--color-attention), var(--shadow-2); }
+
+    /* EmptyState */
+    .empty { display: grid; justify-items: center; gap: var(--space-3); text-align: center; padding: var(--space-5); }
+    .empty__emoji { font-size: var(--icon-xl); line-height: 1; }
+
+    /* FatherModeBar */
+    .father-bar { display: flex; align-items: center; justify-content: space-between; background: var(--color-father); color: var(--color-text-on-accent);
+      padding: var(--space-3) var(--space-5); border-radius: var(--radius-md); font-size: var(--font-size-lg); font-weight: var(--font-weight-bold); }
+    .father-bar .btn { --btn-bg: var(--color-surface); --btn-fg: var(--color-father); --btn-edge: var(--color-text-secondary); --btn-pressed: var(--color-father-soft); min-height: var(--tap-father-min); font-size: var(--font-size-md); }
+
+    /* Sheet (static) */
+    .sheet { background: var(--color-surface); border-radius: var(--radius-lg); box-shadow: var(--shadow-3); padding: var(--space-6); display: grid; gap: var(--space-5); max-width: 640px; position: relative; }
+    .sheet__close { position: absolute; top: var(--space-4); right: var(--space-4); width: var(--tap-min); height: var(--tap-min); border-radius: 50%; background: var(--color-surface-sunken); font-size: var(--font-size-lg); }
+    .sheet__title { font-size: var(--font-size-xl); font-weight: var(--font-weight-heavy); }
+    .scrim-demo { background: var(--color-scrim); border-radius: var(--radius-lg); padding: var(--space-7) var(--space-6); display: grid; place-items: center; }
+
+    /* Celebration */
+    .celebration { position: fixed; inset: 0; z-index: var(--z-celebration); background: var(--color-scrim); display: none; place-items: center; overflow: hidden; }
+    .celebration.is-open { display: grid; }
+    .celebration__card { background: var(--color-surface); border-radius: var(--radius-lg); box-shadow: var(--shadow-3); padding: var(--space-7); display: grid; gap: var(--space-5); justify-items: center;
+      animation: pop var(--duration-slow) var(--ease-bounce); }
+    .celebration__emoji { font-size: 96px; line-height: 1; }
+    .celebration__title { font-size: var(--font-size-3xl); font-weight: var(--font-weight-heavy); }
+    .confetti { position: absolute; top: -20px; width: 12px; height: 18px; border-radius: 3px; animation: fall var(--duration-celebrate) var(--ease-exit) forwards; }
+    @keyframes fall { to { transform: translateY(110vh) rotate(540deg); } }
+  </style>
+</head>
+<body>
+<main class="ds-page">
+
+  <header class="ds-header">
+    <h1>❄️ Kaya Design System</h1>
+    <p>Winter theme, "cosy snowy day". Everything on this page uses the real token files, so it always shows current values. Spec: <code>design-system/README.md</code>. Emoji here are the system's; the app uses Fluent Emoji.</p>
+  </header>
+
+  <nav class="ds-nav" aria-label="Sections">
+    <a href="#colour">Colour</a><a href="#contrast">Contrast</a><a href="#ornaments">Ornament colours</a><a href="#type">Type</a>
+    <a href="#space">Space &amp; shape</a><a href="#motion">Motion</a><a href="#buttons">Buttons</a><a href="#home">Home parts</a>
+    <a href="#record">Record</a><a href="#pickers">Pickers</a><a href="#quiz">Quiz</a><a href="#father">Father mode</a><a href="#feedback">Feedback</a>
+  </nav>
+
+  <!-- ===== Colour ===== -->
+  <section class="ds-section" id="colour">
+    <h2>Colour</h2>
+    <h3 class="ds-sub">Semantic tokens (what components use)</h3>
+    <div class="ds-grid" id="semantic-swatches"></div>
+    <h3 class="ds-sub">Winter palette (private to winter.css)</h3>
+    <div class="ds-grid" id="palette-swatches"></div>
+  </section>
+
+  <section class="ds-section" id="contrast">
+    <h2>Contrast check (computed live)</h2>
+    <p class="ds-note">Text needs 4.5:1 (AA), large text and UI boundaries 3:1. Gold is a fill only; the last row shows why.</p>
+    <table class="ds-table">
+      <thead><tr><th>Pair</th><th>Sample</th><th>Ratio</th><th>Result</th></tr></thead>
+      <tbody id="contrast-rows"></tbody>
+    </table>
+  </section>
+
+  <section class="ds-section" id="ornaments">
+    <h2>Ornament colours (game content, not themed)</h2>
+    <p class="ds-note">Tap a colour to hear its English name, as in the app.</p>
+    <div class="options" id="ornament-grid" role="radiogroup" aria-label="Ornament colours"></div>
+  </section>
+
+  <!-- ===== Typography ===== -->
+  <section class="ds-section" id="type">
+    <h2>Typography</h2>
+    <p class="ds-note">Font: <code>ui-rounded</code> (SF Pro Rounded on iPad). No text below 18 px on child screens; 16 px is father-mode only.</p>
+    <div class="ds-card" id="type-scale"></div>
+  </section>
+
+  <!-- ===== Space, radius, shadows ===== -->
+  <section class="ds-section" id="space">
+    <h2>Spacing, radius, elevation</h2>
+    <div class="ds-card" id="space-scale"></div>
+    <div class="ds-row">
+      <div class="radius-box" style="border-radius: var(--radius-sm)">sm 12</div>
+      <div class="radius-box" style="border-radius: var(--radius-md)">md 20</div>
+      <div class="radius-box" style="border-radius: var(--radius-lg)">lg 28</div>
+      <div class="radius-box" style="border-radius: var(--radius-pill)">pill</div>
+    </div>
+    <div class="ds-row">
+      <div class="shadow-box" style="box-shadow: var(--shadow-1)">shadow-1<br>resting</div>
+      <div class="shadow-box" style="box-shadow: var(--shadow-2)">shadow-2<br>raised / drag</div>
+      <div class="shadow-box" style="box-shadow: var(--shadow-3)">shadow-3<br>sheets</div>
+    </div>
+    <div class="ds-row">
+      <div class="ds-card" style="padding: var(--space-3)"><div style="width: var(--tap-min); height: var(--tap-min); background: var(--color-primary-soft); border-radius: var(--radius-sm); box-shadow: inset 0 0 0 2px var(--color-primary)"></div><span class="ds-label">tap-min 60</span></div>
+      <div class="ds-card" style="padding: var(--space-3)"><div style="width: var(--tap-comfort); height: var(--tap-comfort); background: var(--color-primary-soft); border-radius: var(--radius-sm); box-shadow: inset 0 0 0 2px var(--color-primary)"></div><span class="ds-label">tap-comfort 72</span></div>
+      <div class="ds-card" style="padding: var(--space-3)"><div style="width: var(--tap-father-min); height: var(--tap-father-min); background: var(--color-father-soft); border-radius: var(--radius-sm); box-shadow: inset 0 0 0 2px var(--color-father)"></div><span class="ds-label">tap-father-min 44</span></div>
+    </div>
+  </section>
+
+  <!-- ===== Motion ===== -->
+  <section class="ds-section" id="motion">
+    <h2>Motion</h2>
+    <p class="ds-note">With "Reduce motion" on (iPad Settings → Accessibility), every duration collapses to ~0.</p>
+    <div class="ds-card">
+      <div><span class="ds-label">ease-standard · duration-slow</span><div class="motion-track" data-ease="var(--ease-standard)"><div class="motion-ball"></div></div></div>
+      <div><span class="ds-label">ease-bounce · duration-slow (rewards)</span><div class="motion-track" data-ease="var(--ease-bounce)"><div class="motion-ball"></div></div></div>
+      <div><span class="ds-label">ease-exit · duration-slow (leaving)</span><div class="motion-track" data-ease="var(--ease-exit)"><div class="motion-ball"></div></div></div>
+      <div><button class="btn btn--secondary btn--md" id="play-motion">▶ Play</button></div>
+    </div>
+  </section>
+
+  <!-- ===== Buttons ===== -->
+  <section class="ds-section" id="buttons">
+    <h2>Button</h2>
+    <p class="ds-note">Press and hold to see the "chunky" press. Primary is the one main action per screen.</p>
+    <div class="ds-row">
+      <button class="btn">💾 Save</button>
+      <button class="btn btn--secondary">Cancel</button>
+      <button class="btn btn--ghost">Show more</button>
+      <button class="btn btn--danger">🗑️ Delete</button>
+      <button class="btn btn--father">🎁 Present given</button>
+    </div>
+    <div class="ds-row">
+      <button class="btn btn--md">Size md</button>
+      <button class="btn btn--loading" aria-label="Loading"><span class="spinner">❄️</span></button>
+      <button class="btn" disabled>Disabled</button>
+      <button class="btn is-pressed">Pressed (held)</button>
+    </div>
+  </section>
+
+  <!-- ===== Home parts ===== -->
+  <section class="ds-section" id="home">
+    <h2>Home screen parts</h2>
+    <div class="ds-grid" style="grid-template-columns: repeat(auto-fit, minmax(320px, 1fr))">
+      <div class="tile">
+        <div class="tile__title"><span class="title-emoji">🎯</span>My goal</div>
+        <div class="goal" id="goal-demo">
+          <div class="goal__name">Lego castle</div>
+          <div class="goal__bar" role="progressbar" aria-valuemin="0"><div class="goal__fill"></div><span class="goal__gift">🎁</span></div>
+          <div class="goal__numbers"></div>
+          <div class="goal__ready" hidden>Ready! Ask Dad 🎉</div>
+        </div>
+        <label class="ds-note">Preview balance: <input type="range" id="goal-range" min="-6" max="30" value="12"></label>
+      </div>
+
+      <div class="tile">
+        <div class="tile__title"><span class="title-emoji">🎯</span>My goal (no goal)</div>
+        <div class="empty">
+          <span class="points points--lg">⭐ 7</span>
+          <span class="empty__emoji">👨</span>
+          <p>Ask Dad for a new goal!</p>
+        </div>
+      </div>
+
+      <div class="tile">
+        <div class="tile__title"><span class="title-emoji">📋</span>Recent activities</div>
+        <div>
+          <div class="activity"><span class="activity__emoji">🧗</span><div><div class="activity__title">Climbing: 2× Frog, 1× 4b</div><div class="activity__date">Today</div></div><span class="points">+4</span></div>
+          <div class="activity"><span class="activity__emoji">📚</span><div><div class="activity__title">English</div><div class="activity__date">Yesterday</div></div><span class="points">+2</span></div>
+          <div class="activity"><span class="activity__emoji">🧗</span><div><div class="activity__title">Climbing: 4× Squirrel</div><div class="activity__date">Tue 8 Dec</div></div><span class="points">+1</span></div>
+        </div>
+        <button class="btn btn--secondary btn--md">Show more</button>
+      </div>
+
+      <div class="tile">
+        <span class="edit-chip">✏️ Edit</span>
+        <div class="tile__title"><span class="title-emoji">🎄</span>My tree</div>
+        <div class="ds-row" style="justify-content: center; font-size: 96px; line-height: 1">🎄</div>
+      </div>
+    </div>
+
+    <h3 class="ds-sub">Menu tiles (IconTile)</h3>
+    <div class="ds-row">
+      <button class="icon-tile"><span class="icon-tile__emoji">👗</span>My character</button>
+      <button class="icon-tile"><span class="icon-tile__emoji">🎄</span>Christmas tree</button>
+    </div>
+
+    <h3 class="ds-sub">PointsBadge</h3>
+    <div class="ds-row">
+      <span class="points">+3</span>
+      <span class="points points--lg" id="points-demo">⭐ 12</span>
+      <button class="btn btn--secondary btn--md" id="points-add">+3 ⭐</button>
+    </div>
+  </section>
+
+  <!-- ===== Record ===== -->
+  <section class="ds-section" id="record">
+    <h2>Record activity (Sheet, IconTile, ChoiceChips, Stepper)</h2>
+    <div class="scrim-demo">
+      <div class="sheet" role="dialog" aria-label="Add activity">
+        <button class="sheet__close" aria-label="Close">✕</button>
+        <div class="sheet__title"><span class="title-emoji">➕</span>Add activity</div>
+        <div class="ds-row" role="radiogroup" aria-label="Activity">
+          <button class="icon-tile" role="radio" aria-checked="false"><span class="icon-tile__emoji">📚</span>English</button>
+          <button class="icon-tile" role="radio" aria-checked="true"><span class="check-badge">✓</span><span class="icon-tile__emoji">🧗</span>Climbing</button>
+        </div>
+        <div class="chips" role="radiogroup" aria-label="Day" id="date-chips"></div>
+        <div id="steppers"></div>
+        <div class="ds-row" style="justify-content: space-between">
+          <span class="goal__numbers" id="live-total">= 0 ⭐</span>
+          <button class="btn">💾 Save</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== Pickers ===== -->
+  <section class="ds-section" id="pickers">
+    <h2>OptionGrid (12-item pickers)</h2>
+    <p class="ds-note">"None" comes first for character slots. Tapping speaks the item's name.</p>
+    <div class="options" role="radiogroup" aria-label="Hat" id="hat-grid"></div>
+  </section>
+
+  <!-- ===== Quiz ===== -->
+  <section class="ds-section" id="quiz">
+    <h2>Quiz (QuizHeader, QuizCard)</h2>
+    <p class="ds-note">Tap a card. Dog is correct. A wrong pick turns amber with 🤔 and the right card is revealed, never red or ✗.</p>
+    <div class="quiz">
+      <div class="quiz__head">
+        <span class="quiz__prompt">Pick a dog</span>
+        <button class="round-btn" id="quiz-speak" aria-label="Say it again">🔊</button>
+      </div>
+      <div class="dots" id="quiz-dots" aria-label="Score"></div>
+      <div class="quiz__cards" role="radiogroup" aria-label="Pick a dog" id="quiz-cards"></div>
+      <button class="btn btn--secondary btn--md" id="quiz-reset">↺ Reset</button>
+    </div>
+  </section>
+
+  <!-- ===== Father ===== -->
+  <section class="ds-section" id="father">
+    <h2>Father mode (FatherModeBar, PinPad)</h2>
+    <div class="father-bar"><span class="title-with-emoji"><span class="title-emoji">👨</span>Dad mode</span><button class="btn">Exit</button></div>
+    <p class="ds-note">Demo PIN for this page only: 1234. Wrong PINs shake the dots.</p>
+    <div class="pinpad" role="dialog" aria-label="Dad mode">
+      <div class="pinpad__title"><span class="title-emoji">👨</span>Dad mode</div>
+      <div class="pin-dots" id="pin-dots"><span class="pin-dot"></span><span class="pin-dot"></span><span class="pin-dot"></span><span class="pin-dot"></span></div>
+      <div class="pin-msg" id="pin-msg" role="status"></div>
+      <div class="keys" id="keys"></div>
+    </div>
+  </section>
+
+  <!-- ===== Feedback ===== -->
+  <section class="ds-section" id="feedback">
+    <h2>Feedback (Toast, EmptyState, Celebration)</h2>
+    <div class="ds-row">
+      <div class="toast toast--success" role="status">✅ Saved! <span class="points">⭐ +3</span></div>
+      <div class="toast toast--attention" role="alert">📡 No internet. <button class="btn btn--secondary btn--md">Try again 🔄</button></div>
+    </div>
+    <div class="ds-card">
+      <div class="empty"><span class="empty__emoji">🌱</span><p>No activities yet — add your first one!</p><button class="btn">➕ Add activity</button></div>
+    </div>
+    <div class="ds-row">
+      <button class="btn" id="celebrate-goal">🎁 Goal reached</button>
+      <button class="btn btn--secondary" id="celebrate-quiz">🎉 Quiz finished</button>
+    </div>
+  </section>
+</main>
+
+<div class="celebration" id="celebration" role="dialog" aria-label="Celebration">
+  <div class="celebration__card">
+    <span class="celebration__emoji" id="celebration-emoji">🎁</span>
+    <span class="celebration__title" id="celebration-title">Goal reached!</span>
+    <button class="btn" id="celebration-close">Continue ▶</button>
+  </div>
+</div>
+
+<script>
+  const css = getComputedStyle(document.documentElement);
+  const val = (name) => css.getPropertyValue(name).trim();
+  const el = (tag, props = {}, ...kids) => { const n = Object.assign(document.createElement(tag), props); n.append(...kids); return n; };
+  const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  // Speech (as in the app: en voice, rate 0.9, only after a tap)
+  function speak(text) {
+    if (!('speechSynthesis' in window)) return;
+    speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(text);
+    const voice = speechSynthesis.getVoices().find(v => /^en[-_](GB|US)/i.test(v.lang));
+    if (voice) u.voice = voice;
+    u.lang = voice ? voice.lang : 'en-GB';
+    u.rate = 0.9;
+    speechSynthesis.speak(u);
+  }
+
+  // Colour helpers
+  const probe = el('span'); document.body.append(probe);
+  function rgbOf(cssValue) {
+    probe.style.color = ''; probe.style.color = cssValue;
+    const m = getComputedStyle(probe).color.match(/[\d.]+/g).map(Number);
+    return m.slice(0, 3);
+  }
+  const hex = ([r, g, b]) => '#' + [r, g, b].map(x => Math.round(x).toString(16).padStart(2, '0')).join('').toUpperCase();
+  function lum([r, g, b]) {
+    const f = c => { c /= 255; return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; };
+    return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b);
+  }
+  function ratio(a, b) { const [x, y] = [lum(rgbOf(a)), lum(rgbOf(b))].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); }
+
+  // Swatches
+  function swatch(name) {
+    const v = `var(${name})`;
+    return el('div', { className: 'swatch' },
+      el('div', { className: 'swatch__chip', style: `background:${v}` }),
+      el('div', { className: 'swatch__meta' }, el('span', { className: 'swatch__name', textContent: name }), el('span', { className: 'ds-label', textContent: hex(rgbOf(v)) })));
+  }
+  const semantic = ['--color-bg','--color-surface','--color-surface-sunken','--color-border','--color-border-strong','--color-text','--color-text-secondary','--color-text-muted',
+    '--color-primary','--color-primary-pressed','--color-primary-edge','--color-primary-soft','--color-secondary','--color-secondary-pressed','--color-secondary-edge',
+    '--color-success','--color-success-strong','--color-success-soft','--color-success-text','--color-attention','--color-attention-soft','--color-attention-text',
+    '--color-reward','--color-reward-edge','--color-reward-soft','--color-reward-text','--color-father','--color-father-soft','--color-danger','--color-focus'];
+  document.getElementById('semantic-swatches').append(...semantic.map(swatch));
+  // Read palette names from winter.css; file:// pages can't read stylesheet rules, so fall back to the known list.
+  let palette = [...document.styleSheets].flatMap(s => { try { return [...s.cssRules]; } catch { return []; } })
+    .flatMap(r => r.style ? [...r.style] : []).filter(p => p.startsWith('--winter-'));
+  if (!palette.length) palette = ['snow','ice-50','ice-100','ice-200','ice-300','ice-400','ice-600','navy-500','navy-700','navy-900',
+    'berry-100','berry-500','berry-600','berry-700','pine-100','pine-500','pine-600','pine-700','gold-100','gold-400','gold-600','gold-700',
+    'amber-100','amber-500','amber-700'].map(n => `--winter-${n}`);
+  document.getElementById('palette-swatches').append(...[...new Set(palette)].map(swatch));
+
+  // Contrast table
+  const pairs = [
+    ['text on surface', '--color-text', '--color-surface', 4.5],
+    ['text on bg', '--color-text', '--color-bg', 4.5],
+    ['text-secondary on bg', '--color-text-secondary', '--color-bg', 4.5],
+    ['text-muted on surface', '--color-text-muted', '--color-surface', 4.5],
+    ['on-accent on primary', '--color-text-on-accent', '--color-primary', 4.5],
+    ['on-accent on success-strong', '--color-text-on-accent', '--color-success-strong', 4.5],
+    ['on-accent on father', '--color-text-on-accent', '--color-father', 4.5],
+    ['text on reward (gold)', '--color-text', '--color-reward', 4.5],
+    ['reward-text on reward-soft', '--color-reward-text', '--color-reward-soft', 4.5],
+    ['success-text on success-soft', '--color-success-text', '--color-success-soft', 4.5],
+    ['attention-text on attention-soft', '--color-attention-text', '--color-attention-soft', 4.5],
+    ['border-strong on surface (UI)', '--color-border-strong', '--color-surface', 3],
+    ['attention ring on surface (UI)', '--color-attention', '--color-surface', 3],
+    ['reward as text on surface — never', '--color-reward', '--color-surface', 4.5],
+  ];
+  document.getElementById('contrast-rows').append(...pairs.map(([label, fg, bg, min]) => {
+    const r = ratio(`var(${fg})`, `var(${bg})`);
+    const ok = r >= min;
+    return el('tr', {},
+      el('td', { textContent: label }),
+      el('td', {}, el('span', { className: 'sample', style: `color:var(${fg});background:var(${bg})`, textContent: 'Aa Kaya ⭐' })),
+      el('td', { textContent: r.toFixed(2) + ':1' }),
+      el('td', { className: ok ? 'pass' : 'fail', textContent: ok ? `✓ ≥ ${min}` : `✗ < ${min}` }));
+  }));
+
+  // Ornament palette (kept in sync with design-system/tokens/tokens.ts)
+  const ornamentPalette = [
+    ['red','#D7263D'],['orange','#F28C28'],['yellow','#F5C02E'],['lime','#8BC34A'],['green','#2E9E5B'],['teal','#1FA6A6'],
+    ['sky blue','#3FA9F5'],['blue','#2D5BD3'],['purple','#7A4CC2'],['pink','#F06BA8'],['white','#FFFFFF'],['silver','#B8C2CC']];
+  function optionGrid(container, items, { allowNone = false } = {}) {
+    const all = allowNone ? [{ label: 'None', art: el('span', { className: 'option__art', textContent: '🚫' }) }, ...items] : items;
+    all.forEach((item, i) => {
+      const b = el('button', { className: 'option' }, el('span', { className: 'check-badge', textContent: '✓' }), item.art, el('span', { textContent: item.label }));
+      b.setAttribute('role', 'radio'); b.setAttribute('aria-checked', i === 0 ? 'true' : 'false'); b.setAttribute('aria-label', item.label);
+      b.addEventListener('click', () => {
+        container.querySelectorAll('.option').forEach(o => o.setAttribute('aria-checked', 'false'));
+        b.setAttribute('aria-checked', 'true');
+        if (item.label !== 'None') speak(item.label);
+      });
+      container.append(b);
+    });
+  }
+  optionGrid(document.getElementById('ornament-grid'), ornamentPalette.map(([name, h]) => ({
+    label: name,
+    art: el('span', { className: 'option__dot', style: `background:${h};${name === 'white' || name === 'silver' ? 'box-shadow: inset 0 0 0 2px var(--color-border-strong)' : ''}` }),
+  })));
+  optionGrid(document.getElementById('hat-grid'), [
+    ['beanie','🧢'],['santa hat','🎅'],['crown','👑'],['cap','🧢'],['bow','🎀'],['cowboy hat','🤠'],['top hat','🎩'],['flower crown','🌸'],['earmuffs','🎧'],['helmet','⛑️'],['beret','🎨'],['party hat','🥳'],
+  ].map(([label, e]) => ({ label, art: el('span', { className: 'option__art', textContent: e }) })), { allowNone: true });
+
+  // Type scale
+  const typeScale = [['3xl','56 · heavy','⭐ 24','--font-weight-heavy'],['2xl','40 · heavy','dog','--font-weight-heavy'],['xl','32 · heavy','Pick a dog','--font-weight-heavy'],
+    ['lg','24 · bold','Christmas tree','--font-weight-bold'],['md','20 · regular','Climbing: 2× Frog, 1× 4b','--font-weight-regular'],
+    ['sm','18 · regular','Yesterday','--font-weight-regular'],['xs','16 · father only','Words mastered: 42','--font-weight-regular']];
+  document.getElementById('type-scale').append(...typeScale.map(([k, note, sample, w]) =>
+    el('div', { className: 'type-row' }, el('span', { className: 'ds-label', textContent: `--font-size-${k} · ${note}` }),
+      el('span', { textContent: sample, style: `font-size:var(--font-size-${k});font-weight:var(${w});line-height:var(--line-height-tight)` }))));
+
+  // Spacing scale
+  document.getElementById('space-scale').append(...[1,2,3,4,5,6,7,8].map(n =>
+    el('div', { className: 'type-row' }, el('span', { className: 'ds-label', textContent: `--space-${n} · ${val(`--space-${n}`)}` }),
+      el('div', { className: 'space-bar', style: `width:var(--space-${n})` }))));
+
+  // Motion demo
+  document.getElementById('play-motion').addEventListener('click', () => {
+    document.querySelectorAll('.motion-track').forEach(t => {
+      const ball = t.querySelector('.motion-ball');
+      ball.style.transition = `left var(--duration-slow) ${t.dataset.ease}`;
+      t.classList.toggle('go');
+    });
+  });
+
+  // Goal progress
+  const goalCost = 30;
+  function renderGoal(balance) {
+    const shown = Math.max(0, balance);
+    const g = document.getElementById('goal-demo');
+    const pct = Math.min(1, shown / goalCost);
+    const fill = g.querySelector('.goal__fill');
+    fill.style.width = `${pct * 100}%`;
+    fill.toggleAttribute('data-empty', pct === 0);
+    const bar = g.querySelector('[role=progressbar]');
+    bar.setAttribute('aria-valuemax', goalCost); bar.setAttribute('aria-valuenow', shown); bar.setAttribute('aria-valuetext', `${shown} of ${goalCost} points`);
+    g.querySelector('.goal__numbers').textContent = `${shown} / ${goalCost} ⭐`;
+    const ready = shown >= goalCost;
+    g.classList.toggle('is-ready', ready);
+    g.querySelector('.goal__ready').hidden = !ready;
+  }
+  const range = document.getElementById('goal-range');
+  range.addEventListener('input', () => renderGoal(Number(range.value)));
+  renderGoal(Number(range.value));
+
+  // Points pop
+  let points = 12;
+  document.getElementById('points-add').addEventListener('click', () => {
+    const p = document.getElementById('points-demo');
+    points += 3; p.textContent = `⭐ ${points}`;
+    p.classList.remove('pop'); void p.offsetWidth; p.classList.add('pop');
+  });
+
+  // Date chips
+  const today = new Date();
+  const fmt = d => d.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' }).replace(',', '');
+  const chips = document.getElementById('date-chips');
+  for (let i = 0; i < 8; i++) {
+    const d = new Date(today); d.setDate(d.getDate() - i);
+    const c = el('button', { className: 'chip', textContent: i === 0 ? 'Today' : i === 1 ? 'Yesterday' : fmt(d) });
+    c.setAttribute('role', 'radio'); c.setAttribute('aria-checked', String(i === 0));
+    c.addEventListener('click', () => { chips.querySelectorAll('.chip').forEach(x => x.setAttribute('aria-checked', 'false')); c.setAttribute('aria-checked', 'true'); });
+    chips.append(c);
+  }
+
+  // Steppers with live total (default rules: points / perRoutes, floored per route line)
+  const routes = [['🐿️ Squirrel', 1, 3], ['🐸 Frog', 1, 1], ['4a', 1, 1], ['4b', 2, 1]];
+  const counts = routes.map(() => 0);
+  const stepWrap = document.getElementById('steppers');
+  function updateTotal() {
+    const total = routes.reduce((s, [, p, per], i) => s + Math.floor(counts[i] * p / per), 0);
+    document.getElementById('live-total').textContent = `= ${total} ⭐`;
+  }
+  routes.forEach(([name], i) => {
+    const valueEl = el('span', { className: 'stepper__value', textContent: '0' });
+    const minus = el('button', { className: 'stepper__btn', textContent: '−' });
+    const plus = el('button', { className: 'stepper__btn', textContent: '+' });
+    minus.setAttribute('aria-label', `Fewer ${name}`); plus.setAttribute('aria-label', `More ${name}`);
+    const sync = () => {
+      valueEl.textContent = counts[i];
+      minus.setAttribute('aria-disabled', String(counts[i] === 0));
+      plus.setAttribute('aria-disabled', String(counts[i] === 30));
+      updateTotal();
+    };
+    minus.addEventListener('click', () => { if (counts[i] > 0) { counts[i]--; sync(); } });
+    plus.addEventListener('click', () => { if (counts[i] < 30) { counts[i]++; sync(); valueEl.classList.remove('bump'); void valueEl.offsetWidth; valueEl.classList.add('bump'); } });
+    const stepper = el('div', { className: 'stepper' }, minus, valueEl, plus);
+    stepper.setAttribute('role', 'group'); stepper.setAttribute('aria-label', `${name} routes`);
+    stepWrap.append(el('div', { className: 'stepper-row' }, el('span', { className: 'activity__title', textContent: name }), stepper));
+    sync();
+  });
+
+  // Quiz
+  const quizWords = [['dog','🐶'],['cat','🐱'],['rabbit','🐰'],['horse','🐴']];
+  const answer = 'dog';
+  let score = 0, locked = false;
+  const dotsEl = document.getElementById('quiz-dots'), cardsEl = document.getElementById('quiz-cards');
+  function renderDots() { dotsEl.replaceChildren(...Array.from({ length: 10 }, (_, i) => el('span', { className: 'dot' + (i < score ? ' is-done' : ''), textContent: '❄' }))); }
+  function renderCards() {
+    locked = false;
+    cardsEl.replaceChildren(...quizWords.map(([w, pic]) => {
+      const c = el('button', { className: 'qcard' }, el('span', { className: 'qcard__badge', textContent: '✓' }), el('span', { className: 'qcard__pic', textContent: pic }), el('span', { className: 'qcard__word', textContent: w }));
+      c.dataset.word = w; c.dataset.state = 'idle'; c.setAttribute('role', 'radio'); c.setAttribute('aria-label', w);
+      c.addEventListener('click', () => pick(c));
+      return c;
+    }));
+  }
+  function pick(card) {
+    if (locked) return; locked = true;
+    const cards = [...cardsEl.children];
+    if (card.dataset.word === answer) {
+      card.dataset.state = 'correct';
+      cards.filter(c => c !== card).forEach(c => c.dataset.state = 'dimmed');
+      score = Math.min(10, score + 1); renderDots();
+      setTimeout(renderCards, 900);
+    } else {
+      card.dataset.state = 'wrong';
+      card.querySelector('.qcard__badge').textContent = '🤔';
+      const right = cards.find(c => c.dataset.word === answer);
+      right.dataset.state = 'revealed';
+      cards.filter(c => c !== card && c !== right).forEach(c => c.dataset.state = 'dimmed');
+      speak(answer);
+      setTimeout(renderCards, 2200);
+    }
+  }
+  document.getElementById('quiz-speak').addEventListener('click', () => speak('Pick a dog'));
+  document.getElementById('quiz-reset').addEventListener('click', () => { score = 0; renderDots(); renderCards(); });
+  renderDots(); renderCards();
+
+  // PinPad (demo PIN 1234 — page only)
+  let pin = '', tries = 0;
+  const pinDots = document.getElementById('pin-dots'), pinMsg = document.getElementById('pin-msg');
+  const renderPin = () => [...pinDots.children].forEach((d, i) => d.classList.toggle('is-filled', i < pin.length));
+  function submitPin() {
+    if (pin === '1234') { pinMsg.textContent = '✓ Welcome, Dad'; pinMsg.style.color = 'var(--color-success-text)'; tries = 0; }
+    else {
+      tries++;
+      pinMsg.style.color = '';
+      pinMsg.textContent = tries >= 5 ? 'Wait 30 s' : `${5 - tries} tries left`;
+      pinDots.classList.remove('shake'); void pinDots.offsetWidth; pinDots.classList.add('shake');
+    }
+    pin = ''; setTimeout(renderPin, 350);
+  }
+  const keysEl = document.getElementById('keys');
+  ['1','2','3','4','5','6','7','8','9','⌫','0','✓'].forEach(k => {
+    const b = el('button', { className: 'key' + (k === '✓' ? ' key--ok' : ''), textContent: k });
+    b.addEventListener('click', () => {
+      if (k === '⌫') pin = pin.slice(0, -1);
+      else if (k === '✓') { if (pin.length === 4) submitPin(); }
+      else if (pin.length < 4) pin += k;
+      renderPin();
+    });
+    keysEl.append(b);
+  });
+
+  // Celebration
+  const cel = document.getElementById('celebration');
+  function celebrate(emoji, title) {
+    document.getElementById('celebration-emoji').textContent = emoji;
+    document.getElementById('celebration-title').textContent = title;
+    cel.querySelectorAll('.confetti').forEach(c => c.remove());
+    if (!reduced()) {
+      for (let i = 0; i < 40; i++) {
+        const [, h] = ornamentPalette[i % ornamentPalette.length];
+        cel.append(el('span', { className: 'confetti', style: `left:${Math.random() * 100}%;background:${h};animation-delay:${Math.random() * 400}ms` }));
+      }
+    }
+    cel.classList.add('is-open');
+  }
+  document.getElementById('celebrate-goal').addEventListener('click', () => celebrate('🎁', 'Goal reached!'));
+  document.getElementById('celebrate-quiz').addEventListener('click', () => celebrate('🎉', 'Great job!'));
+  cel.addEventListener('click', () => cel.classList.remove('is-open'));
+</script>
+</body>
+</html>

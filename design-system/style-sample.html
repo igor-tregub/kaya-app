@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="winter">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Kaya — style sample: home scene</title>
+  <link rel="stylesheet" href="tokens/tokens.css">
+  <link rel="stylesheet" href="tokens/winter.css">
+  <link rel="stylesheet" href="tokens/base.css">
+  <style>
+    html, body { height: 100%; overflow: hidden; }
+    body { background: var(--color-bg); }
+
+    /* ---------- Scene ---------- */
+    .scene { position: fixed; inset: 0; }
+    .scene svg { width: 100%; height: 100%; display: block; }
+    .hit { cursor: pointer; }
+    .sway { transform-box: fill-box; transform-origin: 50% 100%; animation: sway 4.5s var(--ease-standard) infinite alternate; }
+    @keyframes sway { from { transform: rotate(-1.5deg); } to { transform: rotate(1.5deg); } }
+    .sway.hop { animation: hop 600ms var(--ease-bounce); }
+    @keyframes hop { 0% { transform: translateY(0) rotate(0); } 35% { transform: translateY(-40px) rotate(-6deg); } 70% { transform: translateY(0) rotate(5deg); } 100% { transform: rotate(0); } }
+    .jiggle-target { transform-box: fill-box; transform-origin: 50% 0%; }
+    .jiggle .jiggle-target { animation: jiggle 600ms var(--ease-bounce); }
+    @keyframes jiggle { 25% { transform: rotate(10deg); } 55% { transform: rotate(-8deg); } 80% { transform: rotate(4deg); } }
+    .twinkle { animation: twinkle 1.8s ease-in-out infinite alternate; }
+    .twinkle:nth-of-type(2) { animation-delay: -0.6s; }
+    .twinkle:nth-of-type(3) { animation-delay: -1.2s; }
+    @keyframes twinkle { from { opacity: 1; } to { opacity: 0.55; } }
+    .smoke { animation: smoke 5s linear infinite; transform-box: fill-box; transform-origin: center; }
+    @keyframes smoke { 0% { transform: translate(0, 0) scale(0.6); opacity: 0; } 15% { opacity: 0.7; } 100% { transform: translate(60px, -260px) scale(2.2); opacity: 0; } }
+
+    .snow { position: fixed; inset: 0; pointer-events: none; overflow: hidden; }
+    .flake { position: absolute; top: -20px; border-radius: 50%; background: var(--theme-snow-color); opacity: 0.9; animation: fall linear infinite; }
+    @keyframes fall { to { transform: translate(var(--drift), 110vh); } }
+
+    @media (prefers-reduced-motion: reduce) {
+      .sway, .twinkle, .smoke, .flake { animation: none !important; }
+      .smoke, .snow { display: none; }
+    }
+    .no-motion .sway, .no-motion .twinkle, .no-motion .smoke, .no-motion .flake { animation: none !important; }
+    .no-motion .smoke, .no-motion .snow { display: none; }
+
+    /* ---------- Overlays ---------- */
+    .overlay { position: fixed; inset: 0; pointer-events: none;
+      padding: calc(var(--safe-top) + var(--space-4)) calc(var(--safe-right) + var(--space-5)) calc(var(--safe-bottom) + var(--space-5)) calc(var(--safe-left) + var(--space-5)); }
+    .overlay > * { pointer-events: auto; position: absolute; }
+
+    .goal-sign__board, .rbtn__disc { position: relative; }
+    .snowcapped::before { content: ""; position: absolute; left: -6px; right: -6px; top: -14px; height: 26px; background: var(--snowcap-image) no-repeat center / 100% 100%; pointer-events: none;
+      filter: drop-shadow(0 2px 1px rgb(20 40 75 / 0.12)); }
+    .rbtn__disc.snowcapped::before { left: 12%; right: 12%; top: -10px; height: 20px; }
+
+    /* GoalSign */
+    .goal-sign { top: calc(var(--safe-top) + 22px); left: 50%; transform: translateX(-50%); width: min(440px, 70vw); }
+    .goal-sign__ropes { position: absolute; top: -40px; left: 18%; right: 18%; height: 44px; border-left: 4px solid #8B6B4E; border-right: 4px solid #8B6B4E; }
+    .goal-sign__board { background: var(--material-wood); border: var(--game-outline-width) solid var(--material-wood-edge); border-radius: var(--radius-md);
+      box-shadow: 0 6px 0 var(--material-wood-edge), var(--shadow-2); padding: var(--space-4) var(--space-5) var(--space-3); color: var(--color-text-on-wood); display: grid; gap: var(--space-2); }
+    .goal-sign__name { display: flex; align-items: center; gap: var(--space-2); font-size: var(--font-size-xl); font-weight: var(--font-weight-heavy); line-height: var(--line-height-tight); text-shadow: 0 2px 0 rgb(94 53 25 / 0.6); }
+    .goal-sign__row { display: flex; align-items: center; gap: var(--space-3); }
+    .goal-bar { flex: 1; margin-right: 26px; height: 26px; border-radius: var(--radius-pill); background: var(--material-wood-track); box-shadow: inset 0 3px 4px rgb(0 0 0 / 0.35); position: relative; overflow: visible; }
+    .goal-bar__fill { position: absolute; inset: 3px auto 3px 3px; border-radius: var(--radius-pill); background: linear-gradient(180deg, #ffe9a0, var(--color-reward) 55%, var(--color-reward-edge)); box-shadow: inset 0 2px 0 rgb(255 255 255 / 0.5); width: calc(40% - 6px); }
+    .goal-bar__gift { position: absolute; right: -16px; top: 50%; transform: translateY(-50%); font-size: 38px; line-height: 1; filter: drop-shadow(0 2px 1px rgb(0 0 0 / 0.3)); }
+    .goal-sign__numbers { font-size: var(--font-size-lg); font-weight: var(--font-weight-heavy); min-width: 6.5ch; text-align: right; text-shadow: 0 2px 0 rgb(94 53 25 / 0.6); }
+
+    /* FrostCard */
+    .frost { top: calc(var(--safe-top) + 26px); left: calc(var(--safe-left) + var(--space-5)); width: min(300px, calc(50vw - 260px));
+      background: var(--material-ice); -webkit-backdrop-filter: blur(var(--material-ice-blur)); backdrop-filter: blur(var(--material-ice-blur));
+      border: 2px solid var(--material-ice-edge); border-radius: var(--radius-lg); box-shadow: var(--shadow-2), inset 0 0 18px rgb(255 255 255 / 0.8); padding: var(--space-4); display: grid; gap: var(--space-2); }
+    .frost__title { font-size: var(--font-size-md); font-weight: var(--font-weight-heavy); display: flex; gap: var(--space-2); align-items: center; }
+    .frost__row { display: grid; grid-template-columns: 1.6em 1fr auto; gap: var(--space-2); align-items: center; min-height: 44px; }
+    .frost__row span:first-child { font-size: 26px; }
+    .frost__what { font-size: var(--font-size-sm); font-weight: var(--font-weight-bold); line-height: 1.15; }
+    .frost__when { font-size: var(--font-size-sm); color: var(--color-text-secondary); font-weight: var(--font-weight-regular); }
+    .pts { background: var(--color-reward); border-radius: var(--radius-pill); padding: 2px var(--space-3); font-weight: var(--font-weight-heavy); font-size: var(--font-size-sm); box-shadow: inset 0 -2px 0 var(--color-reward-edge); }
+
+    /* RoundButton */
+    .rbtn { display: grid; justify-items: center; gap: 6px; background: none; }
+    .rbtn__disc { --c1: #5aa0e0; --c2: #2c5fa0; --edge: #1f4c85; width: 88px; height: 88px; border-radius: 50%; display: grid; place-items: center; font-size: 44px; line-height: 1;
+      background: var(--game-highlight), radial-gradient(circle at 35% 30%, var(--c1), var(--c2)); border: var(--game-outline-width) solid var(--edge);
+      box-shadow: 0 6px 0 var(--edge), var(--shadow-2); transition: transform var(--duration-fast) var(--ease-standard), box-shadow var(--duration-fast); }
+    .rbtn:active .rbtn__disc { transform: translateY(6px); box-shadow: 0 0 0 var(--edge), var(--shadow-1); }
+    .rbtn--primary .rbtn__disc { --c1: #ef5866; --c2: var(--color-primary); --edge: var(--color-primary-edge); width: 104px; height: 104px; font-size: 72px; font-weight: var(--font-weight-heavy); color: var(--color-text-on-accent); }
+    .rbtn--dad .rbtn__disc { --c1: #3a5580; --c2: var(--color-father); --edge: #0a1830; width: 64px; height: 64px; font-size: 30px; }
+    .rbtn__label { background: var(--material-ice); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); border-radius: var(--radius-pill); padding: 2px var(--space-3);
+      font-size: var(--font-size-sm); font-weight: var(--font-weight-heavy); box-shadow: var(--shadow-1); white-space: nowrap; }
+    .menu { left: calc(var(--safe-left) + var(--space-5)); bottom: calc(var(--safe-bottom) + var(--space-5)); display: flex; gap: var(--space-4); }
+    .add { right: calc(var(--safe-right) + var(--space-5)); bottom: calc(var(--safe-bottom) + var(--space-5)); }
+    .dad { right: calc(var(--safe-right) + var(--space-5)); top: calc(var(--safe-top) + var(--space-4)); }
+
+    /* Sample controls (not part of the app) */
+    .controls { left: 50%; bottom: calc(var(--safe-bottom) + var(--space-3)); transform: translateX(-50%); display: flex; gap: var(--space-2); align-items: center;
+      background: rgb(20 40 75 / 0.75); color: #fff; border-radius: var(--radius-pill); padding: 6px 8px 6px 14px; font-size: var(--font-size-xs); }
+    .controls button { background: rgb(255 255 255 / 0.15); color: #fff; border-radius: var(--radius-pill); padding: 6px 12px; font-size: var(--font-size-xs); font-weight: var(--font-weight-bold); }
+    .controls button[aria-pressed="true"] { background: #fff; color: var(--color-father); }
+
+    /* Portrait: sign full width, activities card under it */
+    @media (orientation: portrait) {
+      .goal-sign { width: calc(100vw - 2 * var(--space-5) - 90px); left: var(--space-5); transform: none; }
+      .frost { top: calc(var(--safe-top) + 170px); width: min(300px, 58vw); }
+      .controls { flex-direction: column; border-radius: var(--radius-md); padding: 8px; }
+    }
+    /* Phones: smaller sign; sample controls move out of the way under the Dad button */
+    @media (orientation: portrait) and (max-width: 699px) {
+      .goal-sign__name { font-size: var(--font-size-lg); }
+      .goal-sign__board { padding: var(--space-3) var(--space-4); }
+      .goal-sign__numbers { font-size: var(--font-size-md); }
+      .frost { top: calc(var(--safe-top) + 150px); gap: 0; padding: var(--space-3); }
+      .controls { left: auto; right: var(--space-2); transform: none; bottom: auto; top: calc(var(--safe-top) + 120px); }
+      .controls { font-size: 0; padding: 6px; }
+      .controls button { padding: 6px 8px; }
+      .menu { gap: var(--space-2); }
+      .rbtn__disc { width: 76px; height: 76px; font-size: 38px; }
+      .rbtn--primary .rbtn__disc { width: 88px; height: 88px; font-size: 60px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="scene" id="scene">
+    <svg viewBox="0 0 2400 1350" preserveAspectRatio="xMidYMid slice" role="img" aria-label="Snowy village with a cabin, a snowman, a girl and a Christmas tree">
+      <defs>
+        <radialGradient id="smokeg" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="#ffffff" stop-opacity="0.95"/><stop offset="1" stop-color="#e4f0f8" stop-opacity="0"/></radialGradient>
+      </defs>
+      <!-- Scene layers (theme), drawn in manifest order -->
+      <g id="layers-back"></g>
+      <!-- chimney smoke -->
+      <g aria-hidden="true">
+        <circle class="smoke" cx="775" cy="500" r="30" fill="url(#smokeg)"/>
+        <circle class="smoke" cx="775" cy="500" r="30" fill="url(#smokeg)" style="animation-delay:-1.7s"/>
+        <circle class="smoke" cx="775" cy="500" r="30" fill="url(#smokeg)" style="animation-delay:-3.4s"/>
+      </g>
+      <!-- Doll and tree; scaled down together when a narrow screen can't fit both -->
+      <g id="actors">
+      <!-- Tree slot: base (1370,1190), height 720 → scale 0.6 -->
+      <g transform="translate(1070 482) scale(0.6)">
+        <g id="tree" class="hit" role="button" aria-label="Decorate the tree" tabindex="0"></g>
+      </g>
+      <!-- Doll slot: feet (1000,1170), height 520 → scale 0.65 -->
+      <g transform="translate(870 656.5) scale(0.65)">
+        <g id="doll-sway" class="sway"><g id="doll" class="hit" role="button" aria-label="Dress up" tabindex="0"></g></g>
+      </g>
+      </g>
+      <g id="layers-front"></g>
+    </svg>
+  </div>
+  <div class="snow" id="snow" aria-hidden="true"></div>
+
+  <div class="overlay">
+    <div class="frost snowcapped" aria-label="Recent activities">
+      <div class="frost__title"><span>📋</span>Recent activities</div>
+      <div class="frost__row"><span>🧗</span><div><div class="frost__what">Climbing</div><div class="frost__when">Today</div></div><span class="pts">+4</span></div>
+      <div class="frost__row"><span>📚</span><div><div class="frost__what">English</div><div class="frost__when">Yesterday</div></div><span class="pts">+2</span></div>
+      <div class="frost__row"><span>🧗</span><div><div class="frost__what">Climbing</div><div class="frost__when">Tue 8 Dec</div></div><span class="pts">+1</span></div>
+    </div>
+
+    <div class="goal-sign">
+      <div class="goal-sign__ropes" aria-hidden="true"></div>
+      <div class="goal-sign__board snowcapped">
+        <div class="goal-sign__name"><span>🎯</span>Lego castle</div>
+        <div class="goal-sign__row">
+          <div class="goal-bar" role="progressbar" aria-valuemin="0" aria-valuemax="30" aria-valuenow="12" aria-valuetext="12 of 30 points">
+            <div class="goal-bar__fill"></div><span class="goal-bar__gift" aria-hidden="true">🎁</span>
+          </div>
+          <div class="goal-sign__numbers">12 / 30 ⭐</div>
+        </div>
+      </div>
+    </div>
+
+    <button class="rbtn rbtn--dad dad" aria-label="Dad mode"><span class="rbtn__disc snowcapped">👨</span></button>
+
+    <div class="menu">
+      <button class="rbtn" id="menu-dress"><span class="rbtn__disc snowcapped">👗</span><span class="rbtn__label">Dress up</span></button>
+      <button class="rbtn" id="menu-tree"><span class="rbtn__disc snowcapped">🎄</span><span class="rbtn__label">Tree</span></button>
+    </div>
+    <button class="rbtn rbtn--primary add"><span class="rbtn__disc snowcapped" aria-hidden="true">+</span><span class="rbtn__label">Add activity</span></button>
+
+    <div class="controls" aria-label="Sample controls">
+      Sample:
+      <button id="outfit-a" aria-pressed="true">Winter outfit</button>
+      <button id="outfit-b" aria-pressed="false">Party outfit</button>
+      <button id="motion" aria-pressed="true">Motion</button>
+    </div>
+  </div>
+
+<script>
+  // Mini art manifest for the sample (the app's src/art/manifest.ts follows the same shape).
+  const ART = '../public/art/';
+  const scene = {
+    back: ['sky', 'hills', 'forest', 'cabin', 'snowman', 'ground'].map(n => `themes/winter/scene/${n}.svg`),
+    front: ['themes/winter/scene/foreground.svg'],
+  };
+  const outfits = {
+    a: ['clothes/dress/winter-coat.svg', 'clothes/shoes/fluffy-boots.svg', 'clothes/hat/santa-hat.svg'],
+    b: ['clothes/dress/party-dress.svg', 'clothes/shoes/ballet-shoes.svg', 'clothes/glasses/heart.svg', 'clothes/hat/crown.svg'],
+  };
+  const NS = 'http://www.w3.org/2000/svg';
+  const img = (src, w, h, x = 0, y = 0, extra = {}) => {
+    const i = document.createElementNS(NS, 'image');
+    i.setAttribute('href', ART + src); i.setAttribute('x', x); i.setAttribute('y', y); i.setAttribute('width', w); i.setAttribute('height', h);
+    for (const [k, v] of Object.entries(extra)) i.setAttribute(k, v);
+    return i;
+  };
+  const g = (cls) => { const e = document.createElementNS(NS, 'g'); if (cls) e.setAttribute('class', cls); return e; };
+
+  scene.back.forEach(s => document.getElementById('layers-back').append(img(s, 2400, 1350)));
+  scene.front.forEach(s => document.getElementById('layers-front').append(img(s, 2400, 1350)));
+
+  // ----- Doll -----
+  const doll = document.getElementById('doll');
+  const eyesClosed = img('doll/eyes-closed.svg', 400, 800, 0, 0, { visibility: 'hidden' });
+  // Both outfits are loaded up front and toggled, so the doll never flashes undressed while images load.
+  const outfitLayers = Object.fromEntries(Object.entries(outfits).map(([k, files]) => {
+    const layer = g(); layer.append(...files.map(f => img(f, 400, 800))); return [k, layer];
+  }));
+  doll.append(img('doll/base.svg', 400, 800), eyesClosed, ...Object.values(outfitLayers));
+  function dress(which) {
+    for (const [k, layer] of Object.entries(outfitLayers)) layer.setAttribute('visibility', k === which ? 'visible' : 'hidden');
+    document.getElementById('outfit-a').setAttribute('aria-pressed', String(which === 'a'));
+    document.getElementById('outfit-b').setAttribute('aria-pressed', String(which === 'b'));
+  }
+  dress('a');
+  document.getElementById('outfit-a').onclick = () => dress('a');
+  document.getElementById('outfit-b').onclick = () => dress('b');
+  (function blink() {
+    setTimeout(() => {
+      if (!document.body.classList.contains('no-motion')) {
+        eyesClosed.setAttribute('visibility', 'visible');
+        setTimeout(() => eyesClosed.setAttribute('visibility', 'hidden'), 140);
+      }
+      blink();
+    }, 3000 + Math.random() * 3000);
+  })();
+
+  // ----- Tree -----
+  const tree = document.getElementById('tree');
+  tree.append(img('tree/tree.svg', 1000, 1200));
+  const deco = g('jiggle-host');
+  // tinsel rows 1 and 3, garland rows 1–3
+  deco.append(img('tree/tinsel/tinsel-gold-row1.svg', 1000, 1200), img('tree/tinsel/tinsel-gold-row3.svg', 1000, 1200));
+  const lights = g();
+  [1, 2, 3].forEach(r => lights.append(img(`tree/garland/garland-warm-white-row${r}.svg`, 1000, 1200, 0, 0, { class: 'twinkle' })));
+  deco.append(lights);
+
+  // Procedural bubbles (patterns × colours)
+  const defs = document.querySelector('svg defs');
+  let bubbleId = 0;
+  function bubble(cx, cy, r, pattern, colors) {
+    const id = `b${bubbleId++}`;
+    const [c1, c2 = '#FFFFFF', c3 = c1] = colors;
+    defs.insertAdjacentHTML('beforeend', `
+      <radialGradient id="${id}s" cx="0.35" cy="0.3" r="0.75"><stop offset="0" stop-color="#ffffff" stop-opacity="0.55"/><stop offset="0.35" stop-color="#ffffff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity="0.35"/></radialGradient>
+      <clipPath id="${id}c"><circle cx="${cx}" cy="${cy}" r="${r}"/></clipPath>`);
+    const grp = g('jiggle-target');
+    let pat = '';
+    if (pattern === 'stripes') for (let k = -3; k <= 3; k++) pat += `<rect x="${cx - r}" y="${cy + k * r / 3.5 - r / 9}" width="${2 * r}" height="${r / 4.5}" fill="${c2}" transform="rotate(-25 ${cx} ${cy})"/>`;
+    if (pattern === 'dots') for (let a = 0; a < 6; a++) pat += `<circle cx="${cx + Math.cos(a) * r * 0.55}" cy="${cy + Math.sin(a * 1.3) * r * 0.5}" r="${r / 6}" fill="${c2}"/>`;
+    if (pattern === 'bands') pat = `<rect x="${cx - r}" y="${cy - r * 0.25}" width="${2 * r}" height="${r * 0.5}" fill="${c2}"/><rect x="${cx - r}" y="${cy - r * 0.08}" width="${2 * r}" height="${r * 0.16}" fill="${c3}"/>`;
+    grp.innerHTML = `
+      <path d="M${cx} ${cy - r - 28} Q${cx + 8} ${cy - r - 18} ${cx} ${cy - r - 8}" stroke="#8E9AA8" stroke-width="3" fill="none"/>
+      <rect x="${cx - r * 0.25}" y="${cy - r - 12}" width="${r * 0.5}" height="14" rx="3" fill="#C9A24A" stroke="#8A5A0B" stroke-width="2"/>
+      <circle cx="${cx}" cy="${cy}" r="${r}" fill="${c1}"/>
+      <g clip-path="url(#${id}c)">${pat}</g>
+      <circle cx="${cx}" cy="${cy}" r="${r}" fill="url(#${id}s)" stroke="rgb(0 0 0 / 0.25)" stroke-width="3"/>
+      <ellipse cx="${cx - r * 0.35}" cy="${cy - r * 0.4}" rx="${r * 0.28}" ry="${r * 0.16}" fill="#fff" opacity="0.85" transform="rotate(-30 ${cx - r * 0.35} ${cy - r * 0.4})"/>
+      <circle cx="${cx + r * 0.38}" cy="${cy + r * 0.35}" r="${r * 0.08}" fill="#fff" opacity="0.6"/>`;
+    return grp;
+  }
+  const palette = { red: '#D7263D', yellow: '#F5C02E', blue: '#2D5BD3', purple: '#7A4CC2', pink: '#F06BA8', teal: '#1FA6A6', white: '#FFFFFF', silver: '#B8C2CC', green: '#2E9E5B', orange: '#F28C28' };
+  [
+    [470, 360, 30, 'stripes', [palette.red, palette.white]],
+    [560, 520, 42, 'dots', [palette.blue, palette.white]],
+    [330, 600, 42, 'solid', [palette.purple]],
+    [610, 740, 30, 'bands', [palette.teal, palette.yellow, palette.red]],
+    [420, 760, 42, 'stripes', [palette.pink, palette.white]],
+    [170, 950, 30, 'dots', [palette.green, palette.yellow]],
+    [740, 880, 42, 'solid', [palette.orange]],
+    [560, 940, 30, 'bands', [palette.red, palette.white, palette.green]],
+  ].forEach(b => deco.append(bubble(...b)));
+
+  // Illustrated ornaments: hook point → image at (hx-50, hy)
+  const orn = (name, hx, hy) => { const w = g('jiggle-target'); w.append(img(`tree/ornaments/${name}.svg`, 100, 120, hx - 50, hy)); return w; };
+  deco.append(orn('bell', 640, 420), orn('candy-cane', 300, 720), orn('pinecone', 470, 600), orn('bell', 220, 830), orn('candy-cane', 690, 560), orn('pinecone', 650, 850));
+  // Star: anchor bottom (100,190) at the tree's star point (500,110)
+  deco.append(img('tree/stars/gold-star.svg', 200, 200, 400, -80));
+  tree.append(deco);
+
+  // ----- Narrow screens: keep doll and tree fully visible -----
+  // Actors span about x 880–1660 in the scene (centre 1270, nudged right for the sway); the visible scene width depends on the aspect ratio.
+  function fitActors() {
+    const visible = Math.min(2400, 1350 * innerWidth / innerHeight);
+    const k = Math.min(1, visible * 0.96 / 780);
+    document.getElementById('actors').setAttribute('transform', k === 1 ? '' : `translate(${1216 - 1270 * k} ${1190 * (1 - k) - 70}) scale(${k})`);
+  }
+  addEventListener('resize', fitActors); fitActors();
+
+  // ----- Interactions -----
+  function hopDoll() {
+    const s = document.getElementById('doll-sway');
+    s.classList.remove('hop'); void s.getBBox(); s.classList.add('hop');
+    setTimeout(() => s.classList.remove('hop'), 650);
+  }
+  function jiggleTree() {
+    tree.classList.remove('jiggle'); void tree.getBBox(); tree.classList.add('jiggle');
+    setTimeout(() => tree.classList.remove('jiggle'), 650);
+  }
+  doll.addEventListener('click', hopDoll);
+  tree.addEventListener('click', jiggleTree);
+  document.getElementById('menu-dress').onclick = hopDoll;
+  document.getElementById('menu-tree').onclick = jiggleTree;
+
+  // ----- Snow -----
+  const snow = document.getElementById('snow');
+  for (let i = 0; i < 30; i++) {
+    const f = document.createElement('span');
+    const s = 4 + Math.random() * 8;
+    f.className = 'flake';
+    f.style.cssText = `left:${Math.random() * 100}%;width:${s}px;height:${s}px;animation-duration:${8 + Math.random() * 10}s;animation-delay:${-Math.random() * 18}s;--drift:${(Math.random() - 0.5) * 120}px;opacity:${0.5 + Math.random() * 0.5}`;
+    snow.append(f);
+  }
+  document.getElementById('motion').onclick = (e) => {
+    const off = document.body.classList.toggle('no-motion');
+    e.currentTarget.setAttribute('aria-pressed', String(!off));
+  };
+</script>
+</body>
+</html>

@@ -18,7 +18,7 @@ const PIECES = 28;
 export function Celebration({ open, title, emoji, onClose }: CelebrationProps) {
   const panelRef = useRef<HTMLDivElement>(null);
   const titleId = useId();
-  useModal(open, panelRef, onClose, true);
+  useModal(open, panelRef, onClose, { focusFirst: true });
 
   if (!open) return null;
 
@@ -43,24 +43,27 @@ export function Celebration({ open, title, emoji, onClose }: CelebrationProps) {
             }}
           />
         ))}
-      <div
-        ref={panelRef}
-        className={styles.card}
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby={titleId}
-        tabIndex={-1}
-      >
-        <span className={styles.emoji} aria-hidden="true">
-          {emoji}
-        </span>
-        <h2 id={titleId} className={styles.title}>
-          {title}
-        </h2>
-        {/* No onClick: the tap bubbles to the overlay, which closes (once) for a tap anywhere. */}
-        <Button>
-          Continue <span aria-hidden="true">▶</span>
-        </Button>
+      {/* The scroller is separate from the overlay so falling confetti never creates scrollable overflow. */}
+      <div className={styles.scroller}>
+        <div
+          ref={panelRef}
+          className={styles.card}
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby={titleId}
+          tabIndex={-1}
+        >
+          <span className={styles.emoji} aria-hidden="true">
+            {emoji}
+          </span>
+          <h2 id={titleId} className={styles.title}>
+            {title}
+          </h2>
+          {/* No onClick: the tap bubbles to the overlay, which closes (once) for a tap anywhere. */}
+          <Button>
+            Continue <span aria-hidden="true">▶</span>
+          </Button>
+        </div>
       </div>
     </div>,
     document.body,

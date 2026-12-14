@@ -2,11 +2,18 @@
   position: fixed;
   inset: 0;
   z-index: var(--z-celebration);
-  display: grid;
-  place-items: center;
-  padding: var(--space-5);
   overflow: hidden;
   background: var(--color-scrim);
+}
+
+/* Short or narrow screens scroll instead of cropping; margin:auto centres without clipping the top. */
+.scroller {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  padding: var(--space-4);
+  overflow-y: auto;
+  overscroll-behavior: contain;
 }
 
 .card {
@@ -14,7 +21,8 @@
   gap: var(--space-5);
   justify-items: center;
   max-width: 100%;
-  padding: var(--space-7);
+  margin: auto;
+  padding: var(--space-6) var(--space-5);
   border-radius: var(--radius-lg);
   background: var(--color-surface);
   box-shadow: var(--shadow-3);
@@ -29,9 +37,8 @@
 }
 
 .title {
-  font-size: var(--font-size-3xl);
+  font-size: clamp(var(--font-size-xl), 11vw, var(--font-size-3xl));
   font-weight: var(--font-weight-heavy);
-  overflow-wrap: anywhere;
 }
 
 .confetti {
@@ -42,6 +49,17 @@
   border-radius: var(--space-1);
   pointer-events: none;
   animation: fall var(--duration-celebrate) var(--ease-exit) both;
+}
+
+@media (max-height: 500px) {
+  .card {
+    gap: var(--space-3);
+    padding: var(--space-4) var(--space-5);
+  }
+
+  .emoji {
+    font-size: var(--icon-lg);
+  }
 }
 
 @keyframes fall {

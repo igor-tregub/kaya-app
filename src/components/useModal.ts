@@ -45,7 +45,7 @@ export function useModal(
   open: boolean,
   panelRef: RefObject<HTMLElement | null>,
   onClose: () => void,
-  focusFirst = false,
+  { focusFirst = false, reachToasts = false }: { focusFirst?: boolean; reachToasts?: boolean } = {},
 ) {
   const onCloseRef = useRef(onClose);
   useEffect(() => {
@@ -70,7 +70,10 @@ export function useModal(
       }
       const panel = panelRef.current;
       if (event.key !== 'Tab' || !panel) return;
-      const toastActions = Array.from(document.querySelectorAll<HTMLElement>('[data-toast-viewport] button'));
+      // Toasts sit above sheets but below celebrations, so only sheets may Tab into them.
+      const toastActions = reachToasts
+        ? Array.from(document.querySelectorAll<HTMLElement>('[data-toast-viewport] button'))
+        : [];
       const items = [...focusableIn(panel), ...toastActions];
       if (items.length === 0) {
         event.preventDefault();
@@ -88,9 +91,11 @@ export function useModal(
 
     return () => {
       document.removeEventListener('keydown', onKeyDown);
+      const wasTop = stack[stack.length - 1] === id;
       stack.splice(stack.indexOf(id), 1);
       unlockScroll();
-      if (previous?.isConnected) previous.focus({ preventScroll: true });
+      // A modal closed from underneath another must not pull focus out of the one still on top.
+      if (wasTop && previous?.isConnected) previous.focus({ preventScroll: true });
     };
-  }, [open, panelRef, focusFirst]);
+  }, [open, panelRef, focusFirst, reachToasts]);
 }

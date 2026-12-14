@@ -1,8 +1,6 @@
 const PREFERRED_LANGS = ['en-gb', 'en-us'];
 const FALLBACK_LANG = 'en-GB';
 
-let listening = false;
-
 function pickVoice(voices: SpeechSynthesisVoice[]): SpeechSynthesisVoice | undefined {
   const normalised = voices.map((voice) => ({ voice, lang: voice.lang.replace('_', '-').toLowerCase() }));
   for (const lang of PREFERRED_LANGS) {
@@ -14,18 +12,12 @@ function pickVoice(voices: SpeechSynthesisVoice[]): SpeechSynthesisVoice | undef
 
 /**
  * Say `text` out loud in English, slowed a little. Call only from a user tap (Safari blocks speech otherwise).
- * Safari loads its voices late: until they arrive the utterance only carries `lang`, and every later call
- * finds them through `getVoices()`.
+ * Safari loads its voices late: asking for them once at startup (below) starts the load, so they are normally
+ * ready by the first tap. Until they arrive the utterance only carries `lang`.
  */
 export function speak(text: string): void {
   if (typeof speechSynthesis === 'undefined' || typeof SpeechSynthesisUtterance === 'undefined') return;
   const synth = speechSynthesis;
-
-  if (!listening) {
-    listening = true;
-    // Asking for voices starts the load; the event keeps the list fresh on engines that cache it.
-    synth.addEventListener?.('voiceschanged', () => synth.getVoices());
-  }
 
   const utterance = new SpeechSynthesisUtterance(text);
   utterance.lang = FALLBACK_LANG;
@@ -38,3 +30,6 @@ export function speak(text: string): void {
   synth.cancel();
   synth.speak(utterance);
 }
+
+// Request voices once when the module loads so they are ready for the first tap.
+if (typeof speechSynthesis !== 'undefined') speechSynthesis.getVoices();

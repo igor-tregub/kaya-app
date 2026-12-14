@@ -23,7 +23,6 @@
   font-size: var(--font-size-lg);
   font-weight: var(--font-weight-bold);
   line-height: var(--line-height-normal);
-  padding-right: var(--space-8);
 }
 
 .emoji {
@@ -43,4 +42,9 @@
   background: var(--color-surface-sunken);
   font-size: var(--font-size-sm);
   font-weight: var(--font-weight-bold);
+}
+
+/* Keeps the title clear of the corner chip ("Edit" chip is about 110 px wide). */
+.withChip .title {
+  padding-right: calc(var(--space-8) + var(--space-7));
 }

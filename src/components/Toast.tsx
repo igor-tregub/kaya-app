@@ -1,4 +1,4 @@
-import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
+import { type ReactNode, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import styles from './Toast.module.css';
 import { type ToastAction, type ToastApi, ToastContext } from './toast-context';
@@ -19,12 +19,37 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   const nextId = useRef(0);
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
+  const viewport = useRef<HTMLDivElement>(null);
+
   useEffect(() => () => clearTimeout(timer.current), []);
+
+  // Publish how far down the toasts reach, so open sheets can sit below them instead of under them.
+  const showing = success !== null || attention !== null;
+  useLayoutEffect(() => {
+    const el = viewport.current;
+    const root = document.documentElement;
+    if (!el || !showing) {
+      root.style.removeProperty('--toast-clearance');
+      return;
+    }
+    const publish = () => root.style.setProperty('--toast-clearance', `${Math.ceil(el.getBoundingClientRect().bottom)}px`);
+    publish();
+    const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(publish);
+    observer?.observe(el);
+    window.addEventListener('resize', publish);
+    return () => {
+      observer?.disconnect();
+      window.removeEventListener('resize', publish);
+      root.style.removeProperty('--toast-clearance');
+    };
+  }, [showing]);
 
   const api = useMemo<ToastApi>(
     () => ({
       success(msg) {
         const id = ++nextId.current;
+        // A save that worked must not leave an old "No internet" on screen.
+        setAttention(null);
         setSuccess({ id, msg });
         clearTimeout(timer.current);
         timer.current = setTimeout(() => setSuccess((current) => (current?.id === id ? null : current)), SUCCESS_MS);
@@ -41,7 +66,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
       {children}
       {/* Above sheets (z-toast > z-sheet). The two live regions stay mounted so screen readers announce reliably. */}
       {createPortal(
-        <div className={styles.viewport} data-toast-viewport>
+        <div ref={viewport} className={styles.viewport} data-toast-viewport>
           <div role="status" className={styles.region}>
             {success && (
               <div key={success.id} className={`${styles.toast} ${styles.success}`}>

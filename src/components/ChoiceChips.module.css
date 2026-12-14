@@ -33,3 +33,9 @@
   display: inline-block;
   min-width: 1em;
 }
+
+.checkHidden {
+  display: inline-block;
+  min-width: 1em;
+  visibility: hidden;
+}

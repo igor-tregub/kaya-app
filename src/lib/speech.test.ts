@@ -13,7 +13,6 @@ function stubSynth(voices: Array<{ lang: string; name: string }>) {
     cancel: vi.fn(),
     speak: vi.fn(),
     getVoices: vi.fn(() => voices),
-    addEventListener: vi.fn(),
   };
   vi.stubGlobal('speechSynthesis', synth);
   vi.stubGlobal('SpeechSynthesisUtterance', FakeUtterance);
@@ -53,15 +52,15 @@ it('falls back to en-US, and accepts en_GB spelling', () => {
   expect((synth2.speak.mock.calls[0][0] as FakeUtterance).voice).toBe(gb);
 });
 
-it('speaks with lang en-GB when no voices have loaded yet, then uses them once loaded', async () => {
+it('asks for voices at startup; speaks with lang en-GB while none have loaded, then uses them', async () => {
   const voices: Array<{ lang: string; name: string }> = [];
   const synth = stubSynth(voices);
   const { speak: fresh } = await import('./speech');
+  expect(synth.getVoices).toHaveBeenCalledTimes(1);
   fresh('one');
   const first = synth.speak.mock.calls[0][0] as FakeUtterance;
   expect(first.voice).toBeNull();
   expect(first.lang).toBe('en-GB');
-  expect(synth.addEventListener).toHaveBeenCalledWith('voiceschanged', expect.any(Function));
 
   const gb = { lang: 'en-GB', name: 'GB' };
   voices.push(gb);

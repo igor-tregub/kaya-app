@@ -1,7 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
-import { vi } from 'vitest';
+import { afterEach, vi } from 'vitest';
 import { Sheet } from './Sheet';
 
 it('renders nothing when closed', () => {
@@ -91,4 +91,66 @@ it('only the top sheet reacts to Escape', async () => {
   await userEvent.keyboard('{Escape}');
   expect(inner).toHaveBeenCalledTimes(1);
   expect(outer).not.toHaveBeenCalled();
+});
+
+describe('scroll lock', () => {
+  afterEach(() => vi.restoreAllMocks());
+
+  it('stays locked until the last of two nested sheets closes', () => {
+    const { rerender } = render(
+      <>
+        <Sheet open title="A" onClose={() => {}}>a</Sheet>
+        <Sheet open title="B" onClose={() => {}}>b</Sheet>
+      </>,
+    );
+    expect(document.body.style.position).toBe('fixed');
+    rerender(
+      <>
+        <Sheet open title="A" onClose={() => {}}>a</Sheet>
+        <Sheet open={false} title="B" onClose={() => {}}>b</Sheet>
+      </>,
+    );
+    expect(document.body.style.position).toBe('fixed');
+    rerender(
+      <>
+        <Sheet open={false} title="A" onClose={() => {}}>a</Sheet>
+        <Sheet open={false} title="B" onClose={() => {}}>b</Sheet>
+      </>,
+    );
+    expect(document.body.style.position).toBe('');
+  });
+
+  it('unlocks when a sheet unmounts while open', () => {
+    const { unmount } = render(<Sheet open title="T" onClose={() => {}}>x</Sheet>);
+    expect(document.body.style.position).toBe('fixed');
+    unmount();
+    expect(document.body.style.position).toBe('');
+    expect(document.body.style.top).toBe('');
+  });
+
+  it('restores a non-zero scroll position', () => {
+    const scrollTo = vi.fn();
+    vi.spyOn(window, 'scrollY', 'get').mockReturnValue(340);
+    window.scrollTo = scrollTo as unknown as typeof window.scrollTo;
+    const { unmount } = render(<Sheet open title="T" onClose={() => {}}>x</Sheet>);
+    expect(document.body.style.top).toBe('-340px');
+    unmount();
+    expect(scrollTo).toHaveBeenCalledWith(0, 340);
+  });
+});
+
+it('closing a lower sheet does not steal focus from the sheet on top', () => {
+  function Two({ lower }: { lower: boolean }) {
+    return (
+      <>
+        <button>Opener</button>
+        <Sheet open={lower} title="A" onClose={() => {}}>a</Sheet>
+        <Sheet open title="B" onClose={() => {}}><input aria-label="inside B" /></Sheet>
+      </>
+    );
+  }
+  const { rerender } = render(<Two lower />);
+  screen.getByLabelText('inside B').focus();
+  rerender(<Two lower={false} />);
+  expect(screen.getByLabelText('inside B')).toHaveFocus();
 });

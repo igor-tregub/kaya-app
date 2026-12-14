@@ -28,7 +28,7 @@ export function Tile({ title, emoji, onClick, editChip, children }: TileProps) {
 
   if (onClick) {
     return (
-      <button type="button" className={`${styles.tile} ${styles.clickable}`} onClick={onClick}>
+      <button type="button" className={`${styles.tile} ${styles.clickable} ${editChip ? styles.withChip : ''}`} onClick={onClick}>
         {chip}
         <span className={styles.title}>{heading}</span>
         {children}
@@ -36,7 +36,7 @@ export function Tile({ title, emoji, onClick, editChip, children }: TileProps) {
     );
   }
   return (
-    <section className={styles.tile}>
+    <section className={`${styles.tile} ${editChip ? styles.withChip : ''}`}>
       {chip}
       <h2 className={styles.title}>{heading}</h2>
       {children}

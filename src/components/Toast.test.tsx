@@ -2,6 +2,7 @@ import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, vi } from 'vitest';
 import { Sheet } from './Sheet';
+import { Celebration } from './Celebration';
 import { ToastProvider } from './Toast';
 import { useToast } from './toast-context';
 
@@ -56,7 +57,23 @@ it('a new toast replaces the previous one of the same kind, and restarts the tim
   act(() => toast.attention('B'));
   expect(screen.queryByText('A')).not.toBeInTheDocument();
   expect(screen.getByText('B')).toBeInTheDocument();
-  expect(screen.getByText('Second')).toBeInTheDocument();
+});
+
+it('a success clears a showing attention toast', () => {
+  setup();
+  act(() => toast.attention('No internet.'));
+  act(() => toast.success('Saved!'));
+  expect(screen.queryByText('No internet.')).not.toBeInTheDocument();
+  expect(screen.getByText('Saved!')).toBeInTheDocument();
+});
+
+it('publishes --toast-clearance while a toast shows and removes it after', () => {
+  setup();
+  act(() => toast.attention('Offline'));
+  expect(document.documentElement.style.getPropertyValue('--toast-clearance')).not.toBe('');
+  act(() => toast.success('Saved!'));
+  act(() => void vi.advanceTimersByTime(3000));
+  expect(document.documentElement.style.getPropertyValue('--toast-clearance')).toBe('');
 });
 
 it('keeps the live regions mounted so announcements are reliable', () => {
@@ -83,4 +100,19 @@ it('useToast outside a provider fails loudly', () => {
   const spy = vi.spyOn(console, 'error').mockImplementation(() => {});
   expect(() => render(<Grab />)).toThrow(/ToastProvider/);
   spy.mockRestore();
+});
+
+it('Tab does not reach toast buttons hidden beneath a Celebration', async () => {
+  render(
+    <ToastProvider>
+      <Grab />
+      <Celebration open title="Done" emoji="🎉" onClose={() => {}} />
+    </ToastProvider>,
+  );
+  act(() => toast.attention('Offline', { label: 'Try again', onClick: () => {} }));
+  for (let i = 0; i < 4; i++) {
+    await userEvent.tab();
+    expect(screen.getByRole('button', { name: 'Try again' })).not.toHaveFocus();
+    expect(screen.getByRole('button', { name: 'Dismiss' })).not.toHaveFocus();
+  }
 });

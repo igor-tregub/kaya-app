@@ -6,7 +6,6 @@
   z-index: var(--z-toast);
   display: grid;
   justify-items: center;
-  gap: var(--space-3);
   padding: 0 var(--space-4);
   /* Only the toasts take taps; the strip around them lets touches through. */
   pointer-events: none;
@@ -25,6 +24,8 @@
   justify-content: center;
   gap: var(--space-3) var(--space-4);
   max-width: 100%;
+  /* The bottom margin is the gap that sheets keep below a toast (it counts in the published clearance). */
+  margin-bottom: var(--space-3);
   padding: var(--space-3) var(--space-5);
   border-radius: var(--radius-md);
   font-size: var(--font-size-md);

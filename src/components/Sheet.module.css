@@ -8,7 +8,8 @@
   display: flex;
   align-items: flex-end;
   justify-content: center;
-  padding: var(--safe-top) var(--safe-right) 0 var(--safe-left);
+  /* --toast-clearance is published by ToastProvider while a toast is on screen: the sheet shrinks below it. */
+  padding: max(var(--safe-top), var(--toast-clearance, 0px)) var(--safe-right) 0 var(--safe-left);
   background: var(--color-scrim);
   overscroll-behavior: contain;
   animation: fade var(--duration-slow) var(--ease-standard);
@@ -32,7 +33,7 @@
 @media (orientation: landscape) {
   .scrim {
     align-items: center;
-    padding: var(--space-5) var(--safe-right) var(--space-5) var(--safe-left);
+    padding: max(var(--space-5), var(--toast-clearance, 0px)) var(--safe-right) var(--space-5) var(--safe-left);
   }
 
   .panel {
@@ -76,7 +77,8 @@
   gap: var(--space-5);
   align-content: start;
   min-height: 0;
-  padding: 0 var(--space-6);
+  /* Vertical padding keeps the first row's badge/rings and the last control's 3D edge from being clipped. */
+  padding: var(--space-3) var(--space-6);
   overflow-y: auto;
   overscroll-behavior: contain;
   -webkit-overflow-scrolling: touch;
@@ -90,6 +92,8 @@
   align-items: center;
   justify-content: space-between;
   gap: var(--space-3);
+  /* Pulled into the body's bottom padding so the sticky footer sits flush with the panel bottom. */
+  margin-bottom: calc(-1 * var(--space-3));
   padding: var(--space-4) 0 var(--space-5);
   background: var(--color-surface);
 }

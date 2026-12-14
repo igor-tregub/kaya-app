@@ -41,7 +41,7 @@ export function Sheet({ open, title, onClose, closeOnScrim = false, children }: 
   const panelRef = useRef<HTMLDivElement>(null);
   const pressedScrim = useRef(false);
 
-  useModal(open, panelRef, onClose);
+  useModal(open, panelRef, onClose, { reachToasts: true });
   useVisualViewportInsets(open, scrimRef);
 
   if (!open) return null;

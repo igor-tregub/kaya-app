@@ -86,7 +86,8 @@
 
 .footer {
   position: sticky;
-  bottom: 0;
+  /* The body's bottom padding is part of the scrollport: pin past it so no scrolled content shows under the footer. */
+  bottom: calc(-1 * var(--space-3));
   display: flex;
   flex-wrap: wrap;
   align-items: center;

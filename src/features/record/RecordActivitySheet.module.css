@@ -1,0 +1,57 @@
+.step {
+  display: grid;
+  gap: var(--space-5);
+  align-content: start;
+  outline: none;
+}
+
+.tiles {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-5);
+  padding: var(--space-3) 0;
+}
+
+.back {
+  justify-self: start;
+}
+
+.routes {
+  display: grid;
+  gap: var(--space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.route {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-4);
+}
+
+.routeName {
+  display: grid;
+  flex: 1 1 8rem;
+  min-width: 0;
+}
+
+.name {
+  font-size: var(--font-size-lg);
+  font-weight: var(--font-weight-heavy);
+  overflow-wrap: anywhere;
+}
+
+.value {
+  font-size: var(--font-size-sm);
+  color: var(--color-text-muted);
+}
+
+.total {
+  margin: 0;
+  font-size: var(--font-size-xl);
+  font-weight: var(--font-weight-heavy);
+}

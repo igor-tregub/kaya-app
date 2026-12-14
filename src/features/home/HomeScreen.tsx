@@ -1,7 +1,8 @@
-import { useRef } from 'react';
+import { useRef, useState } from 'react';
 import { useNavigate } from 'react-router';
 import type { AppState } from '../../../shared/types';
 import { usePageHidden } from '../../lib/usePageHidden';
+import { RecordActivitySheet } from '../record/RecordActivitySheet';
 import { FrostCard } from './FrostCard';
 import { GoalSign } from './GoalSign';
 import { HomeScene } from './HomeScene';
@@ -14,19 +15,18 @@ const nothingYet = () => {};
 
 export interface HomeScreenProps {
   state: AppState;
-  /** Task 11 opens the record sheet here. */
-  onAddActivity?: () => void;
   /** Task 12 opens father mode here. */
   onDad?: () => void;
 }
 
 /** The main screen: the illustrated scene with the goal, recent activities and big buttons over it. */
-export function HomeScreen({ state, onAddActivity = nothingYet, onDad = nothingYet }: HomeScreenProps) {
+export function HomeScreen({ state, onDad = nothingYet }: HomeScreenProps) {
   const navigate = useNavigate();
   const hidden = usePageHidden();
   const signRef = useRef<HTMLDivElement>(null);
   const cardRef = useRef<HTMLDivElement>(null);
   const overlays = useOverlayEdges(signRef, cardRef);
+  const [adding, setAdding] = useState(false);
   const dressUp = () => void navigate('/game/character');
   const decorateTree = () => void navigate('/game/tree');
 
@@ -49,9 +49,17 @@ export function HomeScreen({ state, onAddActivity = nothingYet, onDad = nothingY
             <RoundButton variant="menu" emoji="👗" label="Dress up" onClick={dressUp} />
             <RoundButton variant="menu" emoji="🎄" label="Tree" onClick={decorateTree} />
           </nav>
-          <RoundButton variant="primary" emoji="+" label="Add activity" onClick={onAddActivity} />
+          <RoundButton variant="primary" emoji="+" label="Add activity" onClick={() => setAdding(true)} />
         </div>
       </div>
+      <RecordActivitySheet
+        open={adding}
+        activityTypes={state.activityTypes}
+        balance={state.balance}
+        onClose={() => setAdding(false)}
+        // Task 16 starts the bonus quiz here.
+        onSaved={() => setAdding(false)}
+      />
     </main>
   );
 }

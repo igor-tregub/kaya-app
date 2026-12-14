@@ -1,7 +1,10 @@
+import { QueryClientProvider } from '@tanstack/react-query';
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router';
 import { afterEach, beforeEach, vi } from 'vitest';
 import type { AppState } from '../../../shared/types';
+import { ToastProvider } from '../../components/Toast';
+import { createQueryClient } from '../../lib/queryClient';
 import { makeState } from '../../test-fixtures';
 import { HomeScreen } from './HomeScreen';
 import styles from './HomeScreen.module.css';
@@ -11,15 +14,19 @@ function Where() {
   return <p data-testid="path">{useLocation().pathname}</p>;
 }
 
-function setup(state: Partial<AppState> = {}, props: { onAddActivity?: () => void; onDad?: () => void } = {}) {
+function setup(state: Partial<AppState> = {}, props: { onDad?: () => void } = {}) {
   const view = render(
-    <MemoryRouter>
-      <Routes>
-        <Route path="/" element={<HomeScreen state={makeState(state)} {...props} />} />
-        <Route path="*" element={null} />
-      </Routes>
-      <Where />
-    </MemoryRouter>,
+    <QueryClientProvider client={createQueryClient()}>
+      <ToastProvider>
+        <MemoryRouter>
+          <Routes>
+            <Route path="/" element={<HomeScreen state={makeState(state)} {...props} />} />
+            <Route path="*" element={null} />
+          </Routes>
+          <Where />
+        </MemoryRouter>
+      </ToastProvider>
+    </QueryClientProvider>,
   );
   const scene = within(screen.getByTestId('home-scene'));
   return {
@@ -86,18 +93,22 @@ it.each([
   expect(path()).toBe(expected);
 });
 
-it('hands "Add activity" and "Dad" to the callbacks, and they are harmless without one', () => {
-  const onAddActivity = vi.fn();
-  const onDad = vi.fn();
-  const { view } = setup({}, { onAddActivity, onDad });
+it('"Add activity" opens the record sheet from the activity types in the state', () => {
+  const english = { id: 'at-1', key: 'english', name: 'English', emoji: '📚', kind: 'flat' as const, points: 2, routes: [] };
+  setup({ activityTypes: [english] });
   fireEvent.click(screen.getByRole('button', { name: 'Add activity' }));
+  const dialog = screen.getByRole('dialog', { name: 'Add activity' });
+  expect(within(dialog).getByRole('button', { name: 'English' })).toBeInTheDocument();
+});
+
+it('hands "Dad" to its callback, and it is harmless without one', () => {
+  const onDad = vi.fn();
+  const { view } = setup({}, { onDad });
   fireEvent.click(screen.getByRole('button', { name: 'Dad' }));
-  expect(onAddActivity).toHaveBeenCalledTimes(1);
   expect(onDad).toHaveBeenCalledTimes(1);
 
   view.unmount();
   setup();
-  fireEvent.click(screen.getByRole('button', { name: 'Add activity' }));
   fireEvent.click(screen.getByRole('button', { name: 'Dad' }));
   expect(path()).toBe('/');
 });

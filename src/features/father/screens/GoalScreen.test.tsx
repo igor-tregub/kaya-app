@@ -2,7 +2,7 @@ import { act, screen, waitFor } from '@testing-library/react';
 import { afterEach } from 'vitest';
 import { makeActivity } from '../../../test-fixtures';
 import { setupTestApp, tearDownTestApp } from '../testApp';
-import type { TestServer } from '../testServer';
+import { offline, type TestServer } from '../testServer';
 
 afterEach(tearDownTestApp);
 
@@ -88,4 +88,33 @@ it('Present given with a lost answer is recognised as done and spends only once'
   expect(await screen.findByText(/Kaya has 5 ⭐ left/)).toBeInTheDocument();
   expect(app.server.spent).toBe(30);
   expect(app.server.callsTo(REDEEM)).toHaveLength(1);
+});
+
+it('"Kaya will have N left" does not change when the balance is refetched behind the dialog', async () => {
+  const app = setupTestApp(points(35));
+  await app.openAsFather('/dad/goal');
+  await app.tap('Present given');
+  const dialog = await app.dialog('Give "Lego" now?');
+  expect(dialog).toHaveTextContent('Kaya will have 5 ⭐ left.');
+  app.server.script[REDEEM] = [offline()];
+  app.server.spent = -10;
+  await app.tapIn('Give "Lego" now?', 'Present given');
+  await waitFor(() => expect(app.toast()).toHaveTextContent('No internet.'));
+  await waitFor(() => expect(app.server.callsTo('GET /api/state').length).toBeGreaterThan(1));
+  expect(await app.dialog('Give "Lego" now?')).toHaveTextContent('Kaya will have 5 ⭐ left.');
+});
+
+it('the goal form cannot be typed into while it is saved', async () => {
+  const app = setupTestApp();
+  await app.openAsFather('/dad/goal');
+  await app.user.type(await name(), 'Lego');
+  await app.user.type(await cost(), '30');
+  app.server.script['PUT /api/father/goal'] = ['hold'];
+  await app.tap('Save goal');
+  await waitFor(() => expect(app.server.callsTo('PUT /api/father/goal')).toHaveLength(1));
+  expect(await name()).toHaveAttribute('readonly');
+  expect(await cost()).toHaveAttribute('readonly');
+  app.server.release();
+  await app.saved('Saved!');
+  expect(await name()).not.toHaveAttribute('readonly');
 });

@@ -38,8 +38,8 @@ export function PinEntry({ prompt, note, error, attempt, shake = false, disabled
       } else if (event.key === 'Backspace') {
         remove();
       } else if (event.key === 'Enter') {
-        // Enter means OK, also while the last tapped digit key has the focus; other buttons keep it.
-        const target = event.target instanceof Element ? event.target.closest('button') : null;
+        // Enter means OK, also while the last tapped digit key has the focus; other buttons and links keep it.
+        const target = event.target instanceof Element ? event.target.closest('button, a') : null;
         if (target && !target.hasAttribute('data-digit')) return;
         if (full && !event.repeat) submit();
       } else {

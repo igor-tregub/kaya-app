@@ -1,6 +1,7 @@
-import { screen, waitFor, within } from '@testing-library/react';
-import { afterEach } from 'vitest';
-import { setupTestApp, tearDownTestApp } from '../testApp';
+import { act, screen, waitFor, within } from '@testing-library/react';
+import { afterEach, vi } from 'vitest';
+import { path, setupTestApp, tearDownTestApp } from '../testApp';
+import { offline } from '../testServer';
 
 afterEach(tearDownTestApp);
 
@@ -71,4 +72,22 @@ it('archives a route type after a confirm', async () => {
   await app.tapIn('Archive "Frog"?', 'Archive');
   await waitFor(() => expect(screen.queryByText('Frog')).not.toBeInTheDocument());
   expect(app.server.types[1]!.routes.map((r) => r.name)).toEqual(['Squirrel']);
+});
+
+it('Done while a new route type is checked before the retry sends nothing and asks nothing', async () => {
+  const app = await open();
+  await app.tap(/Add route type/);
+  await app.user.type(await screen.findByRole('textbox', { name: 'Name' }), '4c');
+  app.server.script[POST] = [offline()];
+  await app.tap('Save');
+  await waitFor(() => expect(app.toast()).toHaveTextContent('No internet.'));
+  app.server.script['GET /api/state'] = ['slow'];
+  await app.tap('Try again 🔄');
+  await waitFor(() => expect(app.server.callsTo('GET /api/state').length).toBeGreaterThan(1));
+  await app.tap('Done');
+  await waitFor(() => expect(path()).toBe('/'));
+  app.server.release();
+  await act(() => vi.advanceTimersByTimeAsync(500));
+  expect(app.server.callsTo(POST)).toHaveLength(1);
+  expect(screen.queryByRole('dialog', { name: 'Dad mode' })).not.toBeInTheDocument();
 });

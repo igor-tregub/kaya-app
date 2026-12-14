@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { isRealDate, toIsoDate } from '../../../../shared/dates';
 import { activityPoints } from '../../../../shared/points';
 import type { ActivityDetails, ActivityDto, ActivityTypeDto, RouteSnapshot } from '../../../../shared/types';
@@ -42,6 +42,8 @@ export function EditActivitySheet({ activity, type, onClose }: EditActivitySheet
   const [original] = useState(() => editableRoutes(activity.details, type));
   const [routes, setRoutes] = useState(original);
   const [deleting, setDeleting] = useState(false);
+  // A try whose answer got lost may have changed the server: once sent, the counts go with every later try.
+  const sentRoutes = useRef(false);
 
   const flat = activity.details.kind === 'flat';
   const routesChanged = routes.some((r, i) => r.count !== original[i]!.count);
@@ -50,16 +52,18 @@ export function EditActivitySheet({ activity, type, onClose }: EditActivitySheet
   const routesOk = flat || routes.some((r) => r.count > 0);
 
   const save = useFatherAction(
-    () =>
-      call(path, {
+    () => {
+      if (routesChanged) sentRoutes.current = true;
+      return call(path, {
         method: 'PUT',
         body: {
           date,
-          ...(routesChanged && {
+          ...(sentRoutes.current && {
             routes: routes.filter((r) => r.count > 0).map((r) => ({ routeTypeId: r.routeTypeId, count: r.count })),
           }),
         },
-      }),
+      });
+    },
     () => {
       onClose();
       toast.success('Saved!');

@@ -16,7 +16,7 @@ export interface Call {
   body: unknown;
   token: string | null;
 }
-type Answer = Response | Error | 'hold' | 'lost answer';
+type Answer = Response | Error | 'hold' | 'slow' | 'lost answer';
 
 const json = (status: number, body: unknown) =>
   new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
@@ -157,6 +157,8 @@ export function createTestServer() {
       if (answer === 'hold') await new Promise<void>((resolve) => (server.release = resolve));
       if (answer instanceof Response) return answer;
       const response = server.handle(call);
+      // Handled before the pause: the answer was already on its way when the app moved on.
+      if (answer === 'slow') await new Promise<void>((resolve) => (server.release = resolve));
       if (answer === 'lost answer') throw new TypeError('Load failed');
       return response;
     }),

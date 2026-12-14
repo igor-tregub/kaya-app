@@ -83,6 +83,8 @@ export async function api<T>(
     father?: boolean | string;
     /** Lets the request finish while the app goes to the background. */
     keepalive?: boolean;
+    /** Stops the request when the caller no longer needs the answer. */
+    signal?: AbortSignal;
   } = {},
 ): Promise<T> {
   if (navigator.onLine === false) throw new OfflineError();
@@ -99,6 +101,8 @@ export async function api<T>(
   // One timeout covers the request and reading the body; a connection that drops
   // half-way through the body fails as a TypeError.
   const controller = new AbortController();
+  if (init.signal?.aborted) throw new OfflineError();
+  init.signal?.addEventListener('abort', () => controller.abort(), { once: true });
   const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
   let res: Response;
   let text: string;

@@ -90,6 +90,8 @@ function GivePresent({ goal, balance, onCancel, onGiven }: GivePresentProps) {
   const { call } = useFather();
   const client = useQueryClient();
   const patchState = usePatchState();
+  // As the dialog opened: a refetch behind it has the cost taken off already.
+  const [shown] = useState(balance);
 
   const give = useFatherAction(
     async () => {
@@ -122,7 +124,7 @@ function GivePresent({ goal, balance, onCancel, onGiven }: GivePresentProps) {
       onConfirm={give.start}
       onCancel={onCancel}
     >
-      It costs {goal.cost} ⭐. Kaya will have {displayBalance(balance - goal.cost)} ⭐ left.
+      It costs {goal.cost} ⭐. Kaya will have {displayBalance(shown - goal.cost)} ⭐ left.
     </ConfirmDialog>
   );
 }
@@ -163,7 +165,7 @@ function GoalForm({ goal }: { goal: GoalDto | null }) {
       <h2>{goal ? 'Change the goal' : 'New goal'}</h2>
       <label className={styles.field}>
         What is the present?
-        <input type="text" value={name} maxLength={MAX_NAME} autoComplete="off" onChange={(e) => setName(e.target.value)} />
+        <input type="text" value={name} maxLength={MAX_NAME} autoComplete="off" readOnly={save.busy} onChange={(e) => setName(e.target.value)} />
       </label>
       <label className={styles.field}>
         How many points?
@@ -174,6 +176,7 @@ function GoalForm({ goal }: { goal: GoalDto | null }) {
           value={cost}
           maxLength={5}
           autoComplete="off"
+          readOnly={save.busy}
           aria-describedby="goal-cost-hint"
           onChange={(e) => setCost(e.target.value.replace(/\D/g, ''))}
         />

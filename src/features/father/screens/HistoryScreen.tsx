@@ -20,8 +20,8 @@ export function HistoryScreen({ activityTypes }: { activityTypes: ActivityTypeDt
   // after an edit or a deletion nothing is missing or doubled.
   const list = useInfiniteQuery({
     queryKey: ['father', 'activities'],
-    queryFn: ({ pageParam }) =>
-      call<Page>(`/api/father/activities${pageParam ? `?cursor=${encodeURIComponent(pageParam)}` : ''}`),
+    queryFn: ({ pageParam, signal }) =>
+      call<Page>(`/api/father/activities${pageParam ? `?cursor=${encodeURIComponent(pageParam)}` : ''}`, { signal }),
     initialPageParam: null as string | null,
     getNextPageParam: (page) => page.nextCursor,
   });

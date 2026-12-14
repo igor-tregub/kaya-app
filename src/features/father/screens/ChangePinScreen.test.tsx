@@ -25,6 +25,15 @@ it('changes the PIN after entering it twice', async () => {
   await waitFor(() => expect(path()).toBe('/dad'));
 });
 
+it('Enter on the focused "Menu" link follows it', async () => {
+  const app = setupTestApp();
+  await app.openAsFather('/dad/pin');
+  await screen.findByText('Choose a new 4-digit PIN');
+  screen.getByRole('link', { name: /Menu/ }).focus();
+  await app.user.keyboard('{Enter}');
+  await waitFor(() => expect(path()).toBe('/dad'));
+});
+
 it('keeps the chosen PIN when the request fails', async () => {
   const app = setupTestApp();
   await app.openAsFather('/dad/pin');

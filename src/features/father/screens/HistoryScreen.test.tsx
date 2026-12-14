@@ -109,7 +109,8 @@ it('an activity without any route cannot be saved', async () => {
 });
 
 it('says when nothing is recorded, and offers Try again when it cannot load', async () => {
-  const app = setupTestApp((s) => (s.script[LIST] = [offline(), offline(), offline()]));
+  // StrictMode starts the first request twice (it cancels the first); then the try and its two quiet retries.
+  const app = setupTestApp((s) => (s.script[LIST] = [offline(), offline(), offline(), offline()]));
   await app.openAsFather('/dad/history');
   // Two quiet retries come first.
   await act(() => vi.advanceTimersByTimeAsync(2000));
@@ -126,4 +127,53 @@ it('a cancelled PIN while loading leaves a way to try again', async () => {
   await app.tap(/Try again/);
   await app.typePin('1234');
   await waitFor(() => expect(rows()).toHaveLength(2));
+});
+
+describe.each([
+  ['Done', (app: ReturnType<typeof setupTestApp>) => app.tap('Done')],
+  ['hiding the app', async (app: ReturnType<typeof setupTestApp>) => app.hide()],
+])('%s while the pages load again after an edit', (_name, leave) => {
+  it('asks for no PIN and loads no further page', async () => {
+    const app = setupTestApp(many(25));
+    await app.openAsFather('/dad/history');
+    await waitFor(() => expect(rows()).toHaveLength(20));
+    await app.tap('Load more');
+    await waitFor(() => expect(rows()).toHaveLength(25));
+    await app.user.click(rows()[0]!);
+    fireEvent.change(await screen.findByLabelText('Day'), { target: { value: '2025-01-31' } });
+    app.server.script[LIST] = ['slow'];
+    const before = app.server.callsTo(LIST).length;
+    await app.tap('Save');
+    await waitFor(() => expect(app.server.callsTo(LIST).length).toBe(before + 1));
+    await leave(app);
+    await waitFor(() => expect(window.location.pathname).toBe('/'));
+    app.server.release();
+    await act(() => vi.advanceTimersByTimeAsync(500));
+    expect(app.server.callsTo(LIST).length).toBe(before + 1);
+    expect(screen.queryByRole('dialog', { name: 'Dad mode' })).not.toBeInTheDocument();
+  });
+});
+
+it('after a lost answer, Save sends the counts again even when they are back at the opening values', async () => {
+  const app = setupTestApp(climb);
+  await app.openAsFather('/dad/history');
+  await app.tap(/Climbing/);
+  const sheet = within(await app.dialog(/Climbing/));
+  const PUT = 'PUT /api/father/activities/a-9';
+  await app.user.click(sheet.getByRole('button', { name: 'Increase Frog routes' }));
+  app.server.script[PUT] = ['lost answer'];
+  await app.user.click(sheet.getByRole('button', { name: 'Save' }));
+  await waitFor(() => expect(app.toast()).toHaveTextContent('No internet.'));
+  await app.user.click(sheet.getByRole('button', { name: 'Decrease Frog routes' }));
+  await app.user.click(sheet.getByRole('button', { name: 'Save' }));
+  await app.saved('Saved!');
+  expect(app.server.callsTo(PUT)[1]!.body).toEqual({
+    date: '2026-11-02',
+    routes: [
+      { routeTypeId: 'rt-frog', count: 1 },
+      { routeTypeId: 'rt-4a', count: 1 },
+    ],
+  });
+  const frog = (app.server.activities[0]!.details as { routes: { routeTypeId: string; count: number }[] }).routes[0]!;
+  expect(frog.count).toBe(1);
 });

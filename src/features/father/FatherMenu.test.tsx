@@ -44,9 +44,14 @@ it('a pending activity can be thrown away after a confirm', async () => {
   await app.tapIn('Throw away this activity?', 'Cancel');
   expect(localStorage.getItem(STORAGE_KEY)).not.toBeNull();
   await app.tap('Throw away');
+  expect(await app.dialog('Throw away this activity?')).toHaveTextContent(
+    'It may already be saved. Check the history after throwing it away.',
+  );
+  const states = app.server.callsTo('GET /api/state').length;
   await app.tapIn('Throw away this activity?', 'Throw away');
   await gone();
   expect(localStorage.getItem(STORAGE_KEY)).toBeNull();
+  await waitFor(() => expect(app.server.callsTo('GET /api/state').length).toBeGreaterThan(states));
   expect(app.server.callsTo(POST)).toHaveLength(0);
   expect(app.toast()).toBeEmptyDOMElement();
 });

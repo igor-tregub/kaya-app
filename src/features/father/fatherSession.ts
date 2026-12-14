@@ -28,6 +28,8 @@ export function createFatherSession() {
   let question: { promise: Promise<void>; resolve(): void; reject(error: Error): void } | null = null;
   /** Changes whenever father mode ends, so answers from before are recognised. */
   let epoch = 0;
+  /** Counts the PIN questions Dad closed: a request that started before one must not bring it back. */
+  let cancels = 0;
 
   function set(next: FatherState) {
     state = next;
@@ -57,6 +59,7 @@ export function createFatherSession() {
     const cancelled = question;
     if (!cancelled) return;
     question = null;
+    cancels++;
     set({ ...state, asking: false });
     cancelled.reject(new PinCancelledError());
   }
@@ -95,15 +98,18 @@ export function createFatherSession() {
   }
 
   /** A father request. If the session has expired it asks for the PIN, then sends the same request once more. */
-  async function call<T>(path: string, init: { method?: string; body?: unknown } = {}): Promise<T> {
+  async function call<T>(path: string, init: { method?: string; body?: unknown; signal?: AbortSignal } = {}): Promise<T> {
+    // No session: father mode has ended (the PIN is asked for by the gate, never by a request).
+    if (!state.token) throw new PinCancelledError();
     const started = epoch;
+    const asked = cancels;
     const used = state.token;
     try {
       return await api<T>(path, { ...init, father: true });
     } catch (error) {
       if (!isFatherRequired(error)) throw error;
     }
-    if (epoch !== started) throw new PinCancelledError();
+    if (epoch !== started || cancels !== asked) throw new PinCancelledError();
     // With a newer token already there, the PIN was entered while this request was on its way.
     if (state.token === used) await requirePin();
     return api<T>(path, { ...init, father: true });

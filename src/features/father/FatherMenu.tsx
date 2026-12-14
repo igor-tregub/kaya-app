@@ -1,3 +1,4 @@
+import { useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { Link } from 'react-router';
 import { displayBalance } from '../../../shared/balance';
@@ -48,6 +49,7 @@ function UnsavedActivity() {
   const now = useNow();
   const { pending, refused, sending, store } = usePendingSave();
   const [confirming, setConfirming] = useState(false);
+  const client = useQueryClient();
   const entry = pending ?? refused;
   if (!entry) return null;
 
@@ -74,9 +76,12 @@ function UnsavedActivity() {
           onConfirm={() => {
             setConfirming(false);
             store.discard();
+            // The server may have stored it after all.
+            void client.invalidateQueries({ queryKey: ['state'] });
+            void client.invalidateQueries({ queryKey: ['father'] });
           }}
         >
-          {entry.title} will not be saved, and Kaya gets no points for it.
+          It may already be saved. Check the history after throwing it away.
         </ConfirmDialog>
       )}
     </section>

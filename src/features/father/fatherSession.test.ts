@@ -72,3 +72,27 @@ it('reports wrong and locked PINs, and throws anything else', async () => {
   server.pin = null;
   await expect(session.enter('1234')).rejects.toBeInstanceOf(ApiError);
 });
+
+it('a request without a token asks for nothing and sends nothing', async () => {
+  session.exit();
+  server.calls.length = 0;
+  await expect(session.call(LIST)).rejects.toBeInstanceOf(PinCancelledError);
+  expect(session.getState().asking).toBe(false);
+  expect(server.calls).toHaveLength(0);
+});
+
+it('a second 401 after Dad cancelled the question does not open it again', async () => {
+  server.expireSessions();
+  server.script[`GET ${LIST}`] = ['hold'];
+  const slow = Promise.allSettled([session.call(LIST)]);
+  await vi.waitFor(() => expect(server.callsTo(`GET ${LIST}`)).toHaveLength(1));
+  const releaseSlow = server.release;
+  const quick = Promise.allSettled([session.call(LIST)]);
+  await asking();
+  session.cancelPin();
+  releaseSlow();
+  for (const [result] of [await slow, await quick]) {
+    expect(result).toMatchObject({ status: 'rejected', reason: expect.any(PinCancelledError) });
+  }
+  expect(session.getState().asking).toBe(false);
+});

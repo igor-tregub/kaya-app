@@ -33,11 +33,6 @@ async function storePinIfUnset(env: AppEnv['Bindings'], pin: string): Promise<{ 
   return rows.length > 0 ? stored : null;
 }
 
-fatherSession.get('/pin/status', async (c) => {
-  const row = await readPin(c.env);
-  return c.json({ isSet: Boolean(row?.hash) || initialPin(c.env) !== null });
-});
-
 fatherSession.post('/pin/setup', async (c) => {
   const body = await parseBody(c, pinSchema);
   if (!body.ok) return body.response;

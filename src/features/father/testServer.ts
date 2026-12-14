@@ -93,6 +93,7 @@ export function createTestServer() {
         return json(200, server.goal);
       }
       if (route === '/api/father/goal/redeem') {
+        if (server.goal && (server.goal.name !== b.name || server.goal.cost !== b.cost)) return errorAnswer(409, 'goal_changed');
         if (!server.goal || server.balance() < server.goal.cost) return errorAnswer(409, 'goal_not_ready');
         server.spent += server.goal.cost;
         server.goal = null;

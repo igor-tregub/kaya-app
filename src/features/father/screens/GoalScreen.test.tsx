@@ -90,6 +90,38 @@ it('Present given with a lost answer is recognised as done and spends only once'
   expect(app.server.callsTo(REDEEM)).toHaveLength(1);
 });
 
+it('Present given sends the goal shown in the dialog', async () => {
+  const app = setupTestApp(points(35));
+  await app.openAsFather('/dad/goal');
+  await app.tap(/Present given/);
+  await app.dialog('Give "Lego" now?');
+  await app.tapIn('Give "Lego" now?', /Present given/);
+  expect(await screen.findByText(/Kaya has 5 ⭐ left/)).toBeInTheDocument();
+  expect(app.server.callsTo(REDEEM)[0]!.body).toEqual({ name: 'Lego', cost: 30 });
+});
+
+it('when the goal was changed meanwhile, the dialog closes, nothing is spent and Dad is told', async () => {
+  const app = setupTestApp(points(100));
+  await app.openAsFather('/dad/goal');
+  await app.tap(/Present given/);
+  await app.dialog('Give "Lego" now?');
+  app.server.goal = { name: 'Bike', cost: 50 };
+  await app.tapIn('Give "Lego" now?', /Present given/);
+  await waitFor(() => expect(app.toast()).toHaveTextContent('The goal has changed.'));
+  expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  expect(app.server.spent).toBe(0);
+  expect(app.server.callsTo(REDEEM)).toHaveLength(1);
+  expect(await screen.findByRole('heading', { name: 'Bike' })).toBeInTheDocument();
+});
+
+it('shows the real number to go, and the debt, when the balance is below zero', async () => {
+  const app = setupTestApp(points(0));
+  app.server.spent = 6;
+  await app.openAsFather('/dad/goal');
+  expect(await screen.findByText('36 more ⭐ to go')).toBeInTheDocument();
+  expect(screen.getByText(/Balance: -6 ⭐/)).toBeInTheDocument();
+});
+
 it('"Kaya will have N left" does not change when the balance is refetched behind the dialog', async () => {
   const app = setupTestApp(points(35));
   await app.openAsFather('/dad/goal');

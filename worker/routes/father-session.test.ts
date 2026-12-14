@@ -15,7 +15,6 @@ const probe = (token?: string) =>
 const postJson = (path: string, body: unknown) => api(path, jsonBody('POST', body));
 const setup = (pin = '1234') => postJson('/api/father/pin/setup', { pin });
 const login = (pin: string) => postJson('/api/father/session', { pin });
-const status = async () => (await json<{ isSet: boolean }>(await api('/api/father/pin/status'))).isSet;
 
 let clock = 1_000_000;
 beforeEach(() => {
@@ -23,11 +22,11 @@ beforeEach(() => {
   setClockForTests(() => clock);
 });
 
-describe('pin status and setup', () => {
-  it('is not set on a fresh database, then set after setup', async () => {
-    expect(await status()).toBe(false);
+describe('pin setup', () => {
+  it('sets the PIN on a fresh database, then a session needs it', async () => {
+    expect((await login('1234')).status).toBe(409);
     expect((await setup()).status).toBe(204);
-    expect(await status()).toBe(true);
+    expect((await login('1234')).status).toBe(200);
   });
 
   it('rejects a second setup with 409', async () => {
@@ -62,7 +61,6 @@ describe('INITIAL_FATHER_PIN', () => {
 
   it('counts as set, blocks setup, and is hashed on first login', async () => {
     env.INITIAL_FATHER_PIN = '4321';
-    expect(await status()).toBe(true);
     expect((await setup('1111')).status).toBe(409);
     expect((await login('1111')).status).toBe(401);
     expect((await login('4321')).status).toBe(200);
@@ -73,7 +71,6 @@ describe('INITIAL_FATHER_PIN', () => {
 
   it.each(['', '123', '12345', 'abcd'])('%j is treated as not set', async (value) => {
     env.INITIAL_FATHER_PIN = value;
-    expect(await status()).toBe(false);
     expect((await login('1234')).status).toBe(409);
     expect((await setup()).status).toBe(204);
   });

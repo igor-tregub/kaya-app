@@ -83,7 +83,7 @@ Father:
 6. \[Father\] Ability to delete past activity;  
 7. Default activity reward:  
    1. English activity \- 2 points;  
-   2. Climbing activity \- sum of climbed routes, calculated per session and rounded down to whole points:  
+   2. Climbing activity \- points are calculated per session and per route type, each rounded down to whole points, then added up (with the default rules this equals rounding the sum down):  
       1. Squirrel \- 1/3 point (3 Squirrels = 1 point; e.g. 4 Squirrels in one session = 1 point, the remainder is not carried over);  
       2. Frog \- 1 point;  
       3. 4a \- 1 point;  

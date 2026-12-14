@@ -116,7 +116,7 @@ Docs: [wrangler deploy](https://developers.cloudflare.com/workers/wrangler/comma
 
 The father PIN is four digits. Either:
 
-- **Choose it in the app** the first time you open father mode (nothing to do now), or
+- **Choose it in the app** the first time you open father mode (nothing to do now)., or
 - **Set it as a secret** now:
 
 ```bash
@@ -124,6 +124,8 @@ npx wrangler secret put INITIAL_FATHER_PIN
 ```
 
 Wrangler asks "Enter a secret value:". Type the four digits (they are not shown) and press Enter. The secret is stored at Cloudflare, never in the repository. It creates a new version and deploys it. It is only used while no PIN exists yet.
+
+If you choose it in the app, do it right after your first successful sign-in: until a PIN exists, whoever taps "Dad" first chooses it.
 
 Never write the PIN in the repository, in a chat or in an issue.
 

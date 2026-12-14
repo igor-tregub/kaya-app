@@ -46,6 +46,43 @@ it('shows "No internet" with a working "Try again" button', async () => {
   expect(await screen.findByText('3')).toBeInTheDocument();
 });
 
+it('shows "Something went wrong" with a way out when a screen crashes', async () => {
+  vi.spyOn(console, 'error').mockImplementation(() => {});
+  // A state the screens cannot render.
+  fetchMock.mockResolvedValue(json(200, { ...makeState(), activityTypes: null, recent: null }));
+  render(<App />);
+  expect(await screen.findByRole('heading', { name: 'Something went wrong' })).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: /start again/i })).toBeInTheDocument();
+});
+
+it('refetches when the connection comes back, also from the "No internet" screen', async () => {
+  fetchMock.mockRejectedValue(new TypeError('Failed to fetch'));
+  render(<App />);
+  expect(await screen.findByText('No internet', undefined, { timeout: 5000 })).toBeInTheDocument();
+  fetchMock.mockReset();
+  fetchMock.mockResolvedValue(json(200, makeState({ balance: 4 })));
+  window.dispatchEvent(new Event('offline'));
+  window.dispatchEvent(new Event('online'));
+  expect(await screen.findByText('4')).toBeInTheDocument();
+});
+
+it('refetches the state when the connection comes back on a loaded screen', async () => {
+  fetchMock.mockResolvedValue(json(200, makeState({ balance: 12 })));
+  render(<App />);
+  expect(await screen.findByText('12')).toBeInTheDocument();
+  fetchMock.mockResolvedValue(json(200, makeState({ balance: 13 })));
+  window.dispatchEvent(new Event('offline'));
+  window.dispatchEvent(new Event('online'));
+  expect(await screen.findByText('13')).toBeInTheDocument();
+});
+
+it('shows "Something went wrong", not "Ask Dad to sign in", when the login check could not run', async () => {
+  fetchMock.mockResolvedValue(json(503, { error: 'login_check_failed' }));
+  render(<App />);
+  expect(await screen.findByText('Something went wrong')).toBeInTheDocument();
+  expect(screen.queryByText('Ask Dad to sign in')).not.toBeInTheDocument();
+});
+
 it('shows a friendly message on a server error', async () => {
   fetchMock.mockResolvedValue(json(500, { error: 'boom' }));
   render(<App />);

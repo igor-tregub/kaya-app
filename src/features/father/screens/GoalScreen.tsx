@@ -9,6 +9,7 @@ import { fetchAppState } from '../../../state/useAppState';
 import { ConfirmDialog } from '../ConfirmDialog';
 import { useFather } from '../FatherProvider';
 import { FatherScreen, fatherStyles as styles } from '../FatherScreen';
+import { ApiError } from '../../../lib/api';
 import { PinCancelledError } from '../fatherSession';
 import { useFatherAction } from '../useFatherAction';
 
@@ -57,9 +58,14 @@ export function GoalScreen({ state }: { state: AppState }) {
               Present given
             </Button>
             <p className={styles.secondary}>
-              {isGoalReady(balance, goal) ? 'Ready!' : `${goal.cost - displayBalance(balance)} more ⭐ to go`}
+              {isGoalReady(balance, goal) ? 'Ready!' : `${goal.cost - balance} more ⭐ to go`}
             </p>
           </div>
+          {balance < 0 && (
+            <p className={styles.secondary}>
+              Balance: {balance} ⭐. Activities were deleted or lowered after points had been spent. Kaya sees 0.
+            </p>
+          )}
         </section>
       )}
       {/* A new form for each saved goal, so it starts from what is stored. */}
@@ -86,20 +92,29 @@ interface GivePresentProps {
   onGiven: (balanceLeft: number) => void;
 }
 
+/** What the server answers, and the dialog shows, when the goal was replaced behind Dad's back. */
+const GOAL_CHANGED = 'The goal has changed.';
+
 function GivePresent({ goal, balance, onCancel, onGiven }: GivePresentProps) {
   const { call } = useFather();
   const client = useQueryClient();
   const patchState = usePatchState();
+  const toast = useToast();
   // As the dialog opened: a refetch behind it has the cost taken off already.
   const [shown] = useState(balance);
 
   const give = useFatherAction(
-    async () => {
+    async (): Promise<number | 'changed'> => {
       try {
-        const answer = await call<{ balance: number }>('/api/father/goal/redeem', { method: 'POST' });
+        // The goal as the dialog shows it, so a different goal is never spent.
+        const answer = await call<{ balance: number }>('/api/father/goal/redeem', {
+          method: 'POST',
+          body: { name: goal.name, cost: goal.cost },
+        });
         return answer.balance;
       } catch (error) {
         if (error instanceof PinCancelledError) throw error;
+        if (error instanceof ApiError && error.code === 'goal_changed') return 'changed';
         // If only the answer got lost, the goal is gone by now: the present is given.
         const now = await fetchAppState().catch(() => null);
         if (!now) throw error;
@@ -109,6 +124,12 @@ function GivePresent({ goal, balance, onCancel, onGiven }: GivePresentProps) {
       }
     },
     (rest) => {
+      if (rest === 'changed') {
+        // The refetch after every father action brings the new goal.
+        onCancel();
+        toast.attention(GOAL_CHANGED);
+        return;
+      }
       patchState({ goal: null, balance: rest });
       onGiven(rest);
     },

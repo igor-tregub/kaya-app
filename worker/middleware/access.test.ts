@@ -1,4 +1,4 @@
-import { SignJWT, generateKeyPair, type JWTVerifyGetKey } from 'jose';
+import { SignJWT, errors as joseErrors, generateKeyPair, type JWTVerifyGetKey } from 'jose';
 import { Hono } from 'hono';
 import { accessMiddleware } from './access';
 import { app as realApp } from '../index';
@@ -60,16 +60,43 @@ describe('accessMiddleware', () => {
     await denied(await call('/api/ping', baseEnv, t));
   });
 
-  it('key fetch failure -> 403, not 500', async () => {
-    const failing = new Hono<{ Bindings: Env }>();
-    failing.use('/api/*', accessMiddleware({ jwks: async () => { throw new Error('network'); } }));
-    failing.get('/api/ping', (c) => c.json({ ok: true }));
-    const res = await failing.request(
-      '/api/ping',
-      { headers: { 'Cf-Access-Jwt-Assertion': await token() } },
-      baseEnv,
+  it('a token without exp -> 403', async () => {
+    const noExp = await new SignJWT({})
+      .setProtectedHeader({ alg: 'RS256' })
+      .setAudience(AUD)
+      .setIssuer(`https://${TEAM}`)
+      .sign(privateKey);
+    await denied(await call('/api/ping', baseEnv, noExp));
+  });
+
+  describe('key fetch failure (network, timeout): 503 login_check_failed, never let through', () => {
+    const failing = (error: Error) => {
+      const app = new Hono<{ Bindings: Env }>();
+      app.use('/api/*', accessMiddleware({ jwks: async () => { throw error; } }));
+      app.get('/api/ping', (c) => c.json({ ok: true }));
+      app.get('/api/signin', (c) => c.redirect('/', 302));
+      return app;
+    };
+    const run = async (path: string, error: Error) =>
+      failing(error).request(path, { headers: { 'Cf-Access-Jwt-Assertion': await token() } }, baseEnv);
+
+    it.each([new Error('network'), new TypeError('fetch failed'), new joseErrors.JWKSTimeout()])(
+      '%s -> 503 for an API call',
+      async (error) => {
+        const res = await run('/api/ping', error);
+        expect(res.status).toBe(503);
+        expect(await res.json()).toEqual({ error: 'login_check_failed' });
+      },
     );
-    await denied(res);
+
+    it('a key that does not match the token is a bad token: 403', async () =>
+      denied(await run('/api/ping', new joseErrors.JWKSNoMatchingKey())));
+
+    it('/api/signin answers the page, with 503', async () => {
+      const res = await run('/api/signin', new Error('network'));
+      expect(res.status).toBe(503);
+      expect(res.headers.get('Content-Type')).toContain('text/html');
+    });
   });
 
   it('no ACCESS_AUD configured -> 403 even with a valid token', async () =>
@@ -86,6 +113,16 @@ describe('accessMiddleware', () => {
     denied(await call('/api/ping', { ACCESS_BYPASS: v })),
   );
 
+  it('GET /api/signin without a token -> a small HTML page with a way back, not JSON', async () => {
+    const res = await call('/api/signin', baseEnv);
+    expect(res.status).toBe(403);
+    expect(res.headers.get('Content-Type')).toContain('text/html');
+    const html = await res.text();
+    expect(html).toContain('Please ask Dad to check the login.');
+    expect(html).toMatch(/<a href="\/"[^>]*>Back<\/a>/);
+    expect(html).not.toMatch(/<(script|link|img)\b/i);
+  });
+
   it('GET /api/signin with a valid token -> 302 to /', async () => {
     const res = await call('/api/signin', baseEnv, await token());
     expect(res.status).toBe(302);
@@ -101,7 +138,13 @@ describe('real app (worker/index.ts)', () => {
     expect(res.status).toBe(200);
   });
 
-  it.each(['/api/signin', '/api/state', '/api/does-not-exist'])('%s without bypass -> 403', async (p) =>
+  it('/api/signin without bypass -> the HTML page, 403', async () => {
+    const res = await realApp.request('/api/signin', {}, noBypass);
+    expect(res.status).toBe(403);
+    expect(res.headers.get('Content-Type')).toContain('text/html');
+  });
+
+  it.each(['/api/state', '/api/does-not-exist'])('%s without bypass -> 403', async (p) =>
     denied(await realApp.request(p, {}, noBypass)),
   );
 

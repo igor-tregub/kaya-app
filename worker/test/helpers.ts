@@ -15,11 +15,9 @@ export async function json<T>(res: Response): Promise<T> {
 
 /** A live father session token. Sets the PIN first when none exists yet. */
 export async function fatherToken(pin = '1234'): Promise<string> {
-  const status = await json<{ isSet: boolean }>(await api('/api/father/pin/status'));
-  if (!status.isSet) {
-    const setup = await api('/api/father/pin/setup', jsonBody('POST', { pin }));
-    if (setup.status !== 204) throw new Error(`PIN setup failed: ${setup.status}`);
-  }
+  const setup = await api('/api/father/pin/setup', jsonBody('POST', { pin }));
+  // 409: a PIN exists already (then the session below needs it to be this one).
+  if (setup.status !== 204 && setup.status !== 409) throw new Error(`PIN setup failed: ${setup.status}`);
   const res = await api('/api/father/session', jsonBody('POST', { pin }));
   if (res.status !== 200) throw new Error(`father session failed: ${res.status}`);
   return (await json<{ token: string }>(res)).token;

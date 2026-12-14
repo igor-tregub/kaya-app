@@ -9,9 +9,10 @@ import { getSignInRequired, subscribeSignInRequired } from './lib/api';
 import { createQueryClient } from './lib/queryClient';
 import { ToastProvider } from './components/Toast';
 import { AppRoutes } from './routes';
+import { ErrorBoundary } from './features/shell/ErrorBoundary';
 import { StateRefresher } from './state/StateRefresher';
 
-export function App() {
+function AppContent() {
   const [client] = useState(createQueryClient);
   const signInRequired = useSyncExternalStore(subscribeSignInRequired, getSignInRequired);
 
@@ -35,5 +36,14 @@ export function App() {
         </PendingSaveProvider>
       </ToastProvider>
     </QueryClientProvider>
+  );
+}
+
+/** The error boundary is outside every provider, so it works even when one of them is what failed. */
+export function App() {
+  return (
+    <ErrorBoundary>
+      <AppContent />
+    </ErrorBoundary>
   );
 }

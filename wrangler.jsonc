@@ -20,6 +20,7 @@
       "migrations_dir": "migrations"
     }
   ],
+  "observability": { "enabled": true },
   "vars": {
     "FAMILY_ID": "family-1"
   }

@@ -1,4 +1,5 @@
 import { exports } from 'cloudflare:workers';
+import { setClockForTests } from '../lib/clock';
 
 /** Calls the worker like a browser would. `father` is sent as X-Father-Token. */
 export function api(path: string, init: RequestInit & { father?: string } = {}): Promise<Response> {
@@ -27,3 +28,17 @@ export async function fatherToken(pin = '1234'): Promise<string> {
 export function jsonBody(method: string, body: unknown): RequestInit {
   return { method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) };
 }
+
+/** Fixed test day: the clock is set to noon UTC on this date by `useTestDay`. */
+export const TODAY = '2026-12-11';
+
+export function useTestDay(): void {
+  beforeEach(() => setClockForTests(() => Date.parse(`${TODAY}T12:00:00Z`)));
+}
+
+export function postActivity(body: Record<string, unknown>): Promise<Response> {
+  return api('/api/activities', jsonBody('POST', { clientId: crypto.randomUUID(), date: TODAY, ...body }));
+}
+
+export const ENGLISH = 'at-english';
+export const CLIMBING = 'at-climbing';

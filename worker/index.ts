@@ -2,7 +2,10 @@ import { Hono } from 'hono';
 import type { AppEnv } from './env';
 import { clockMiddleware } from './lib/clock';
 import { accessMiddleware } from './middleware/access';
+import { activitiesRoute } from './routes/activities';
+import { fatherActivities } from './routes/father-activities';
 import { fatherSession } from './routes/father-session';
+import { stateRoute } from './routes/state';
 
 export const app = new Hono<AppEnv>();
 
@@ -17,6 +20,9 @@ app.use('/api/*', accessMiddleware());
 // A full-page visit makes Cloudflare Access show its login, then lands on the app.
 app.get('/api/signin', (c) => c.redirect('/', 302));
 
+app.route('/api/state', stateRoute);
+app.route('/api/activities', activitiesRoute);
 app.route('/api/father', fatherSession);
+app.route('/api/father/activities', fatherActivities);
 
 export default app;

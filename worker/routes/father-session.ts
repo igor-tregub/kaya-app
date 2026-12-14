@@ -1,7 +1,7 @@
 import { and, eq, isNull, ne } from 'drizzle-orm';
 import { Hono } from 'hono';
 import { pinSchema } from '../../shared/schemas';
-import { constantTimeEqual, hashPin, verifyPin } from '../auth/pin';
+import { constantTimeEqual, hashPin, initialPin, verifyPin } from '../auth/pin';
 import { getDb } from '../db/client';
 import { families, fatherSessions } from '../db/schema';
 import type { AppEnv } from '../env';
@@ -13,12 +13,6 @@ const MAX_ATTEMPTS = 5;
 const LOCK_MS = 30_000;
 
 export const fatherSession = new Hono<AppEnv>();
-
-/** A usable INITIAL_FATHER_PIN is exactly 4 digits; anything else counts as not set. */
-function initialPin(env: AppEnv['Bindings']): string | null {
-  const parsed = pinSchema.safeParse({ pin: env.INITIAL_FATHER_PIN });
-  return parsed.success ? parsed.data.pin : null;
-}
 
 async function readPin(env: AppEnv['Bindings']) {
   const [row] = await getDb(env)

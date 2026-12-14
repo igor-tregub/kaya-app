@@ -1,4 +1,4 @@
-import { formatActivityDate, isDateAllowed, isRealDate, recentDateOptions, toIsoDate } from './dates';
+import { formatActivityDate, isDateAllowed, isRealDate, recentDateOptions, utcDayOffset, toIsoDate } from './dates';
 
 const now = new Date('2026-12-11T12:00:00Z');
 
@@ -91,5 +91,17 @@ describe('formatActivityDate', () => {
   });
   it('handles year boundary for Yesterday', () => {
     expect(formatActivityDate('2026-12-31', new Date(2027, 0, 1))).toBe('Yesterday');
+  });
+});
+
+describe('utcDayOffset', () => {
+  it('counts days from the UTC today', () => {
+    expect(utcDayOffset('2026-12-11', now)).toBe(0);
+    expect(utcDayOffset('2026-12-12', now)).toBe(1);
+    expect(utcDayOffset('2026-12-01', now)).toBe(-10);
+  });
+  it('is null for impossible dates', () => {
+    expect(utcDayOffset('2026-02-30', now)).toBeNull();
+    expect(utcDayOffset('nope', now)).toBeNull();
   });
 });

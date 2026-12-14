@@ -38,12 +38,16 @@ export function toIsoDate(d: Date): string {
   return `${pad(d.getFullYear(), 4)}-${pad(d.getMonth() + 1, 2)}-${pad(d.getDate(), 2)}`;
 }
 
+/** Days from the server's UTC today to `date` (negative = past), or null if it is not a real date. */
+export function utcDayOffset(date: string, now: Date): number | null {
+  const n = dayNumber(date);
+  return n === null ? null : n - Math.floor(now.getTime() / DAY_MS);
+}
+
 /** A real date within [utcToday - 8, utcToday + 1]: tolerates a client whose local day differs from UTC. */
 export function isDateAllowed(date: string, now: Date): boolean {
-  const n = dayNumber(date);
-  if (n === null) return false;
-  const utcToday = Math.floor(now.getTime() / DAY_MS);
-  return n >= utcToday - 8 && n <= utcToday + 1;
+  const offset = utcDayOffset(date, now);
+  return offset !== null && offset >= -8 && offset <= 1;
 }
 
 function localDayNumber(d: Date): number {

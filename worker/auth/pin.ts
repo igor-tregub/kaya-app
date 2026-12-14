@@ -1,3 +1,4 @@
+import { pinSchema } from '../../shared/schemas';
 // The Workers Free plan allows about 10 ms CPU per request, and 20 000 iterations
 // already use most of it, so a request derives at most once. A 4-digit PIN is
 // protected by the 5-try lock, not by the iteration count.
@@ -34,4 +35,10 @@ export function constantTimeEqual(a: Uint8Array, b: Uint8Array): boolean {
   let diff = 0;
   for (let i = 0; i < a.length; i++) diff |= a[i]! ^ b[i]!;
   return diff === 0;
+}
+
+/** A usable INITIAL_FATHER_PIN is exactly 4 digits; anything else counts as not set. */
+export function initialPin(env: { INITIAL_FATHER_PIN?: string }): string | null {
+  const parsed = pinSchema.safeParse({ pin: env.INITIAL_FATHER_PIN });
+  return parsed.success ? parsed.data.pin : null;
 }

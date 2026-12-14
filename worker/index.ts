@@ -1,8 +1,12 @@
 import { Hono } from 'hono';
-import type { Env } from './env';
+import type { AppEnv } from './env';
+import { clockMiddleware } from './lib/clock';
 import { accessMiddleware } from './middleware/access';
+import { fatherSession } from './routes/father-session';
 
-export const app = new Hono<{ Bindings: Env }>();
+export const app = new Hono<AppEnv>();
+
+app.use('*', clockMiddleware);
 
 // Order matters: Hono runs handlers in registration order. Health is the only
 // open route, so it comes first; the access check then guards every other
@@ -12,5 +16,7 @@ app.use('/api/*', accessMiddleware());
 
 // A full-page visit makes Cloudflare Access show its login, then lands on the app.
 app.get('/api/signin', (c) => c.redirect('/', 302));
+
+app.route('/api/father', fatherSession);
 
 export default app;

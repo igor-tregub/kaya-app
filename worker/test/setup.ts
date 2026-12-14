@@ -1,3 +1,4 @@
+import { setClockForTests } from '../lib/clock';
 import { applyD1Migrations } from 'cloudflare:test';
 import { env } from 'cloudflare:workers';
 import { restoreDatabase, snapshotDatabase } from './reset';
@@ -9,3 +10,5 @@ await applyD1Migrations(env.DB, env.TEST_MIGRATIONS);
 const snapshot = await snapshotDatabase();
 
 beforeEach(() => restoreDatabase(snapshot));
+
+afterEach(() => setClockForTests(null));

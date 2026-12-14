@@ -83,6 +83,7 @@ export const fatherSessions = sqliteTable('father_sessions', {
 export const wordProgress = sqliteTable(
   'word_progress',
   {
+    familyId: text('family_id').notNull(),
     childId: text('child_id').notNull(),
     wordId: text('word_id').notNull(),
     streak: integer('streak').notNull().default(0),

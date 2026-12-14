@@ -1,7 +1,7 @@
 {
   "version": "6",
   "dialect": "sqlite",
-  "id": "3cedfffd-531a-4ae2-b558-019e4787b4ed",
+  "id": "5bd10309-4bf5-482d-acd5-ef524270c39c",
   "prevId": "00000000-0000-0000-0000-000000000000",
   "tables": {
     "activities": {
@@ -429,6 +429,13 @@
     "word_progress": {
       "name": "word_progress",
       "columns": {
+        "family_id": {
+          "name": "family_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
         "child_id": {
           "name": "child_id",
           "type": "text",

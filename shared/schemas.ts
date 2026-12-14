@@ -4,6 +4,7 @@ const date = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
 
 const routes = z
   .array(z.object({ routeTypeId: z.string().min(1), count: z.number().int().min(0).max(30) }))
+  .max(50)
   .refine((rs) => new Set(rs.map((r) => r.routeTypeId)).size === rs.length, {
     message: 'Each route type may be listed only once',
   });
@@ -26,7 +27,7 @@ export const goalSchema = z.object({
 });
 
 export const routeTypeSchema = z.object({
-  name: z.string().min(1).max(20),
+  name: z.string().trim().min(1).max(20),
   points: z.number().int().min(1).max(10),
   perRoutes: z.number().int().min(1).max(10),
 });

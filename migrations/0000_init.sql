@@ -69,6 +69,7 @@ CREATE TABLE `route_types` (
 );
 --> statement-breakpoint
 CREATE TABLE `word_progress` (
+	`family_id` text NOT NULL,
 	`child_id` text NOT NULL,
 	`word_id` text NOT NULL,
 	`streak` integer DEFAULT 0 NOT NULL,

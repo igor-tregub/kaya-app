@@ -1,4 +1,5 @@
 import { and, desc, eq, inArray, lt, or, type SQL } from 'drizzle-orm';
+import { isDateAllowed } from '../../shared/dates';
 import { activityPoints } from '../../shared/points';
 import type { ActivityDetails, ActivityDto, RouteSnapshot } from '../../shared/types';
 import { getDb, type Db } from '../db/client';
@@ -74,19 +75,18 @@ async function currentRoutes(db: Db, env: Env, activityTypeId: string, ids: stri
 export type CreateResult = { ok: true; activity: ActivityDto; created: boolean } | { ok: false; error: ActivityError };
 
 /**
- * Records an activity. The caller has already checked the date window; a repeat of a
- * clientId returns the stored activity before any other check (it may be outside the window now).
+ * Records an activity. A repeat of a clientId returns the stored activity before any other
+ * check (its date may be outside the window now); otherwise the date must be in the window.
  */
 export async function createActivity(
   env: Env,
   now: number,
   input: { clientId: string; activityTypeId: string; date: string; routes?: RouteCount[] },
-  checkDate: () => boolean,
 ): Promise<CreateResult | { ok: false; error: 'invalid_date' }> {
   const db = getDb(env);
   const existing = await findByClientId(db, env, input.clientId);
   if (existing) return { ok: true, activity: existing, created: false };
-  if (!checkDate()) return { ok: false, error: 'invalid_date' };
+  if (!isDateAllowed(input.date, new Date(now))) return { ok: false, error: 'invalid_date' };
 
   const [type] = await db
     .select(typeColumns)
@@ -216,14 +216,20 @@ export async function updateActivity(
     details = { kind: 'routes', routes: lines };
   }
 
+  // Write only what was sent: a date-only edit must not rewrite points or details.
+  const routesChanged = input.routes !== undefined && details.kind === 'routes';
   const next = {
     date: input.date ?? current.date,
     details,
-    points: input.routes && details.kind === 'routes' ? activityPoints(details) : current.points,
+    points: routesChanged ? activityPoints(details) : current.points,
   };
   const updated = await db
     .update(activities)
-    .set({ date: next.date, points: next.points, detailsJson: JSON.stringify(next.details), updatedAt: now })
+    .set({
+      updatedAt: now,
+      ...(input.date !== undefined && { date: input.date }),
+      ...(routesChanged && { points: next.points, detailsJson: JSON.stringify(next.details) }),
+    })
     .where(and(ownActivity(env), eq(activities.id, id)))
     .returning({ id: activities.id });
   if (updated.length === 0) return { ok: false, error: 'not_found' };

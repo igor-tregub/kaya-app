@@ -38,6 +38,12 @@ describe('updateActivitySchema', () => {
     expect(updateActivitySchema.safeParse({ routes: [{ routeTypeId: 'a', count: 31 }] }).success).toBe(false);
     expect(updateActivitySchema.safeParse({ routes: [{ routeTypeId: 'a', count: 1 }, { routeTypeId: 'a', count: 1 }] }).success).toBe(false);
   });
+
+  it('allows at most 50 routes', () => {
+    const routes = (n: number) => Array.from({ length: n }, (_, i) => ({ routeTypeId: `r${i}`, count: 1 }));
+    expect(updateActivitySchema.safeParse({ routes: routes(50) }).success).toBe(true);
+    expect(updateActivitySchema.safeParse({ routes: routes(51) }).success).toBe(false);
+  });
 });
 
 describe('goalSchema', () => {
@@ -59,6 +65,9 @@ describe('routeTypeSchema and flatPointsSchema', () => {
   it('bounds values', () => {
     expect(routeTypeSchema.safeParse({ name: 'Squirrel', points: 1, perRoutes: 3 }).success).toBe(true);
     expect(routeTypeSchema.safeParse({ name: '', points: 1, perRoutes: 3 }).success).toBe(false);
+    expect(routeTypeSchema.safeParse({ name: ' '.repeat(5) + 'a', points: 1, perRoutes: 3 }).success).toBe(true);
+    expect(routeTypeSchema.safeParse({ name: '   ', points: 1, perRoutes: 3 }).success).toBe(false);
+    expect(routeTypeSchema.parse({ name: ' 4c ', points: 1, perRoutes: 3 }).name).toBe('4c');
     expect(routeTypeSchema.safeParse({ name: 'a'.repeat(21), points: 1, perRoutes: 3 }).success).toBe(false);
     expect(routeTypeSchema.safeParse({ name: 'a', points: 0, perRoutes: 3 }).success).toBe(false);
     expect(routeTypeSchema.safeParse({ name: 'a', points: 11, perRoutes: 3 }).success).toBe(false);

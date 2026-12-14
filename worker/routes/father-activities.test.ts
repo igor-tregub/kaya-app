@@ -117,6 +117,21 @@ describe('PUT /api/father/activities/:id', () => {
     }
   });
 
+  it('rejects a route type that belongs to another activity type', async () => {
+    await env.DB.batch([
+      env.DB.prepare(
+        "INSERT INTO activity_types (id, family_id, key, name, kind, emoji, sort) VALUES ('at-swim','family-1','swim','Swim','routes','🏊',3)",
+      ),
+      env.DB.prepare(
+        "INSERT INTO route_types (id, family_id, activity_type_id, name, points, per_routes, sort) VALUES ('rt-lap','family-1','at-swim','Lap',1,1,1)",
+      ),
+    ]);
+    const a = await climb([{ routeTypeId: 'rt-frog', count: 2 }]);
+    const res = await put(await fatherToken(), a.id, { routes: [{ routeTypeId: 'rt-lap', count: 1 }] });
+    expect(res.status).toBe(400);
+    expect(await json(res)).toEqual({ error: 'invalid_route' });
+  });
+
   it('keeps an archived route that is already in the snapshot', async () => {
     const a = await climb([{ routeTypeId: 'rt-frog', count: 2 }]);
     await env.DB.prepare("UPDATE route_types SET archived = 1 WHERE id = 'rt-frog'").run();
@@ -129,6 +144,14 @@ describe('PUT /api/father/activities/:id', () => {
     const a = await climb([{ routeTypeId: 'rt-4b', count: 2 }]);
     const edited = await json<ActivityDto>(await put(await fatherToken(), a.id, { date: '2026-12-09' }));
     expect(edited).toMatchObject({ date: '2026-12-09', points: 4, createdAt: a.createdAt });
+  });
+
+  it('does not rewrite points or details on a date-only edit', async () => {
+    const a = await climb([{ routeTypeId: 'rt-4b', count: 2 }]);
+    await env.DB.prepare("UPDATE activities SET points = 99, details_json = '{\"kind\":\"routes\",\"routes\":[]}'").run();
+    await put(await fatherToken(), a.id, { date: '2026-12-09' });
+    const row = await env.DB.prepare('SELECT date, points, details_json AS d FROM activities').first();
+    expect(row).toEqual({ date: '2026-12-09', points: 99, d: '{"kind":"routes","routes":[]}' });
   });
 
   it('allows any past date up to tomorrow, rejects later or impossible dates', async () => {
@@ -168,5 +191,48 @@ describe('DELETE /api/father/activities/:id', () => {
     expect((await del()).status).toBe(204);
     expect((await state()).balance).toBe(0);
     expect((await del()).status).toBe(204);
+  });
+});
+
+describe('rows of another family or child', () => {
+  const details = '{"kind":"flat","points":2}';
+  const foreign = [
+    ['other-family', 'family-2', 'child-1'],
+    ['other-child', 'family-1', 'child-2'],
+  ] as const;
+
+  async function insertForeign() {
+    await env.DB.batch(
+      foreign.map(([id, family, child]) =>
+        env.DB.prepare(
+          `INSERT INTO activities (id, family_id, child_id, client_id, activity_type_id, date, points, details_json, created_at, updated_at)
+           VALUES (?, ?, ?, ?, 'at-english', ?, 2, ?, 1, 1)`,
+        ).bind(id, family, child, `c-${id}`, TODAY, details),
+      ),
+    );
+  }
+
+  it('are ignored by state and list', async () => {
+    await insertForeign();
+    const own = await json<ActivityDto>(await postActivity({ activityTypeId: ENGLISH }));
+    const s = await state();
+    expect(s.balance).toBe(2);
+    expect(s.recent.map((a) => a.id)).toEqual([own.id]);
+    const page = await json<Page>(await list(await fatherToken()));
+    expect(page.items.map((a) => a.id)).toEqual([own.id]);
+  });
+
+  it('cannot be edited or deleted', async () => {
+    await insertForeign();
+    const token = await fatherToken();
+    for (const [id] of foreign) {
+      expect((await put(token, id, { date: '2026-12-09' })).status).toBe(404);
+      expect((await api(`/api/father/activities/${id}`, { method: 'DELETE', father: token })).status).toBe(204);
+    }
+    const rows = await env.DB.prepare('SELECT id, date FROM activities ORDER BY id').all<{ id: string; date: string }>();
+    expect(rows.results).toEqual([
+      { id: 'other-child', date: TODAY },
+      { id: 'other-family', date: TODAY },
+    ]);
   });
 });

@@ -67,7 +67,7 @@ describe('GET /api/state', () => {
     await env.DB.batch([
       env.DB.prepare("INSERT INTO goals (id, family_id, child_id, name, cost) VALUES ('g1', 'family-1', 'child-1', 'Lego', 30)"),
       env.DB.prepare("UPDATE children SET last_daily_quiz_date = ?").bind(TODAY),
-      env.DB.prepare("INSERT INTO word_progress (child_id, word_id, mastered_at, updated_at) VALUES ('child-1','a',5,5),('child-1','b',NULL,5)"),
+      env.DB.prepare("INSERT INTO word_progress (family_id, child_id, word_id, mastered_at, updated_at) VALUES ('family-1','child-1','a',5,5),('family-1','child-1','b',NULL,5)"),
     ]);
     await fatherToken();
     const s = await state();

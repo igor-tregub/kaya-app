@@ -51,7 +51,13 @@ stateRoute.get('/', async (c) => {
     db
       .select({ n: sql<number>`count(*)` })
       .from(wordProgress)
-      .where(and(eq(wordProgress.childId, CHILD_ID), isNotNull(wordProgress.masteredAt))),
+      .where(
+        and(
+          eq(wordProgress.familyId, env.FAMILY_ID),
+          eq(wordProgress.childId, CHILD_ID),
+          isNotNull(wordProgress.masteredAt),
+        ),
+      ),
   ]);
   if (!child) return c.json({ error: 'not_found' }, 404);
 

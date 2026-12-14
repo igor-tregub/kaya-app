@@ -1,0 +1,88 @@
+.button {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+}
+
+.disc {
+  --snowcap-top: -10px;
+  --snowcap-inset: 12%;
+  --snowcap-height: 20px;
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: var(--disc);
+  height: var(--disc);
+  border: var(--game-outline-width) solid var(--edge);
+  border-radius: 50%;
+  background: var(--game-highlight), radial-gradient(circle at 35% 30%, var(--light), var(--fill));
+  box-shadow: 0 var(--press-depth) 0 var(--edge), var(--shadow-2);
+  color: var(--color-text-on-accent);
+  font-size: var(--glyph);
+  font-weight: var(--font-weight-heavy);
+  line-height: 1;
+  transition:
+    transform var(--duration-fast) var(--ease-standard),
+    box-shadow var(--duration-fast);
+}
+
+.button:active .disc {
+  box-shadow: 0 0 0 var(--edge), var(--shadow-1);
+  transform: translateY(var(--press-depth));
+}
+
+.menu {
+  --light: var(--game-menu-light);
+  --fill: var(--game-menu);
+  --edge: var(--game-menu-edge);
+  --disc: 88px;
+  --glyph: 44px;
+}
+
+.primary {
+  --light: var(--game-primary-light);
+  --fill: var(--game-primary);
+  --edge: var(--game-primary-edge);
+  --disc: 104px;
+  --glyph: 72px;
+}
+
+.dad {
+  --light: var(--game-dad-light);
+  --fill: var(--game-dad);
+  --edge: var(--game-dad-edge);
+  --disc: 64px;
+  --glyph: 30px;
+}
+
+.label {
+  padding: 2px var(--space-3);
+  border-radius: var(--radius-pill);
+  background: var(--material-ice);
+  -webkit-backdrop-filter: blur(var(--material-ice-blur));
+  backdrop-filter: blur(var(--material-ice-blur));
+  box-shadow: var(--shadow-1);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-heavy);
+  white-space: nowrap;
+}
+
+@media (max-width: 699px), (orientation: landscape) and (max-height: 559px) {
+  .menu {
+    --disc: 76px;
+    --glyph: 38px;
+  }
+
+  .primary {
+    --disc: 88px;
+    --glyph: 60px;
+  }
+}
+
+/* The narrowest split view: "Add activity" takes two lines. */
+@media (max-width: 374px) {
+  .label {
+    white-space: normal;
+    max-width: min-content;
+  }
+}

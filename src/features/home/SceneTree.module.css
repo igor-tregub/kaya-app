@@ -1,0 +1,62 @@
+.twinkle {
+  animation: twinkle 1.8s ease-in-out infinite alternate;
+}
+
+.twinkle:nth-of-type(2) {
+  animation-delay: -0.6s;
+}
+
+.twinkle:nth-of-type(3) {
+  animation-delay: -1.2s;
+}
+
+@keyframes twinkle {
+  to {
+    opacity: 0.55;
+  }
+}
+
+.star,
+.lights {
+  transform-box: fill-box;
+}
+
+/* The star rocks on its foot; the strings of lights swing a little from the top. */
+.star {
+  --tilt: 10deg;
+  transform-origin: 50% 95%;
+}
+
+.lights {
+  --tilt: 1.5deg;
+  transform-origin: 50% 0%;
+}
+
+.jiggling .star,
+.jiggling .lights {
+  animation: jiggle 600ms var(--ease-bounce);
+}
+
+@keyframes jiggle {
+  25% {
+    transform: rotate(var(--tilt));
+  }
+  55% {
+    transform: rotate(calc(var(--tilt) * -0.8));
+  }
+  80% {
+    transform: rotate(calc(var(--tilt) * 0.4));
+  }
+}
+
+.paused .twinkle {
+  animation-play-state: paused;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .twinkle,
+  .jiggling .star,
+  .jiggling .lights {
+    animation: none;
+  }
+}

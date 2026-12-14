@@ -1,0 +1,43 @@
+.sign {
+  position: relative;
+}
+
+/* The ropes run from above the screen edge, also under a status bar. */
+.ropes {
+  position: absolute;
+  top: -120px;
+  left: 18%;
+  right: 18%;
+  height: 124px;
+  border: 0 solid var(--material-rope);
+  border-width: 0 4px;
+}
+
+.board {
+  position: relative;
+  padding: var(--space-4) var(--space-5) var(--space-3);
+  border: var(--game-outline-width) solid var(--material-wood-edge);
+  border-radius: var(--radius-md);
+  background: var(--material-wood);
+  box-shadow: 0 var(--press-depth) 0 var(--material-wood-edge), var(--shadow-2);
+  color: var(--color-text-on-wood);
+}
+
+.ready {
+  box-shadow:
+    0 var(--press-depth) 0 var(--material-wood-edge),
+    0 0 0 5px var(--color-reward),
+    0 0 32px 10px var(--color-reward);
+}
+
+@media (max-width: 699px) {
+  .board {
+    padding: var(--space-3) var(--space-4);
+  }
+}
+
+@media (orientation: landscape) and (max-height: 559px) {
+  .board {
+    padding: var(--space-2) var(--space-4) var(--space-1);
+  }
+}

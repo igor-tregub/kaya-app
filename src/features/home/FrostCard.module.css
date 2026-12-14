@@ -1,0 +1,36 @@
+.card {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-2);
+  max-width: 380px;
+  padding: var(--space-4);
+  border: 2px solid var(--material-ice-edge);
+  border-radius: var(--radius-lg);
+  background: var(--material-ice);
+  -webkit-backdrop-filter: blur(var(--material-ice-blur));
+  backdrop-filter: blur(var(--material-ice-blur));
+  box-shadow: var(--shadow-2), inset 0 0 18px var(--material-ice-glow);
+}
+
+.title {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--font-size-md);
+}
+
+.icon {
+  min-width: 1.4em;
+}
+
+@media (max-width: 699px), (orientation: landscape) and (max-height: 559px) {
+  .card {
+    gap: var(--space-1);
+    padding: var(--space-3);
+  }
+
+  .long {
+    display: none;
+  }
+}

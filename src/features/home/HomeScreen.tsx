@@ -1,14 +1,55 @@
+import { useRef } from 'react';
+import { useNavigate } from 'react-router';
 import type { AppState } from '../../../shared/types';
+import { FrostCard } from './FrostCard';
+import { GoalSign } from './GoalSign';
+import { HomeScene } from './HomeScene';
 import styles from './HomeScreen.module.css';
+import { RoundButton } from './RoundButton';
+import { Snowfall } from './Snowfall';
+import { useOverlayEdges } from './useOverlayEdges';
 
-/** Placeholder until Task 10 builds the real home screen. */
-export function HomeScreen({ state }: { state: AppState }) {
+const nothingYet = () => {};
+
+export interface HomeScreenProps {
+  state: AppState;
+  /** Task 11 opens the record sheet here. */
+  onAddActivity?: () => void;
+  /** Task 12 opens father mode here. */
+  onDad?: () => void;
+}
+
+/** The main screen: the illustrated scene with the goal, recent activities and big buttons over it. */
+export function HomeScreen({ state, onAddActivity = nothingYet, onDad = nothingYet }: HomeScreenProps) {
+  const navigate = useNavigate();
+  const signRef = useRef<HTMLDivElement>(null);
+  const cardRef = useRef<HTMLDivElement>(null);
+  const overlays = useOverlayEdges(signRef, cardRef);
+  const dressUp = () => void navigate('/game/character');
+  const decorateTree = () => void navigate('/game/tree');
+
   return (
     <main className={styles.home}>
-      <h1>Kaya</h1>
-      <p className={styles.balance}>
-        <span aria-hidden="true">⭐</span> <span>{Math.max(0, state.balance)}</span>
-      </p>
+      <HomeScene state={state} overlays={overlays} onDollTap={dressUp} onTreeTap={decorateTree} />
+      <Snowfall />
+      <div className={styles.overlay}>
+        <div ref={signRef} className={styles.sign}>
+          <GoalSign balance={state.balance} goal={state.goal} />
+        </div>
+        <div ref={cardRef} className={styles.card}>
+          <FrostCard activities={state.recent} />
+        </div>
+        <div className={styles.dad}>
+          <RoundButton variant="dad" emoji="👨" label="Dad" onClick={onDad} />
+        </div>
+        <div className={styles.bottom}>
+          <nav className={styles.menu} aria-label="Games">
+            <RoundButton variant="menu" emoji="👗" label="Dress up" onClick={dressUp} />
+            <RoundButton variant="menu" emoji="🎄" label="Tree" onClick={decorateTree} />
+          </nav>
+          <RoundButton variant="primary" emoji="+" label="Add activity" onClick={onAddActivity} />
+        </div>
+      </div>
     </main>
   );
 }

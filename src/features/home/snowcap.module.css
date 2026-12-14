@@ -1,0 +1,12 @@
+/* Soft snow on the top edge of a sign, panel or button. The element must be positioned. */
+.snowcap::before {
+  content: '';
+  position: absolute;
+  top: var(--snowcap-top, -14px);
+  left: var(--snowcap-inset, -6px);
+  right: var(--snowcap-inset, -6px);
+  height: var(--snowcap-height, 26px);
+  background: var(--snowcap-image) no-repeat center / 100% 100%;
+  filter: drop-shadow(var(--shadow-1));
+  pointer-events: none;
+}

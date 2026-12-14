@@ -221,6 +221,8 @@ Child screens use three "materials" on top of the colour tokens. They are theme 
 | `--snowcap-image` | SVG data URI of a soft, lumpy snow cap | Placed on the top edge of signs, panels and round buttons |
 | `--game-outline` | 3 px, the darker shade of the fill | Chunky outline on game buttons |
 | `--game-highlight` | white at 35 %, inset top 40 % | Glossy top highlight on game buttons |
+| `--game-{primary,menu,dad}` / `-light` / `-edge` | berry, ice-blue, navy | RoundButton fill, lit centre, and outline + bottom edge |
+| `--material-rope`, `--material-wood-shade`, `--material-wood-groove`, `--material-ice-glow`, `--game-reward-light` | — | Small parts: sign ropes, text shade on wood, track groove, ice inner glow, top of the gold bar |
 
 Rules: text on ice uses `--color-text`; text on wood uses `--color-text-on-wood`. Snow caps are decoration (`aria-hidden`). Father mode uses none of the materials.
 

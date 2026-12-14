@@ -1,0 +1,71 @@
+.list {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* On the card a long description ends in "…"; the sheet shows all of it. */
+.preview {
+  --activity-lines: 2;
+  --activity-star: none;
+}
+
+/* A slim pill with a full-size tap area: it reaches into the card's padding and the last row, which is not tappable. */
+.more {
+  display: grid;
+  place-items: center;
+  justify-self: center;
+  min-height: var(--tap-min);
+  margin: calc(-1 * var(--space-3)) 0;
+  padding: 0 var(--space-2);
+}
+
+.morePill {
+  padding: var(--space-1) var(--space-4);
+  border-radius: var(--radius-pill);
+  background: var(--color-secondary);
+  box-shadow: 0 2px 0 var(--color-secondary-edge);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-bold);
+  white-space: nowrap;
+}
+
+.more:active .morePill {
+  background: var(--color-secondary-pressed);
+  box-shadow: none;
+  transform: translateY(2px);
+}
+
+/* With 3 activities or fewer there is only more to see where the card shortens them. */
+.onlyWhenShortened {
+  display: none;
+}
+
+@media (max-width: 699px), (orientation: portrait) and (max-height: 900px), (orientation: landscape) and (max-height: 559px) {
+  .preview {
+    --activity-lines: 1;
+    gap: 0;
+  }
+
+  .onlyWhenShortened {
+    display: grid;
+  }
+
+  .empty > div {
+    padding: 0;
+  }
+
+  .empty [aria-hidden] {
+    display: none;
+  }
+}
+
+/* Short screens: two rows, so the card ends above the doll (portrait) or the menu buttons (landscape). */
+@media (orientation: portrait) and (max-height: 840px), (orientation: landscape) and (max-height: 419px) {
+  .preview > li:nth-child(n + 3) {
+    display: none;
+  }
+}

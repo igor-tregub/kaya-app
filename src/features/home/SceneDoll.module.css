@@ -1,0 +1,52 @@
+.doll {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+}
+
+.idle {
+  animation: sway 4.5s var(--ease-standard) infinite alternate;
+}
+
+.hop {
+  animation: hop 600ms var(--ease-bounce);
+}
+
+.tilt {
+  animation: tilt 900ms var(--ease-standard);
+}
+
+.paused {
+  animation-play-state: paused;
+}
+
+@keyframes sway {
+  from {
+    transform: rotate(-1.5deg);
+  }
+  to {
+    transform: rotate(1.5deg);
+  }
+}
+
+/* Canvas units: the doll's canvas is 800 high. */
+@keyframes hop {
+  35% {
+    transform: translateY(-40px) rotate(-6deg);
+  }
+  70% {
+    transform: translateY(0) rotate(5deg);
+  }
+}
+
+@keyframes tilt {
+  40%,
+  70% {
+    transform: rotate(4deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .doll {
+    animation: none;
+  }
+}

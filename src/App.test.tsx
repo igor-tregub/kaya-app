@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, vi } from 'vitest';
 import { App } from './App';
 import { resetSignInRequired } from './lib/api';
+import { makeState } from './test-fixtures';
 
 const fetchMock = vi.fn();
 const json = (status: number, body: unknown) =>
@@ -21,7 +22,7 @@ afterEach(() => {
 });
 
 it('sets the winter theme and shows the balance once the state loads', async () => {
-  fetchMock.mockResolvedValue(json(200, { child: { id: 'c', name: 'Kaya' }, balance: 12, goal: null }));
+  fetchMock.mockResolvedValue(json(200, makeState({ balance: 12 })));
   render(<App />);
   expect(document.documentElement.dataset.theme).toBe('winter');
   expect(await screen.findByText('12')).toBeInTheDocument();
@@ -40,7 +41,7 @@ it('shows "No internet" with a working "Try again" button', async () => {
   render(<App />);
   expect(await screen.findByText('No internet', undefined, { timeout: 5000 })).toBeInTheDocument();
   fetchMock.mockReset();
-  fetchMock.mockResolvedValue(json(200, { child: { id: 'c', name: 'Kaya' }, balance: 3, goal: null }));
+  fetchMock.mockResolvedValue(json(200, makeState({ balance: 3 })));
   await userEvent.click(screen.getByRole('button', { name: /try again/i }));
   expect(await screen.findByText('3')).toBeInTheDocument();
 });
@@ -53,7 +54,7 @@ it('shows a friendly message on a server error', async () => {
 
 it('shows "Coming soon" with a Home button for a game that is not registered', async () => {
   window.history.pushState({}, '', '/game/nope');
-  fetchMock.mockResolvedValue(json(200, { child: { id: 'c', name: 'Kaya' }, balance: 12, goal: null }));
+  fetchMock.mockResolvedValue(json(200, makeState({ balance: 12 })));
   render(<App />);
   expect(await screen.findByText('Coming soon')).toBeInTheDocument();
   await userEvent.click(screen.getByRole('link', { name: /home/i }));
@@ -63,7 +64,7 @@ it('shows "Coming soon" with a Home button for a game that is not registered', a
 
 it('sends unknown URLs home', async () => {
   window.history.pushState({}, '', '/somewhere/odd');
-  fetchMock.mockResolvedValue(json(200, { child: { id: 'c', name: 'Kaya' }, balance: 12, goal: null }));
+  fetchMock.mockResolvedValue(json(200, makeState({ balance: 12 })));
   render(<App />);
   await waitFor(() => expect(window.location.pathname).toBe('/'));
 });

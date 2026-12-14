@@ -1,15 +1,102 @@
+/* Fixed to the screen: the page has nothing to scroll, and a drag can't rubber-band it. */
 .home {
-  max-width: var(--content-max);
-  margin: 0 auto;
-  padding: var(--space-6);
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  overscroll-behavior: none;
+  touch-action: pinch-zoom;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
+/* Landscape: card left, sign in the middle, Dad right; menu and "Add activity" in the bottom corners. */
+.overlay {
+  --gutter: var(--space-5);
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template: 'card sign dad' auto 'card . .' minmax(0, 1fr) 'bottom bottom bottom' auto / minmax(0, 1fr) minmax(0, 440px) minmax(0, 1fr);
+  column-gap: var(--space-4);
+  padding: calc(var(--safe-top) + var(--space-4)) calc(var(--safe-right) + var(--gutter))
+    calc(var(--safe-bottom) + var(--gutter)) calc(var(--safe-left) + var(--gutter));
+  pointer-events: none;
+}
+
+.sign > *,
+.card > *,
+.overlay button {
+  pointer-events: auto;
+}
+
+.sign {
+  grid-area: sign;
+  align-self: start;
+  padding-top: 6px;
+}
+
+.card {
+  grid-area: card;
+  align-self: start;
+  width: min(300px, 100%);
+  padding-top: 10px;
+}
+
+.dad {
+  grid-area: dad;
+  justify-self: end;
+}
+
+.bottom {
+  grid-area: bottom;
   display: flex;
-  flex-direction: column;
-  align-items: center;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.menu {
+  display: flex;
   gap: var(--space-4);
 }
 
-.balance {
-  font-size: var(--font-size-3xl);
-  font-weight: var(--font-weight-heavy);
-  color: var(--color-reward-text);
+/* Narrow landscape (phones, small windows): the sign sits between the card and the Dad button. */
+@media (orientation: landscape) and (max-width: 999px) {
+  .overlay {
+    grid-template-columns: clamp(190px, 27vw, 240px) minmax(0, 440px) auto;
+    justify-content: space-between;
+  }
+}
+
+@media (orientation: landscape) and (max-height: 559px) {
+  .overlay {
+    --gutter: var(--space-4);
+    padding-top: calc(var(--safe-top) + var(--space-2));
+  }
+}
+
+/* Portrait: the sign fills the width beside the Dad button, the card hangs under it. */
+@media (orientation: portrait) {
+  .overlay {
+    grid-template: 'sign dad' auto 'card card' minmax(0, 1fr) 'bottom bottom' auto / minmax(0, 1fr) auto;
+  }
+
+  .card {
+    width: min(300px, 52vw);
+    padding-top: var(--space-6);
+  }
+}
+
+@media (orientation: portrait) and (max-width: 699px) {
+  .overlay {
+    --gutter: var(--space-4);
+  }
+
+  .card {
+    padding-top: var(--space-5);
+  }
+
+  .menu {
+    gap: var(--space-3);
+  }
 }

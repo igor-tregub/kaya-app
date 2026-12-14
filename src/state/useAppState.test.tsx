@@ -4,6 +4,7 @@ import type { ReactNode } from 'react';
 import { afterEach, beforeEach, vi } from 'vitest';
 import { OfflineError, resetSignInRequired } from '../lib/api';
 import { createQueryClient } from '../lib/queryClient';
+import { StateRefresher } from './StateRefresher';
 import { useAppState, useRecordActivity } from './useAppState';
 
 const STATE = { child: { id: 'child-1', name: 'Kaya' }, balance: 7 };
@@ -19,6 +20,15 @@ function setup() {
     <QueryClientProvider client={client}>{children}</QueryClientProvider>
   );
   return { client, wrapper };
+}
+
+function withRefresher(Wrapper: ({ children }: { children: ReactNode }) => ReactNode) {
+  return ({ children }: { children: ReactNode }) => (
+    <Wrapper>
+      <StateRefresher />
+      {children}
+    </Wrapper>
+  );
 }
 
 const urls = () => fetchMock.mock.calls.map((c) => String(c[0]));
@@ -38,7 +48,7 @@ afterEach(() => {
 });
 
 it('fetches /api/state with today as a local date', async () => {
-  fetchMock.mockResolvedValue(json(200, STATE));
+  fetchMock.mockImplementation(() => Promise.resolve(json(200, STATE)));
   const { wrapper } = setup();
   const { result } = renderHook(() => useAppState(), { wrapper });
   await waitFor(() => expect(result.current.data).toEqual(STATE));
@@ -47,24 +57,28 @@ it('fetches /api/state with today as a local date', async () => {
 
 it('refetches with the new date at midnight', async () => {
   vi.setSystemTime(new Date(2026, 11, 11, 23, 59, 55));
-  fetchMock.mockResolvedValue(json(200, STATE));
+  fetchMock.mockImplementation(() => Promise.resolve(json(200, STATE)));
   const { wrapper } = setup();
-  const { result } = renderHook(() => useAppState(), { wrapper });
-  await waitFor(() => expect(result.current.data).toBeDefined());
+  const { result } = renderHook(() => ({ a: useAppState(), b: useAppState() }), { wrapper: withRefresher(wrapper) });
+  await waitFor(() => expect(result.current.a.data).toBeDefined());
   await act(() => vi.advanceTimersByTimeAsync(10_000));
   await waitFor(() => expect(urls()).toContain('/api/state?today=2026-12-12'));
+  expect(urls()).toHaveLength(2);
 });
 
 it('refetches with the new date when the app becomes visible after days', async () => {
-  fetchMock.mockResolvedValue(json(200, STATE));
+  fetchMock.mockImplementation(() => Promise.resolve(json(200, STATE)));
   const { wrapper } = setup();
-  const { result } = renderHook(() => useAppState(), { wrapper });
-  await waitFor(() => expect(result.current.data).toBeDefined());
+  const { result } = renderHook(() => ({ a: useAppState(), b: useAppState() }), { wrapper: withRefresher(wrapper) });
+  await waitFor(() => expect(result.current.a.data).toBeDefined());
   vi.setSystemTime(new Date(2026, 11, 14, 8, 0, 0));
   act(() => {
     document.dispatchEvent(new Event('visibilitychange'));
   });
   await waitFor(() => expect(urls()).toContain('/api/state?today=2026-12-14'));
+  await act(() => vi.advanceTimersByTimeAsync(2_000));
+  // One refetch for the wake-up, however many screens use the state.
+  expect(urls()).toEqual(['/api/state?today=2026-12-11', '/api/state?today=2026-12-14']);
 });
 
 it('fails with OfflineError at once when offline, retrying at most twice', async () => {
@@ -76,7 +90,7 @@ it('fails with OfflineError at once when offline, retrying at most twice', async
 });
 
 it('does not retry an ApiError', async () => {
-  fetchMock.mockResolvedValue(json(400, { error: 'invalid_date' }));
+  fetchMock.mockImplementation(() => Promise.resolve(json(400, { error: 'invalid_date' })));
   const { wrapper } = setup();
   const { result } = renderHook(() => useAppState(), { wrapper });
   await waitFor(() => expect(result.current.isError).toBe(true));

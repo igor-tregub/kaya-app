@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, vi } from 'vitest';
-import { ApiError, OfflineError, SignInError, api, resetSignInRequired, setFatherTokenSource } from './api';
+import { REQUEST_TIMEOUT_MS, ApiError, OfflineError, SignInError, api, resetSignInRequired, setFatherTokenSource } from './api';
 
 function respond(status: number, body: string | null, contentType = 'application/json') {
   return new Response(body, { status, headers: body === null ? {} : { 'Content-Type': contentType } });
@@ -119,4 +119,59 @@ it('sends no token header when there is no token', async () => {
   fetchMock.mockImplementation(() => Promise.resolve(respond(200, '{}')));
   await api('/api/father/goal', { father: true });
   expect(new Headers((fetchMock.mock.calls[0][1] as RequestInit).headers).has('X-Father-Token')).toBe(false);
+});
+
+it('accepts any JSON value on a 2xx answer, including arrays and null', async () => {
+  fetchMock.mockImplementationOnce(() => Promise.resolve(respond(200, '[1,2]')));
+  await expect(api('/api/x')).resolves.toEqual([1, 2]);
+  fetchMock.mockImplementationOnce(() => Promise.resolve(respond(200, 'null')));
+  await expect(api('/api/x')).resolves.toBeNull();
+});
+
+it('decides a 2xx login page by Content-Type, not by body shape', async () => {
+  fetchMock.mockResolvedValue(respond(200, '{"looks":"like json"}', 'text/html'));
+  await expect(api('/api/x')).rejects.toBeInstanceOf(SignInError);
+});
+
+it('throws OfflineError when the connection drops while reading the body', async () => {
+  const res = respond(200, '{}');
+  vi.spyOn(res, 'text').mockRejectedValue(new TypeError('network connection was lost'));
+  fetchMock.mockResolvedValue(res);
+  await expect(api('/api/state')).rejects.toBeInstanceOf(OfflineError);
+});
+
+describe('timeout', () => {
+  beforeEach(() => vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] }));
+  afterEach(() => vi.useRealTimers());
+
+  const hangUntilAborted = (signal: AbortSignal) =>
+    new Promise<never>((_, reject) =>
+      signal.addEventListener('abort', () => reject(new DOMException('Aborted', 'AbortError'))),
+    );
+
+  it('reports a request that never answers as OfflineError after 15 s', async () => {
+    fetchMock.mockImplementation((_url: string, init: RequestInit) => hangUntilAborted(init.signal!));
+    const result = api('/api/state').catch((e: unknown) => e);
+    await vi.advanceTimersByTimeAsync(REQUEST_TIMEOUT_MS - 1);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    await vi.advanceTimersByTimeAsync(1);
+    expect(await result).toBeInstanceOf(OfflineError);
+  });
+
+  it('also covers a body that never finishes', async () => {
+    const res = respond(200, '{}');
+    fetchMock.mockImplementation((_url: string, init: RequestInit) => {
+      vi.spyOn(res, 'text').mockImplementation(() => hangUntilAborted(init.signal!));
+      return Promise.resolve(res);
+    });
+    const result = api('/api/state').catch((e: unknown) => e);
+    await vi.advanceTimersByTimeAsync(REQUEST_TIMEOUT_MS);
+    expect(await result).toBeInstanceOf(OfflineError);
+  });
+
+  it('clears the timer after a normal answer', async () => {
+    fetchMock.mockResolvedValue(respond(200, '{}'));
+    await api('/api/state');
+    expect(vi.getTimerCount()).toBe(0);
+  });
 });

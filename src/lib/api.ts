@@ -63,14 +63,14 @@ export function resetSignInRequired(): void {
   listeners.forEach((l) => l());
 }
 
-function parseJsonObject(text: string): Record<string, unknown> | null {
+/** A request that takes longer than this (weak Wi-Fi) counts as offline. Saves carry a clientId, so retrying is safe. */
+export const REQUEST_TIMEOUT_MS = 15_000;
+
+function parseJson(text: string): unknown {
   try {
-    const value: unknown = JSON.parse(text);
-    return value !== null && typeof value === 'object' && !Array.isArray(value)
-      ? (value as Record<string, unknown>)
-      : null;
+    return JSON.parse(text);
   } catch {
-    return null;
+    return undefined;
   }
 }
 
@@ -89,21 +89,31 @@ export async function api<T>(
     if (token) headers.set('X-Father-Token', token);
   }
 
+  // One timeout covers the request and reading the body; a connection that drops
+  // half-way through the body fails as a TypeError.
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
   let res: Response;
+  let text: string;
   try {
     res = await fetch(path, {
       method: init.method ?? 'GET',
       headers,
       body: init.body === undefined ? undefined : JSON.stringify(init.body),
+      signal: controller.signal,
     });
+    text = res.status === 204 ? '' : await res.text();
   } catch (e) {
-    if (e instanceof TypeError) throw new OfflineError();
+    if (e instanceof TypeError || controller.signal.aborted) throw new OfflineError();
     throw e;
+  } finally {
+    clearTimeout(timer);
   }
 
   if (res.status === 204) return undefined as T;
-  const text = await res.text();
-  const body = parseJsonObject(text);
+  const isJson = (res.headers.get('Content-Type') ?? '').toLowerCase().includes('application/json');
+  const parsed = isJson ? parseJson(text) : undefined;
+  const body = parsed !== null && typeof parsed === 'object' && !Array.isArray(parsed) ? (parsed as Record<string, unknown>) : null;
   const code = typeof body?.error === 'string' ? body.error : null;
 
   if (!res.ok) {
@@ -113,15 +123,7 @@ export async function api<T>(
   }
 
   // A 2xx answer that is not JSON is a login page served in place of our API.
-  const parsed: unknown = body ?? (text.trim().startsWith('[') ? safeParse(text) : undefined);
-  if (parsed === undefined) throw requireSignIn();
+  if (!isJson) throw requireSignIn();
+  if (parsed === undefined) throw new ApiError(res.status, 'bad_response');
   return parsed as T;
-}
-
-function safeParse(text: string): unknown {
-  try {
-    return JSON.parse(text);
-  } catch {
-    return undefined;
-  }
 }

@@ -6,6 +6,7 @@ import { SignInScreen } from './features/signin/SignInScreen';
 import { getSignInRequired, subscribeSignInRequired } from './lib/api';
 import { createQueryClient } from './lib/queryClient';
 import { AppRoutes } from './routes';
+import { StateRefresher } from './state/StateRefresher';
 
 export function App() {
   const [client] = useState(createQueryClient);
@@ -20,6 +21,7 @@ export function App() {
 
   return (
     <QueryClientProvider client={client}>
+      <StateRefresher />
       <BrowserRouter>
         <AppRoutes />
       </BrowserRouter>

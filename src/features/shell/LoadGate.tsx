@@ -22,6 +22,10 @@ export function LoadGate({ children }: { children: (state: AppState) => ReactNod
     );
   }
 
+  return <LoadingView />;
+}
+
+export function LoadingView() {
   return (
     <div className={styles.skeleton} role="status" aria-label="Loading">
       <div className={styles.tile} />

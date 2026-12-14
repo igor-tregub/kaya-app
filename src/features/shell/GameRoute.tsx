@@ -1,7 +1,7 @@
 import { Suspense } from 'react';
 import { Link, useParams } from 'react-router';
 import { games } from '../registry';
-import styles from './LoadGate.module.css';
+import { LoadingView } from './LoadGate';
 import { MessageScreen, messageStyles } from './MessageScreen';
 
 export function GameRoute() {
@@ -19,7 +19,7 @@ export function GameRoute() {
   }
 
   return (
-    <Suspense fallback={<div className={styles.skeleton} role="status" aria-label="Loading" />}>
+    <Suspense fallback={<LoadingView />}>
       <game.Editor />
     </Suspense>
   );

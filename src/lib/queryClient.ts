@@ -13,6 +13,8 @@ export function createQueryClient(): QueryClient {
     defaultOptions: {
       queries: {
         networkMode: 'always',
+        // StateRefresher refetches when the app becomes visible; the built-in focus refetch would double it.
+        refetchOnWindowFocus: false,
         retry: (failureCount, error) => error instanceof OfflineError && failureCount < 2,
         retryDelay: (attempt) => 500 * 2 ** attempt,
       },

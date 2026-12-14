@@ -1,13 +1,28 @@
-import { useEffect } from 'react';
+import { QueryClientProvider } from '@tanstack/react-query';
+import { useEffect, useState, useSyncExternalStore } from 'react';
+import { BrowserRouter } from 'react-router';
 import { applyTheme } from '../design-system/tokens/tokens';
+import { SignInScreen } from './features/signin/SignInScreen';
+import { getSignInRequired, subscribeSignInRequired } from './lib/api';
+import { createQueryClient } from './lib/queryClient';
+import { AppRoutes } from './routes';
 
 export function App() {
+  const [client] = useState(createQueryClient);
+  const signInRequired = useSyncExternalStore(subscribeSignInRequired, getSignInRequired);
+
   // Guarantee the theme even when App is rendered without main.tsx.
-  useEffect(() => applyTheme('winter'), []);
+  useEffect(() => {
+    applyTheme('winter');
+  }, []);
+
+  if (signInRequired) return <SignInScreen />;
 
   return (
-    <main>
-      <h1>Kaya</h1>
-    </main>
+    <QueryClientProvider client={client}>
+      <BrowserRouter>
+        <AppRoutes />
+      </BrowserRouter>
+    </QueryClientProvider>
   );
 }

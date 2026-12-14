@@ -1,0 +1,16 @@
+.skeleton {
+  min-height: 100dvh;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  align-content: start;
+  gap: var(--space-5);
+  max-width: var(--content-max);
+  margin: 0 auto;
+  padding: var(--space-6);
+}
+
+.tile {
+  height: 160px;
+  border-radius: var(--radius-lg);
+  background: var(--color-surface-sunken);
+}

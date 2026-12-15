@@ -14,14 +14,16 @@
     {
       "binding": "DB",
       "database_name": "kaya",
-      // Placeholder that works for local dev and tests. Replace with the real id
-      // from `wrangler d1 create kaya` when deploying (see docs/deploy.md).
-      "database_id": "00000000-0000-0000-0000-000000000000",
+      // An identifier, not a secret. Local dev and tests use their own local database.
+      "database_id": "ce3699b4-0f53-44a6-801c-0adcc4dd8f4c",
       "migrations_dir": "migrations"
     }
   ],
   "observability": { "enabled": true },
   "vars": {
-    "FAMILY_ID": "family-1"
+    "FAMILY_ID": "family-1",
+    // Cloudflare Access: identifiers, not secrets (see docs/deploy.md, step 6).
+    "ACCESS_TEAM_DOMAIN": "pine-tree.cloudflareaccess.com",
+    "ACCESS_AUD": "bb2478b4e955938cde5aa3342877eae1e3d500995775034a79998110b8e7a2d8"
   }
 }

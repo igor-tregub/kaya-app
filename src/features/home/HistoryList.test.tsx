@@ -27,6 +27,20 @@ it('shows a friendly line when there is nothing yet', () => {
   expect(screen.queryByRole('button', { name: 'Show more' })).not.toBeInTheDocument();
 });
 
+it('names a climbing activity without its routes, on the card and in the sheet', async () => {
+  const climbing = makeActivity({
+    id: 'climb',
+    key: 'climbing',
+    name: 'Climbing',
+    details: { kind: 'routes', routes: [{ routeTypeId: 'rt-frog', name: 'Frog', points: 1, perRoutes: 1, count: 2 }] },
+  });
+  render(<HistoryList activities={[climbing, ...activities(4)]} />);
+  expect(screen.getByText('Climbing')).toBeInTheDocument();
+  await userEvent.click(screen.getByRole('button', { name: 'Show more' }));
+  expect(within(screen.getByRole('dialog')).getByText('Climbing')).toBeInTheDocument();
+  expect(screen.queryByText(/Frog/)).not.toBeInTheDocument();
+});
+
 describe('"Show more" only when there is more to see', () => {
   afterEach(() => vi.restoreAllMocks());
   const more = () => screen.queryByRole('button', { name: 'Show more' });

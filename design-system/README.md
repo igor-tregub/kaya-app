@@ -303,7 +303,7 @@ Pill with ⭐ and a number. `--color-reward` fill, `--color-text` number, `--rad
 
 One history entry (PRD Req 4).
 
-- Layout: activity emoji (📚 English, 🧗 Climbing) · title ("English" / "Climbing: 2× Frog, 1× 4b") · date ("Today", "Yesterday", "Mon 8 Dec") · `PointsBadge sm` "+3".
+- Layout: activity emoji (📚 English, 🧗 Climbing) · title ("English" / "Climbing"; only father mode adds the routes: "Climbing: 2× Frog, 1× 4b") · date ("Today", "Yesterday", "Mon 8 Dec") · `PointsBadge sm` "+3".
 - Height about 52 px (emoji 26 px plus padding); the rows are not tappable for the child, so they need not reach `--tap-min`. Father mode: tapping opens the edit sheet; a trailing ✏️ is shown.
 
 ### 4.7 Stepper

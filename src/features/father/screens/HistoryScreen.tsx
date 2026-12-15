@@ -49,7 +49,7 @@ export function HistoryScreen({ activityTypes }: { activityTypes: ActivityTypeDt
           {activities.map((activity) => (
             <li key={activity.id}>
               <button type="button" className={styles.row} onClick={() => setEditing(activity)}>
-                <ActivityRow activity={activity} now={now} />
+                <ActivityRow activity={activity} now={now} withRoutes />
                 <span aria-hidden="true">✏️</span>
               </button>
             </li>

@@ -2,7 +2,7 @@ import styles from './RoundButton.module.css';
 import snow from './snowcap.module.css';
 
 export interface RoundButtonProps {
-  variant: 'primary' | 'menu' | 'dad';
+  variant: 'menu' | 'dad';
   emoji: string;
   label: string;
   onClick: () => void;

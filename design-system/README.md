@@ -222,7 +222,7 @@ Child screens use three "materials" on top of the colour tokens. They are theme 
 | `--snowcap-image` | SVG data URI of a soft, lumpy snow cap | Placed on the top edge of signs, panels and round buttons |
 | `--game-outline` | 3 px, the darker shade of the fill | Chunky outline on game buttons |
 | `--game-highlight` | white at 35 %, inset top 40 % | Glossy top highlight on game buttons |
-| `--game-{primary,menu,dad}` / `-light` / `-edge` | berry, ice-blue, navy | RoundButton fill, lit centre, and outline + bottom edge |
+| `--game-{add,menu,dad}` / `-light` / `-edge` | pine, ice-blue, navy | RoundButton and AddActivityPlank fill, lit centre, and outline + bottom edge |
 | `--material-rope`, `--material-wood-shade`, `--material-wood-groove`, `--material-ice-glow`, `--game-reward-light` | — | Small parts: sign ropes, text shade on wood, track groove, ice inner glow, top of the gold bar |
 
 Rules: text on ice uses `--color-text`; text on wood uses `--color-text-on-wood`. Snow caps are decoration (`aria-hidden`). Father mode uses none of the materials.
@@ -450,7 +450,11 @@ Frosted-ice panel over the scene for recent activities (3 rows, "Show more" expa
 
 ### 4.22 RoundButton
 
-Big round game button over the scene: 88 px (`--tap-comfort` + ring), fill colour + `--game-outline` + `--game-highlight` + small snow cap, emoji 44 px with a label below on a small ice pill. Variants: primary (berry, "➕ Add activity"), menu (ice-blue, 👗 / 🎄), dad (navy, 👨, smaller: 64 px).
+Big round game button over the scene: 88 px (`--tap-comfort` + ring), fill colour + `--game-outline` + `--game-highlight` + small snow cap, emoji 44 px with a label below on a small ice pill. Variants: menu (ice-blue, 👗 / 🎄), dad (navy, 👨, smaller: 64 px).
+
+### 4.23 AddActivityPlank
+
+The main button of the home screen: a pine-green plank "+ Add activity" with a snow cap, hanging on two ropes from the GoalSign. `--game-add`, `--game-add-edge`, `--game-highlight`, `--radius-md`, height `--tap-comfort` (phones `--tap-min`). On narrow portrait screens it has no ropes and the label may take two lines.
 
 ---
 
@@ -460,8 +464,9 @@ Big round game button over the scene: 88 px (`--tap-comfort` + ring), fill colou
 
 The Scene (4.19) fills the screen; overlays respect safe areas.
 
-- `wide` (iPad landscape): GoalSign top-centre; FrostCard with recent activities top-left; Dad RoundButton top-right; menu RoundButtons (👗 🎄) bottom-left; primary RoundButton "➕ Add activity" bottom-right. Doll and tree stand in the middle of the clearing.
-- `regular` (iPad portrait) and `compact` (phones): GoalSign top, full width minus gutters; Dad button top-right corner; scene cropped around doll and tree; FrostCard hangs under the GoalSign (in portrait the doll stands lower and the card must not cover her), as in the approved sample; "➕ Add activity" bottom-right.
+- `wide` (iPad landscape): GoalSign top-centre; FrostCard with recent activities top-left; Dad RoundButton top-right; menu RoundButtons (👗 🎄) bottom-left; AddActivityPlank under the GoalSign. Doll and tree stand in the middle of the clearing.
+- `regular` (iPad portrait) and `compact` (phones): GoalSign top, full width minus gutters; Dad button top-right corner; scene cropped around doll and tree; FrostCard hangs under the GoalSign (in portrait the doll stands lower and the card must not cover her); AddActivityPlank under the GoalSign, beside the FrostCard.
+- "Add activity" was moved from the bottom-right corner on 2026-12-15, to be close to the goal and the activities; [style-sample.html](style-sample.html) still shows the old place.
 - Overlays never cover the doll's face or the tree's star (keep-out zones defined in scene coordinates in the art manifest).
 
 ### 5.2 Record activity

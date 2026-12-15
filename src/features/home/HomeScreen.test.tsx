@@ -104,6 +104,14 @@ it('"Add activity" opens the record sheet from the activity types in the state',
   expect(within(dialog).getByRole('button', { name: 'English' })).toBeInTheDocument();
 });
 
+it('puts "Add activity" right after the goal and before the activities, not with the games', () => {
+  setup();
+  const add = screen.getByRole('button', { name: 'Add activity' });
+  const follows = Node.DOCUMENT_POSITION_FOLLOWING;
+  expect(screen.getByTestId('goal-sign').compareDocumentPosition(add) & follows).toBeTruthy();
+  expect(add.compareDocumentPosition(screen.getByRole('region', { name: 'Recent activities' })) & follows).toBeTruthy();
+});
+
 it('hands "Dad" to its callback, and it is harmless without one', () => {
   const onDad = vi.fn();
   const { view } = setup({}, { onDad });

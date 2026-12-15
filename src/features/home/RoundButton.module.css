@@ -39,14 +39,6 @@
   --glyph: 44px;
 }
 
-.primary {
-  --light: var(--game-primary-light);
-  --fill: var(--game-primary);
-  --edge: var(--game-primary-edge);
-  --disc: 104px;
-  --glyph: 72px;
-}
-
 .dad {
   --light: var(--game-dad-light);
   --fill: var(--game-dad);
@@ -71,18 +63,5 @@
   .menu {
     --disc: 76px;
     --glyph: 38px;
-  }
-
-  .primary {
-    --disc: 88px;
-    --glyph: 60px;
-  }
-}
-
-/* The narrowest split view: "Add activity" takes two lines. */
-@media (max-width: 374px) {
-  .label {
-    white-space: normal;
-    max-width: min-content;
   }
 }

@@ -16,13 +16,13 @@
   animation-play-state: paused !important;
 }
 
-/* Landscape: card left, sign in the middle, Dad right; menu and "Add activity" in the bottom corners. */
+/* Landscape: card left, sign in the middle, with the "Add activity" plank under it, Dad right; menu in the bottom corner. */
 .overlay {
   --gutter: var(--space-5);
   position: absolute;
   inset: 0;
   display: grid;
-  grid-template: 'card sign dad' auto 'card . .' minmax(0, 1fr) 'bottom bottom bottom' auto / minmax(0, 1fr) minmax(0, 440px) minmax(0, 1fr);
+  grid-template: 'card sign dad' auto 'card add dad' minmax(0, 1fr) 'menu menu menu' auto / minmax(0, 1fr) minmax(0, 440px) minmax(0, 1fr);
   column-gap: var(--space-4);
   padding: calc(var(--safe-top) + var(--space-4)) calc(var(--safe-right) + var(--gutter))
     calc(var(--safe-bottom) + var(--gutter)) calc(var(--safe-left) + var(--gutter));
@@ -50,18 +50,17 @@
 
 .dad {
   grid-area: dad;
+  align-self: start;
   justify-self: end;
 }
 
-.bottom {
-  grid-area: bottom;
-  display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: var(--space-3);
+.add {
+  grid-area: add;
+  place-self: start center;
 }
 
 .menu {
+  grid-area: menu;
   display: flex;
   gap: var(--space-4);
 }
@@ -81,14 +80,14 @@
   }
 }
 
-/* Portrait: the sign fills the width beside the Dad button, the card hangs under it. */
+/* Portrait: the sign fills the width beside the Dad button, the card and the plank hang under it. */
 @media (orientation: portrait) {
   .overlay {
-    grid-template: 'sign dad' auto 'card card' minmax(0, 1fr) 'bottom bottom' auto / minmax(0, 1fr) auto;
+    grid-template: 'sign sign dad' auto 'card add add' minmax(0, 1fr) 'menu menu menu' auto / min(300px, 52vw) minmax(0, 1fr) auto;
   }
 
   .card {
-    width: min(300px, 52vw);
+    width: 100%;
     padding-top: var(--space-6);
   }
 }

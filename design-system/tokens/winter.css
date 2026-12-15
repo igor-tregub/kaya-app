@@ -120,10 +120,10 @@
   --material-ice-glow: rgb(255 255 255 / 0.8);
   --game-outline-width: 3px;
   --game-highlight: linear-gradient(180deg, rgb(255 255 255 / 0.38) 0%, rgb(255 255 255 / 0) 45%);
-  /* Round game buttons: lit centre, fill, outline and bottom edge */
-  --game-primary-light: #ef5866;
-  --game-primary: var(--color-primary);
-  --game-primary-edge: var(--color-primary-edge);
+  /* Game buttons: lit centre, fill, outline and bottom edge */
+  --game-add-light: #4f9a78;
+  --game-add: var(--winter-pine-500);
+  --game-add-edge: var(--winter-pine-700);
   --game-menu-light: #5aa0e0;
   --game-menu: #2c5fa0;
   --game-menu-edge: #1f4c85;

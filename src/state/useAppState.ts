@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { z } from 'zod';
 import { toIsoDate } from '../../shared/dates';
 import type { createActivitySchema } from '../../shared/schemas';
-import type { ActivityDto, AppState, Character, Tree } from '../../shared/types';
+import type { ActivityDto, AppState } from '../../shared/types';
 import { api } from '../lib/api';
 
 export type CreateActivityInput = z.infer<typeof createActivitySchema>;
@@ -31,19 +31,17 @@ export function useRecordActivity() {
   );
 }
 
-export function useSaveCharacter() {
-  return useStateMutation((character: Character) =>
-    api<Character>('/api/character', { method: 'PUT', body: character }),
-  );
-}
-
-export function useSaveTree() {
+/** Saves what a game has made and shows it at once, without waiting for the next state. */
+function useSaveInState<K extends 'tree' | 'character'>(key: K) {
   const client = useQueryClient();
-  return useStateMutation(async (tree: Tree) => {
-    const saved = await api<Tree>('/api/tree', { method: 'PUT', body: tree });
-    // An answer still on its way could bring the old tree back for a moment.
+  return useStateMutation(async (value: AppState[K]) => {
+    const saved = await api<AppState[K]>(`/api/${key}`, { method: 'PUT', body: value });
+    // An answer still on its way could bring the old one back for a moment.
     await client.cancelQueries({ queryKey: ['state'] });
-    client.setQueryData<AppState>(['state'], (state) => state && { ...state, tree: saved });
+    client.setQueryData<AppState>(['state'], (state) => state && { ...state, [key]: saved });
     return saved;
   });
 }
+
+export const useSaveCharacter = () => useSaveInState('character');
+export const useSaveTree = () => useSaveInState('tree');

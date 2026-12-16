@@ -1,4 +1,4 @@
-/** Everything that can hang on the tree. The ids are stored with a saved tree: never rename or remove one. */
+/** Everything that can hang on the tree, and everything she can wear. The ids are stored with what she saves: never rename or remove one. */
 
 /** Value: how many parts of the bubble can be painted (the ball, then its pattern). */
 export const patterns = {
@@ -98,6 +98,75 @@ export const colors = [
   'silver',
 ] as const;
 export type ColorId = (typeof colors)[number];
+
+/** Everything she can wear, 12 of each kind. */
+export const clothes = {
+  hat: [
+    'beanie',
+    'santa-hat',
+    'crown',
+    'cap',
+    'bow',
+    'cowboy-hat',
+    'top-hat',
+    'flower-crown',
+    'earmuffs',
+    'helmet',
+    'beret',
+    'party-hat',
+  ],
+  glasses: [
+    'round',
+    'heart',
+    'star',
+    'sunglasses',
+    'cat-eye',
+    'square',
+    'ski-goggles',
+    '3d-glasses',
+    'monocle',
+    'aviator',
+    'swim-goggles',
+    'funny-glasses',
+  ],
+  dress: [
+    'party-dress',
+    'snow-dress',
+    'tutu',
+    'elf-dress',
+    'sun-dress',
+    'star-dress',
+    'winter-coat',
+    'swimsuit',
+    'leotard',
+    'striped-dress',
+    'polka-dot-dress',
+    'princess-dress',
+  ],
+  shoes: [
+    'sneakers',
+    'boots',
+    'ballet-shoes',
+    'rain-boots',
+    'ice-skates',
+    'sandals',
+    'slippers',
+    'climbing-shoes',
+    'party-shoes',
+    'fluffy-boots',
+    'sport-shoes',
+    'star-shoes',
+  ],
+} as const;
+export type Slot = keyof typeof clothes;
+export const slots = Object.keys(clothes) as Slot[];
+export type ClothesId<S extends Slot = Slot> = (typeof clothes)[S][number];
+
+/** "round" alone says nothing: "round glasses". But "ski goggles", "monocle". */
+export const clothesLabel = (slot: Slot, id: ClothesId): string => {
+  const label = id.replaceAll('-', ' ');
+  return slot === 'glasses' && !/glasses|goggles|monocle/.test(label) ? `${label} glasses` : label;
+};
 
 /** The English name of an item, as it is shown and spoken: "tinsel-gold-red" → "gold red". */
 export const labelOf = (id: string): string => id.replace(/^(tinsel|garland)-/, '').replaceAll('-', ' ');

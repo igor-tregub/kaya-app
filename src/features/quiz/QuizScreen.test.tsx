@@ -158,13 +158,13 @@ it('shows no written word on the cards before she answers', async () => {
   expect(visibleWords()).toHaveLength(4);
 });
 
-it('the doll wears what Kaya saved, or the starter outfit', async () => {
+it('the doll wears exactly what the state says, also nothing', async () => {
   const worn = () => [...document.querySelectorAll('image[href*="/clothes/"]')].map((i) => i.getAttribute('href'));
-  const { view } = await open({ character: { name: '', hat: 'crown', glasses: null, dress: 'party-dress', shoes: null } });
+  const { view } = await open({ character: { hat: 'crown', glasses: null, dress: 'party-dress', shoes: null } });
   expect(worn()).toEqual(['/art/clothes/dress/party-dress.svg', '/art/clothes/hat/crown.svg']);
   view.unmount();
-  await open();
-  expect(worn()).toContain('/art/clothes/hat/santa-hat.svg');
+  await open({ character: { hat: null, glasses: null, dress: null, shoes: null } });
+  expect(worn()).toEqual([]);
 });
 
 it('says nothing more after leaving in the pause after a right answer', async () => {

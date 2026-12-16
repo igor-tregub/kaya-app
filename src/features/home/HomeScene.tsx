@@ -9,7 +9,6 @@ import styles from './HomeScene.module.css';
 import { SceneDoll } from './SceneDoll';
 import { fitActors, type OverlayEdges } from './sceneFit';
 import { SceneTree } from './SceneTree';
-import { withStarterOutfit } from './starterOutfit';
 
 const scene = sceneArt[defaultTheme];
 /** The hop and the jiggle play this long before the game opens. */
@@ -123,7 +122,7 @@ export function HomeScene({ state, overlays, onDollTap, onTreeTap }: HomeScenePr
           </g>
           <g transform={slotTransform(dollArt.base, scene.dollSlot)}>
             <SceneButton label="Dress up" onTap={() => tap('doll', onDollTap)}>
-              <SceneDoll character={withStarterOutfit(state.character)} pose={tapped === 'doll' ? 'hop' : 'idle'} />
+              <SceneDoll character={state.character} pose={tapped === 'doll' ? 'hop' : 'idle'} />
             </SceneButton>
           </g>
         </g>

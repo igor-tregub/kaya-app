@@ -1,7 +1,8 @@
 import { eq, and, isNotNull, sql } from 'drizzle-orm';
 import { Hono } from 'hono';
+import { readCharacter } from '../../shared/character';
 import { utcDayOffset } from '../../shared/dates';
-import type { AppState, Character, Tree } from '../../shared/types';
+import type { AppState, Tree } from '../../shared/types';
 import { initialPin } from '../auth/pin';
 import { getDb } from '../db/client';
 import { activities, activityTypes, children, families, goals, routeTypes, wordProgress } from '../db/schema';
@@ -72,7 +73,7 @@ stateRoute.get('/', async (c) => {
     activityTypes: activityTypeDtos,
     // A later date comes from a device whose day is ahead: nothing is left to do today either.
     needsDailyQuiz: child.lastDailyQuizDate === null || child.lastDailyQuizDate < today,
-    character: JSON.parse(child.characterJson) as Character,
+    character: readCharacter(child.characterJson),
     tree: JSON.parse(child.treeJson) as Tree,
     wordsMastered: mastered?.n ?? 0,
     pinIsSet: Boolean(family?.pinHash) || initialPin(env) !== null,

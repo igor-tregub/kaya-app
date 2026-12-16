@@ -1,5 +1,5 @@
 import type { ThemeId } from '../../design-system/tokens/tokens';
-import { garlands, type GarlandId, type OrnamentId, ornaments, type StarId, stars, type TinselId, tinsels } from '../../shared/catalog';
+import { garlands, type GarlandId, type OrnamentId, ornaments, type Slot, type StarId, stars, type TinselId, tinsels } from '../../shared/catalog';
 
 /** One picture file on a fixed canvas. `anchor` is the point of the canvas that is put on a slot. */
 export type ArtRef = { src: string; width: number; height: number; anchor: { x: number; y: number } };
@@ -23,7 +23,7 @@ export type SceneArt = {
   room: ArtRef[];
 };
 
-export type Slot = 'hat' | 'glasses' | 'dress' | 'shoes';
+export type { Slot } from '../../shared/catalog';
 export type ClothesRef = ArtRef & { label: string };
 
 const PLACEHOLDER_SRC = '/art/placeholder.svg';

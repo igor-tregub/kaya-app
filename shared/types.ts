@@ -1,5 +1,7 @@
+import type { Character } from './character';
 import type { Tree } from './tree';
 
+export type { Character } from './character';
 export type { HangingItem, Tree } from './tree';
 
 export type RouteSnapshot = { routeTypeId: string; name: string; points: number; perRoutes: number; count: number };
@@ -31,14 +33,6 @@ export type ActivityTypeDto = {
 };
 
 export type GoalDto = { name: string; cost: number };
-
-export type Character = {
-  name: string;
-  hat: string | null;
-  glasses: string | null;
-  dress: string | null;
-  shoes: string | null;
-};
 
 export type AppState = {
   child: { id: string; name: string };

@@ -7,7 +7,6 @@ import { sendAnswer } from '../../state/useQuiz';
 import { SceneBackdrop } from '../home/HomeScene';
 import { RoundButton } from '../home/RoundButton';
 import { type DollPose, SceneDoll } from '../home/SceneDoll';
-import { withStarterOutfit } from '../home/starterOutfit';
 import { LightString } from './LightString';
 import { QuizCard, type QuizCardState } from './QuizCard';
 import styles from './QuizScreen.module.css';
@@ -123,7 +122,7 @@ export default function QuizScreen({ target, startLit = 0, character, paused = f
         </div>
         <div className={styles.doll} aria-hidden="true">
           <svg viewBox="0 0 400 800">
-            <SceneDoll character={withStarterOutfit(character)} pose={pose} />
+            <SceneDoll character={character} pose={pose} />
           </svg>
         </div>
         {phase === 'question' && question && (

@@ -1,8 +1,9 @@
 /**
  * Puts one picture per quiz word into public/quiz and fills in `image` and `source` in shared/words.json.
- * Hand-drawn pictures (art/quiz-custom) win over Fluent Emoji ones. Pictures already there are kept.
+ * Hand-drawn pictures (art/quiz-custom) win over Fluent Emoji ones. Every run
+ * downloads all of them, so a word whose Fluent name changed never keeps its old picture.
  *
- *   npx tsx scripts/fetch-fluent-emoji.ts [--force]   --force downloads everything again
+ *   npx tsx scripts/fetch-fluent-emoji.ts
  */
 import { copyFile, mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
@@ -16,7 +17,6 @@ const wordsFile = path.join(root, 'shared/words.json');
 const customDir = path.join(root, 'art/quiz-custom');
 const outDir = path.join(root, 'public/quiz');
 const missingFile = path.join(root, 'docs/missing-quiz-images.md');
-const force = process.argv.includes('--force');
 
 const svgNames = async (dir: string) => new Set((await readdir(dir)).filter((name) => name.endsWith('.svg')));
 
@@ -34,7 +34,6 @@ async function download(fluent: string): Promise<string | null> {
 await mkdir(outDir, { recursive: true });
 const words = JSON.parse(await readFile(wordsFile, 'utf8')) as WordEntry[];
 const custom = await svgNames(customDir);
-const present = await svgNames(outDir);
 
 async function fill(entry: WordEntry) {
   const name = `${entry.id}.svg`;
@@ -45,11 +44,9 @@ async function fill(entry: WordEntry) {
     await copyFile(path.join(customDir, name), target);
     entry.source = 'custom';
   } else if (entry.fluent !== null) {
-    if (force || !present.has(name)) {
-      const svg = await download(entry.fluent);
-      if (svg === null) return;
-      await writeFile(target, svg);
-    }
+    const svg = await download(entry.fluent);
+    if (svg === null) return;
+    await writeFile(target, svg);
     entry.source = 'fluent';
   } else return;
   entry.image = `/quiz/${name}`;

@@ -200,6 +200,52 @@ it('asks only words whose pictures have loaded', async () => {
   }
 });
 
+it('starts only when whole themes have loaded, so the wrong cards always fit the right one', async () => {
+  const some = new Set<string>();
+  const add = (...ids: string[]) => ids.forEach((id) => some.add(`/quiz/${id}.svg`));
+  // 14 pictures, but only a few of each theme.
+  add('dog', 'cat', 'apple', 'banana', 'dress', 'coat', 'bell', 'star', 'football', 'goal', 'door', 'bed', 'kite', 'robot');
+  vi.mocked(isPictureLoaded).mockImplementation((src) => some.has(src));
+  const arrive: (() => void)[] = [];
+  vi.mocked(loadPicture).mockImplementation(() => new Promise((resolve) => arrive.push(() => resolve(true))));
+  await open({ target: 10 });
+  arrive.shift()!();
+  await wait(10);
+  expect(button(/start/i)).toHaveAttribute('aria-busy', 'true');
+
+  add('cow', 'pig', 'fox', 'owl', 'bee', 'ant', 'bat', 'hen', 'duck', 'lion');
+  arrive.shift()!();
+  await wait(10);
+  fireEvent.click(button(/start/i));
+  const animals = ['dog', 'cat', 'cow', 'pig', 'fox', 'owl', 'bee', 'ant', 'bat', 'hen', 'duck', 'lion'];
+  for (let i = 0; i < 9; i++) {
+    for (const card of cards()) expect(animals).toContain(card.getAttribute('aria-label'));
+    tapRight();
+    await wait(1500);
+  }
+});
+
+it('waits with the next question while Dad enters his PIN', async () => {
+  const { view } = await start();
+  const quizWith = (paused: boolean) => (
+    <QueryClientProvider client={createQueryClient()}>
+      <QuizScreen target={3} character={makeState().character} onLit={vi.fn()} onDone={vi.fn()} onDad={vi.fn()} paused={paused} />
+    </QueryClientProvider>
+  );
+  tapRight();
+  vi.mocked(speak).mockClear();
+  const before = signText();
+  view.rerender(quizWith(true));
+  await wait(5000);
+  expect(signText()).toBe(before);
+  expect(visibleWords()).toHaveLength(4);
+  expect(speak).not.toHaveBeenCalled();
+  view.rerender(quizWith(false));
+  await wait(1500);
+  expect(visibleWords()).toEqual([]);
+  expect(speak).toHaveBeenCalledTimes(1);
+});
+
 it('gives up instead of waiting for ever when the pictures do not come', async () => {
   vi.spyOn(console, 'error').mockImplementation(() => {});
   vi.mocked(loadPicture).mockResolvedValue(false);

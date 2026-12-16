@@ -4,6 +4,7 @@ import { resetSignInRequired } from '../../lib/api';
 import { path, setupTestApp, tearDownTestApp } from '../father/testApp';
 import { offline, type TestServer } from '../father/testServer';
 import { STORAGE_KEY } from '../record/pendingSave';
+import { BONUS_QUIZ_KEY } from './bonusQuizStorage';
 import { DAILY_QUIZ_KEY } from './dailyQuizStore';
 import { bulbCount, litBulbs, signText, tapRight } from './quizTestKit';
 
@@ -236,6 +237,108 @@ it('a save from the toast does not interrupt a quiz on the screen; its celebrati
   noQuiz();
 });
 
+describe('after the quiz could not load', () => {
+  async function failOnce() {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    crash.now = true;
+    const app = setupTestApp(dailyDue);
+    app.open();
+    await home();
+    crash.now = false;
+    await wait(3000);
+    noQuiz();
+    return app;
+  }
+
+  it('it is tried again when the internet returns', async () => {
+    await failOnce();
+    act(() => void window.dispatchEvent(new Event('online')));
+    await quiz();
+  });
+
+  it('it is tried again after the next save', async () => {
+    const app = await failOnce();
+    await saveEnglish(app);
+    await app.saved('Saved! ⭐ +2');
+    await wait(1200);
+    await quiz();
+  });
+
+  it('it is tried again the next day', async () => {
+    const app = await failOnce();
+    vi.setSystemTime(new Date(2026, 11, 12, 9, 0, 0));
+    app.hide();
+    app.hide(false);
+    await quiz();
+  });
+});
+
+describe('a bonus quiz she has not finished', () => {
+  async function saveAndPlay(app: App, rightAnswers: number) {
+    app.open();
+    await saveEnglish(app);
+    await app.saved('Saved! ⭐ +2');
+    await wait(1200);
+    await quiz();
+    await play(app, rightAnswers);
+  }
+
+  it('is still there, with its lights, after the app was closed', async () => {
+    const app = setupTestApp();
+    await saveAndPlay(app, 1);
+    reload(app);
+    await quiz();
+    expect([litBulbs(), bulbCount()]).toEqual([1, 3]);
+    await play(app, 2);
+    await app.tap(/continue/i);
+    await home();
+    reload(app);
+    await home();
+    await wait(2000);
+    noQuiz();
+  });
+
+  it('stays away after Dad skipped it, also when the app is opened again', async () => {
+    const app = setupTestApp();
+    await saveAndPlay(app, 1);
+    await app.tap('Dad');
+    await app.typePin('1234');
+    await app.tap('Skip quiz');
+    await app.tap('Done');
+    await home();
+    reload(app);
+    await home();
+    await wait(2000);
+    noQuiz();
+  });
+
+  it('is followed by another one when something is saved meanwhile', async () => {
+    const app = setupTestApp();
+    localStorage.setItem(
+      STORAGE_KEY,
+      JSON.stringify({ clientId: 'c-1', activityTypeId: 'at-english', date: '2026-12-10', balanceBefore: 0, title: '📚 English' }),
+    );
+    localStorage.setItem(BONUS_QUIZ_KEY, JSON.stringify({ lit: 0, again: false }));
+    app.open();
+    await quiz();
+    await play(app, 2);
+    await app.user.click(within(app.toast()).getByRole('button', { name: 'Try again 🔄' }));
+    await app.saved('Saved! ⭐ +2');
+    expect(litBulbs()).toBe(2);
+    tapRight();
+    await wait(1500);
+    await app.tap(/continue/i);
+    await wait(1300);
+    expect(signText()).toBe('Word time!');
+    expect([litBulbs(), bulbCount()]).toEqual([0, 3]);
+    await play(app, 3);
+    await app.tap(/continue/i);
+    await home();
+    await wait(2000);
+    noQuiz();
+  });
+});
+
 describe('Dad', () => {
   const card = () => screen.findByRole('region', { name: 'English quiz: not finished yet' });
 
@@ -305,6 +408,31 @@ describe('goal celebration', () => {
     await app.tapIn('Goal reached!', /continue/i);
     await quiz();
     expect(bulbCount()).toBe(3);
+  });
+
+  it('does not come any more once Dad has given the present', async () => {
+    const app = setupTestApp((s) => {
+      s.goal = { name: 'Lego', cost: 2 };
+    });
+    localStorage.setItem(
+      STORAGE_KEY,
+      JSON.stringify({ clientId: 'c-1', activityTypeId: 'at-english', date: '2026-12-10', balanceBefore: 0, title: '📚 English' }),
+    );
+    await app.openAsFather();
+    await screen.findByText(/Not saved yet: /);
+    await app.user.click(screen.getAllByRole('button', { name: 'Try again 🔄' })[0]!);
+    await app.saved('Saved! ⭐ +2');
+    await screen.findByText('Lego: 2 of 2 ⭐');
+    await wait(1300);
+    await app.follow(/^goal/i);
+    await app.tap(/present given/i);
+    const confirm = await screen.findByRole('dialog');
+    await app.user.click(within(confirm).getByRole('button', { name: /present given|yes|given/i }));
+    await waitFor(() => expect(app.server.goal).toBeNull());
+    await wait(100);
+    await app.tap('Done');
+    await quiz();
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 
   it.each([

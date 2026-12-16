@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { pickQuestion, playableWords, type QuizWord, type WordEntry, type WordProgress } from '../../../shared/quiz';
+import { pickQuestion, playableWords, type QuizWord, type Theme, type WordEntry, type WordProgress } from '../../../shared/quiz';
 import wordsJson from '../../../shared/words.json';
 import { isPictureLoaded, loadPicture } from '../../lib/loadPicture';
 import { useWordProgress } from '../../state/useQuiz';
@@ -15,7 +15,17 @@ const MINIMUM = 4;
 const PROGRESS_WAIT_MS = 2000;
 const PICTURES_WAIT_MS = 15_000;
 
-const loadedWords = () => words.filter((w) => isPictureLoaded(w.image));
+/**
+ * The words whose pictures are here, from themes with enough of them: the wrong cards have to come from the
+ * theme of the right one. Only if no theme has enough, everything that is here.
+ */
+function loadedWords(): { list: QuizWord[]; wholeThemes: boolean } {
+  const loaded = words.filter((w) => isPictureLoaded(w.image));
+  const perTheme = new Map<Theme, number>();
+  for (const { theme } of loaded) perTheme.set(theme, (perTheme.get(theme) ?? 0) + 1);
+  const list = loaded.filter((w) => perTheme.get(w.theme)! >= MINIMUM);
+  return list.length > 0 ? { list, wholeThemes: true } : { list: loaded, wholeThemes: false };
+}
 
 /**
  * Chooses words for this quiz (the ones she needs most first) and loads their pictures ahead, so a question
@@ -55,19 +65,21 @@ export function useQuizPictures(): {
     }
 
     let active = true;
-    const settle = (atLeast: number, otherwise: 'loading' | 'failed') => {
-      if (!active) return;
-      const enough = loadedWords().length >= atLeast;
-      setStatus((before) => (before === 'ready' || enough ? 'ready' : otherwise));
+    const onArrival = () => {
+      const { list, wholeThemes } = loadedWords();
+      if (active && wholeThemes && list.length >= ENOUGH) setStatus('ready');
     };
-    const requests = [...chosen].map((src) => loadPicture(src).then(() => settle(ENOUGH, 'loading')));
-    void Promise.all(requests).then(() => settle(MINIMUM, 'failed'));
-    const timer = setTimeout(() => settle(MINIMUM, 'failed'), PICTURES_WAIT_MS);
+    // Nothing more to wait for: make do with what is here.
+    const decide = () => {
+      if (active) setStatus((before) => (before === 'ready' || loadedWords().list.length >= MINIMUM ? 'ready' : 'failed'));
+    };
+    void Promise.all([...chosen].map((src) => loadPicture(src).then(onArrival))).then(decide);
+    const timer = setTimeout(decide, PICTURES_WAIT_MS);
     return () => {
       active = false;
       clearTimeout(timer);
     };
   }, [progressSettled, progress]);
 
-  return { status, available: loadedWords, progress };
+  return { status, available: () => loadedWords().list, progress };
 }

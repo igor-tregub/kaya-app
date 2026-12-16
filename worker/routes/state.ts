@@ -70,7 +70,8 @@ stateRoute.get('/', async (c) => {
     goal: goal ?? null,
     recent: recent.map(toDto),
     activityTypes: activityTypeDtos,
-    needsDailyQuiz: child.lastDailyQuizDate !== today,
+    // A later date comes from a device whose day is ahead: nothing is left to do today either.
+    needsDailyQuiz: child.lastDailyQuizDate === null || child.lastDailyQuizDate < today,
     character: JSON.parse(child.characterJson) as Character,
     tree: JSON.parse(child.treeJson) as Tree,
     wordsMastered: mastered?.n ?? 0,

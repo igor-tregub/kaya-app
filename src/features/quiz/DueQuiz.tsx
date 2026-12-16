@@ -1,4 +1,4 @@
-import { Component, lazy, type ReactNode, Suspense, useEffect } from 'react';
+import { Component, lazy, type ReactNode, Suspense, useEffect, useState } from 'react';
 import type { Character } from '../../../shared/types';
 import { QUIZ_TARGET_AFTER_SAVE, QUIZ_TARGET_DAILY } from '../registry';
 import { LoadingView } from '../shell/LoadGate';
@@ -7,28 +7,38 @@ import { useQuizGate } from './QuizProvider';
 const LOAD_TIMEOUT_MS = 15_000;
 
 /** Loaded on demand, so the word list stays out of the first download. Very slow counts as failed. */
-const QuizScreen = lazy(() =>
-  Promise.race([
-    import('./QuizScreen'),
-    new Promise<never>((_, reject) => setTimeout(() => reject(new Error('The quiz took too long to load')), LOAD_TIMEOUT_MS)),
-  ]),
-);
+const loadQuizScreen = () =>
+  lazy(() =>
+    Promise.race([
+      import('./QuizScreen'),
+      new Promise<never>((_, reject) => setTimeout(() => reject(new Error('The quiz took too long to load')), LOAD_TIMEOUT_MS)),
+    ]),
+  );
+/** `lazy` remembers a failure for ever, so after one it is replaced and the next quiz loads again. */
+let currentQuizScreen = loadQuizScreen();
 
 /** The quiz that is due now. Whatever goes wrong in it, Kaya gets her home screen. */
-export function DueQuiz({ character, onDad }: { character: Character; onDad: () => void }) {
+export function DueQuiz({ character, paused, onDad }: { character: Character; paused: boolean; onDad: () => void }) {
+  const [QuizScreen] = useState(() => currentQuizScreen);
   const { due, lit, setLit, finish, fail, setShowing } = useQuizGate();
   useEffect(() => {
     setShowing(true);
     return () => setShowing(false);
   }, [setShowing]);
 
+  const failed = () => {
+    currentQuizScreen = loadQuizScreen();
+    fail();
+  };
+
   return (
-    <QuizBoundary onFail={fail}>
+    <QuizBoundary onFail={failed}>
       <Suspense fallback={<LoadingView />}>
         <QuizScreen
           target={due === 'daily' ? QUIZ_TARGET_DAILY : QUIZ_TARGET_AFTER_SAVE}
           startLit={lit}
           character={character}
+          paused={paused}
           onLit={setLit}
           onDone={finish}
           onDad={onDad}

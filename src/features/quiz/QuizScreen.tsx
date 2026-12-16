@@ -23,6 +23,8 @@ export interface QuizScreenProps {
   /** Bulbs already lit, when the quiz was interrupted before. */
   startLit?: number;
   character: Character;
+  /** Holds back the next question, while Dad enters his PIN. */
+  paused?: boolean;
   /** After each right answer, with the number of bulbs now lit. */
   onLit: (lit: number) => void;
   /** "Continue", after the last right answer. */
@@ -34,7 +36,7 @@ export interface QuizScreenProps {
  * The English quiz (design-system 4.10, 4.11, 5.3). It has no way out for Kaya but finishing it: that is
  * the rule. Throws when there is nothing to ask; whoever shows it falls back to the home screen.
  */
-export default function QuizScreen({ target, startLit = 0, character, onLit, onDone, onDad }: QuizScreenProps) {
+export default function QuizScreen({ target, startLit = 0, character, paused = false, onLit, onDone, onDad }: QuizScreenProps) {
   const signId = useId();
   const { status, available, progress } = useQuizPictures();
   const [phase, setPhase] = useState<'start' | 'question' | 'finished'>(startLit >= target ? 'finished' : 'start');
@@ -42,15 +44,9 @@ export default function QuizScreen({ target, startLit = 0, character, onLit, onD
   const [question, setQuestion] = useState<Question | null>(null);
   const [pickedId, setPickedId] = useState<string | null>(null);
   const asked = useRef<string[]>([]);
-  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
 
-  useEffect(
-    () => () => {
-      clearTimeout(timer.current);
-      stopSpeaking();
-    },
-    [],
-  );
+  // Nothing is said about a screen she has left.
+  useEffect(() => () => stopSpeaking(), []);
 
   if (status === 'failed' && phase === 'start') throw new Error('No quiz pictures could be loaded');
 
@@ -82,8 +78,17 @@ export default function QuizScreen({ target, startLit = 0, character, onLit, onD
     const nowLit = lit + 1;
     setLit(nowLit);
     onLit(nowLit);
-    timer.current = setTimeout(nowLit >= target ? finish : ask, NEXT_AFTER_MS);
   }
+
+  // After a right answer the quiz goes on by itself.
+  const goOn = useRef(() => {});
+  goOn.current = lit >= target ? finish : ask;
+  const advancing = phase === 'question' && right && !paused;
+  useEffect(() => {
+    if (!advancing) return;
+    const timer = setTimeout(() => goOn.current(), NEXT_AFTER_MS);
+    return () => clearTimeout(timer);
+  }, [advancing]);
 
   function cardState(id: string): QuizCardState {
     if (!answered) return 'idle';

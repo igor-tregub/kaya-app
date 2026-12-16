@@ -47,6 +47,13 @@ it('a late answer for yesterday does not undo today', async () => {
   expect((await state()).needsDailyQuiz).toBe(false);
 });
 
+it('a day finished under a date one ahead does not make today due again', async () => {
+  await complete('2026-12-12');
+  expect((await state()).needsDailyQuiz).toBe(false);
+  expect((await complete(TODAY)).status).toBe(204);
+  expect((await state('2026-12-12')).needsDailyQuiz).toBe(false);
+});
+
 it.each(['2026-12-08', '2026-12-14', '2026-02-30', 'today'])('refuses the daily date %s', async (date) => {
   const res = await complete(date);
   expect(res.status).toBe(400);

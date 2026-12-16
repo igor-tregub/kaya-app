@@ -22,20 +22,22 @@ export interface HomeScreenProps {
   state: AppState;
   /** Opens father mode. */
   onDad?: () => void;
+  /** The PinPad is open over this screen. */
+  dadAsking?: boolean;
 }
 
 /** The main screen, or the quiz in its place while one is due. An open record sheet and the celebration come first. */
-export function HomeScreen({ state, onDad = nothingYet }: HomeScreenProps) {
+export function HomeScreen({ state, onDad = nothingYet, dadAsking = false }: HomeScreenProps) {
   const [adding, setAdding] = useState(false);
   const { sheetRequested } = usePendingSave();
   useEffect(() => {
     if (sheetRequested) setAdding(true);
   }, [sheetRequested]);
 
-  const { due, showing, holding, goalReached, celebrated } = useQuizGate();
+  const { due, round, showing, holding, goalReached, celebrated } = useQuizGate();
   const free = !adding && !holding;
   const quizNow = due !== null && !adding && (showing || (free && !goalReached));
-  if (quizNow) return <DueQuiz key={due} character={state.character} onDad={onDad} />;
+  if (quizNow) return <DueQuiz key={`${due}-${round}`} character={state.character} paused={dadAsking} onDad={onDad} />;
 
   return (
     <>

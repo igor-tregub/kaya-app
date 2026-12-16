@@ -486,7 +486,7 @@ Sheet (game look, Back in the header on step 2) → step 1 choose type (two larg
 
 Daily first-open quiz uses the same screen with a target of 10. It never opens over the "Add activity" window, in Dad mode or in a game.
 
-**No way out but finishing:** there is no close button. The round Dad button sits top-right, as on the home screen: PIN → Dad menu, where the card "English quiz: not finished yet" offers "Skip quiz". Without that tap the quiz is back when he leaves. Lit bulbs of the daily quiz are kept; the question is a new one. If the quiz can't load, the home screen opens.
+**No way out but finishing:** there is no close button. The round Dad button sits top-right, as on the home screen: PIN → Dad menu, where the card "English quiz: not finished yet" offers "Skip quiz". Without that tap the quiz is back when he leaves. Lit bulbs are kept, also when the app is closed; the question is a new one. While the PinPad is open the quiz does not move on. If the quiz can't load, the home screen opens.
 
 **Main button** (Start, Next, Continue): pine green (`--game-add*`), like the "Add activity" plank. The red in quiz-sample.html is outdated.
 

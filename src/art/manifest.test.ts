@@ -1,3 +1,4 @@
+import { Resvg } from '@resvg/resvg-js';
 import { clothes, garlands, ornaments, slots, stars, tinsels } from '../../shared/catalog';
 import { bareCrop, canvas, clothesArt, clothesThumb, dollArt, missingArt, placeholderArt, sceneArt, treeArt } from './manifest';
 
@@ -85,6 +86,20 @@ it('has a thumbnail inside the doll canvas for all clothes, and uses every file 
   for (const { x, y, w, h } of [...thumbs.map(({ crop }) => crop), ...Object.values(bareCrop)]) {
     expect(Math.min(x, y, 400 - x - w, 800 - y - h)).toBeGreaterThanOrEqual(0);
   }
+});
+
+it('shows every thing whole in the wardrobe', () => {
+  const sources = import.meta.glob<string>('/public/art/clothes/*/*.svg', { eager: true, query: '?raw', import: 'default' });
+  const cut = slots.flatMap((slot) =>
+    clothes[slot].filter((id) => {
+      const { art, crop } = clothesThumb(slot, id);
+      const drawn = new Resvg(sources[`/public${art.src}`]!, { font: { loadSystemFonts: false } }).getBBox()!;
+      const x2 = Math.min(400, drawn.x + drawn.width);
+      const y2 = Math.min(800, drawn.y + drawn.height);
+      return Math.max(0, drawn.x) < crop.x || Math.max(0, drawn.y) < crop.y || x2 > crop.x + crop.w || y2 > crop.y + crop.h;
+    }),
+  );
+  expect(cut).toEqual([]);
 });
 
 it('draws every tree picture on the canvas of its group, without text', () => {

@@ -111,16 +111,20 @@ export const bareCrop: Record<Slot, Rect> = {
 const thumbCrop: Record<Slot, Rect> = {
   hat: { x: 30, y: 0, w: 350, h: 240 },
   glasses: { x: 44, y: 142, w: 312, h: 186 },
-  dress: { x: 36, y: 346, w: 328, h: 350 },
+  dress: { x: 36, y: 344, w: 328, h: 356 },
   shoes: { x: 98, y: 664, w: 204, h: 136 },
 };
 /** Things that are much smaller or reach further than the others of their kind. */
 const ownCrop: Partial<Record<ClothesId, Rect>> = {
+  'cowboy-hat': { x: 2, y: 0, w: 396, h: 240 },
+  'top-hat': { x: 20, y: 0, w: 360, h: 240 },
+  beret: { x: 16, y: 0, w: 380, h: 240 },
   earmuffs: { x: 2, y: 36, w: 396, h: 258 },
   helmet: { x: 30, y: 0, w: 340, h: 370 },
-  'party-hat': { x: 90, y: 0, w: 220, h: 160 },
+  'party-hat': { x: 90, y: 0, w: 232, h: 170 },
   'funny-glasses': { x: 44, y: 142, w: 312, h: 206 },
   monocle: { x: 152, y: 172, w: 206, h: 246 },
+  'princess-dress': { x: 30, y: 346, w: 340, h: 362 },
 };
 /** Dresses whose file paints the doll's arms or shoulders, too: on the hanger they have a file without her. */
 const withSkin: ClothesId<'dress'>[] = ['snow-dress', 'sun-dress', 'star-dress', 'swimsuit', 'leotard', 'polka-dot-dress', 'princess-dress'];

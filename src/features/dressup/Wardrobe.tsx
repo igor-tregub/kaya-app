@@ -1,4 +1,4 @@
-import { memo, useState } from 'react';
+import { memo, useEffect, useState } from 'react';
 import { clothes, type ClothesId, clothesLabel, type Slot, slots } from '../../../shared/catalog';
 import type { Character } from '../../../shared/character';
 import { ArtImage } from '../../art/ArtImage';
@@ -54,6 +54,13 @@ export const Wardrobe = memo(function Wardrobe({ character, onWear }: WardrobePr
 });
 
 function Shelf({ slot, worn, onWear }: { slot: Slot; worn: ClothesId | null; onWear: WardrobeProps['onWear'] }) {
+  // Dresses with a file of their own for the hanger: the one for the doll is loaded now, so that it is there when tapped.
+  useEffect(() => {
+    for (const [id, { src }] of Object.entries(clothesArt[slot])) {
+      if (src !== clothesThumb(slot, id as ClothesId).art.src) new Image().src = src;
+    }
+  }, [slot]);
+
   const cells: (ClothesId | null)[] = [null, ...clothes[slot]];
   const name = (id: ClothesId | null) => (id === null ? NOTHING[slot] : clothesLabel(slot, id));
   const choose = (index: number) => {

@@ -1,5 +1,6 @@
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, vi } from 'vitest';
+import { clothes } from '../../../shared/catalog';
 import { type Character, STARTER_OUTFIT } from '../../../shared/character';
 import { speak } from '../../lib/speech';
 import { path, setupTestApp, tearDownTestApp } from '../father/testApp';
@@ -91,6 +92,17 @@ describe('dressing', () => {
     fireEvent.load(onDoll('party-dress'));
     expect(onDoll('party-dress')).toBeVisible();
     expect(worn()).toEqual(['dress/party-dress', 'shoes/fluffy-boots', 'hat/santa-hat']);
+  });
+
+  it('loads every dress for the doll when the dresses are opened, not only when one is tapped', async () => {
+    const requested: string[] = [];
+    vi.stubGlobal('Image', class { set src(value: string) { requested.push(value); } });
+    const app = await open();
+    expect(requested).toEqual([]);
+    await app.tab('Dresses');
+    expect(requested).toContain('/art/clothes/dress/princess-dress.svg');
+    const ready = new Set([...requested, ...[...document.querySelectorAll('[role=radio] image')].map((i) => i.getAttribute('href'))]);
+    for (const id of clothes.dress) expect(ready, id).toContain(`/art/clothes/dress/${id}.svg`);
   });
 
   it('works with the arrow keys', async () => {
@@ -189,6 +201,29 @@ describe('leaving', () => {
     await waitFor(() => expect(app.server.character).toEqual(STARTER_OUTFIT));
     await waitFor(() => expect(localStorage.getItem('kaya.characterRestore')).toBeNull());
     expect(app.server.callsTo('PUT /api/tree')).toEqual([]);
+  });
+
+  it('the old clothes are still brought back when the tree is saved before a fresh state has come', async () => {
+    const app = await open(STARTER_OUTFIT, (server) => (server.script[PUT] = ['lost answer']));
+    await app.wear('crown');
+    await app.user.click(app.save());
+    await app.noInternet();
+    app.server.script['GET /api/state'] = Array.from({ length: 20 }, offline);
+    await app.tap('Home');
+    await app.tapIn('Keep your changes?', "Don't save");
+    await act(() => vi.advanceTimersByTimeAsync(5000));
+    await app.tap('Tree');
+    await screen.findByRole('region', { name: 'Ornament box' });
+    await act(() => vi.advanceTimersByTimeAsync(5000));
+    await app.tab('Star');
+    await app.user.click(app.choice('red star'));
+    app.server.script['GET /api/state'] = ['hold'];
+    await app.user.click(app.save());
+    await waitFor(() => expect(app.server.tree.star).toBe('red-star'));
+    await act(() => vi.advanceTimersByTimeAsync(500));
+    act(() => app.server.release());
+    await waitFor(() => expect(app.server.character).toEqual(STARTER_OUTFIT));
+    expect(app.server.tree.star).toBe('red-star');
   });
 
   it('unsaved clothes are on again after the app was closed', async () => {

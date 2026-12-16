@@ -38,7 +38,9 @@ export function useSaveGame<K extends 'tree' | 'character'>(key: K) {
     const saved = await api<AppState[K]>(`/api/${key}`, { method: 'PUT', body: value });
     // An answer still on its way could bring the old one back for a moment.
     await client.cancelQueries({ queryKey: ['state'] });
-    client.setQueryData<AppState>(['state'], (state) => state && { ...state, [key]: saved });
+    // The rest of it is as old as before, and has to say so: GameRestorer waits for a fresh state.
+    const updatedAt = client.getQueryState(['state'])?.dataUpdatedAt;
+    client.setQueryData<AppState>(['state'], (state) => state && { ...state, [key]: saved }, { updatedAt });
     return saved;
   });
 }

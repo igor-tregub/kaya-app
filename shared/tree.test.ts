@@ -1,6 +1,6 @@
 import { encodePaint, MAX_PAINT_CHARS, PAINT_PIXELS } from './paint';
 import { labelOf } from './catalog';
-import { EMPTY_TREE, freeSpot, FREE_SPOTS, type HangingItem, isInsideTree, type Tree, TREE_LIMITS, TREE_OUTLINE, validateTree } from './tree';
+import { EMPTY_TREE, freeSpot, FREE_SPOTS, type HangingItem, isInsideTree, knownTree, type Tree, TREE_LIMITS, TREE_OUTLINE, validateTree } from './tree';
 
 const layer = (color = 0) => new Uint8Array(PAINT_PIXELS).fill(color);
 const bell = (uid: string, x = 0.5, y = 0.5): HangingItem => ({ uid, kind: 'ornament', ornament: 'bell', size: 'large', x, y });
@@ -100,4 +100,13 @@ describe('validateTree', () => {
   ])('refuses: %s', (_name, tree, error) => {
     expect(errorOf(tree)).toBe(error);
   });
+});
+
+it('knownTree keeps everything it knows and drops the rest, so the result can always be saved', () => {
+  const tree: Tree = { star: 'red-star', hanging: [bell('a'), bubble(null)], tinsel: [null, 'tinsel-red', null], garland: [null, null, 'garland-red'] };
+  expect(knownTree(tree)).toEqual(tree);
+  const later = {
+    star: 'laser', hanging: [{ ...bell('x'), ornament: 'robot' }, bell('a')], tinsel: ['tinsel-red', 'tinsel-x', null], garland: ['y', null, null],
+  } as unknown as Tree;
+  expect(knownTree(later)).toEqual({ star: null, hanging: [bell('a')], tinsel: ['tinsel-red', null, null], garland: [null, null, null] });
 });

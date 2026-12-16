@@ -1,7 +1,7 @@
 import type { MouseEvent, ReactNode } from 'react';
 import styles from './Button.module.css';
 
-export type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'danger' | 'father';
+export type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'danger' | 'father' | 'game';
 
 export interface ButtonProps {
   variant?: ButtonVariant;

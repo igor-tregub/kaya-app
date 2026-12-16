@@ -173,3 +173,22 @@ export function validateTree(t: unknown): { ok: true; tree: Tree } | { ok: false
     throw e;
   }
 }
+
+/** A saved tree without the items this version of the app doesn't know, so that it can be edited and saved again. */
+export function knownTree(tree: Tree): Tree {
+  const keep = <T>(read: () => T): T[] => {
+    try {
+      return [read()];
+    } catch {
+      return [];
+    }
+  };
+  const rows = <T extends string>(row: unknown, catalog: readonly T[]) =>
+    Array.from({ length: TREE_LIMITS.rows }, (_, i) => keep(() => idOrNull((row as unknown[])[i], catalog))[0] ?? null);
+  return {
+    star: keep(() => idOrNull(tree.star, stars))[0] ?? null,
+    hanging: tree.hanging.flatMap((item) => keep(() => hangingFrom(item))),
+    tinsel: rows(tree.tinsel, tinsels),
+    garland: rows(tree.garland, garlands),
+  };
+}

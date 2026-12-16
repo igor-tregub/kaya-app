@@ -40,6 +40,7 @@ it('points only to files that exist', () => {
     ...Object.values(clothesArt).flatMap((items) => Object.values(items)),
     treeArt.tree,
     ...[treeArt.stars, treeArt.ornaments, treeArt.tinsel, treeArt.garland].flatMap((g) => Object.values(g).flat()),
+    ...Object.values(treeArt.icons),
     placeholderArt(canvas.star),
   ];
   expect(refs.map((r) => r.src).filter((src) => !files.has(src))).toEqual([]);
@@ -65,11 +66,11 @@ it('has a picture for everything that can hang on the tree', () => {
 
 it('draws every tree picture on the canvas of its group, without text', () => {
   const sources = import.meta.glob<string>('/public/art/tree/*/*.svg', { eager: true, query: '?raw', import: 'default' });
-  const box = { stars: '0 0 200 200', ornaments: '0 0 100 120', tinsel: '0 0 1000 1200', garland: '0 0 1000 1200' };
-  expect(Object.keys(sources)).toHaveLength(12 + 12 + 36 + 36);
+  const box = { icons: 'width="100" height="100"', stars: '0 0 200 200', ornaments: '0 0 100 120', tinsel: '0 0 1000 1200', garland: '0 0 1000 1200' };
+  expect(Object.keys(sources)).toHaveLength(3 + 12 + 12 + 36 + 36);
   for (const [file, svg] of Object.entries(sources)) {
     const group = file.split('/')[4] as keyof typeof box;
-    expect(svg, file).toContain(`viewBox="${box[group]}"`);
+    expect(svg, file).toContain(box[group]);
     expect(svg, file).not.toContain('<text');
   }
 });

@@ -426,7 +426,8 @@ For the Christmas tree game (PRD Req 11). Reference: [tree-sample.html](tree-sam
 - **PaintStudio:** pop-up "Paint your bubble!" (frosted ice, snow cap) with one bubble as big as the screen allows, 12 round paints (the chosen one has a green ring), ↩ Undo, 🧽 Wash, ✔ Done and ✕. The colour follows the finger; a round brush shows where. A stroke stays in the part where it began, so the pattern stays sharp. A pointing finger shows the movement until the first stroke. Done hangs the bubble on a free spot.
 - **TreeCanvas:** hanging items drop only inside the tree outline; outside, they fly back with `--ease-bounce`. Items are lifted while dragged (scale 1.1, shadow) and shown above the finger. Pointer Events with `touch-action: none`, not HTML5 drag-and-drop, which is unreliable on iPad Safari. The star snaps to the top, tinsel and lights to 3 fixed rows each.
 - **Tap on an item:** 🎨 Paint (bubbles), ➖ Smaller / ➕ Bigger, 🗑️ Remove. A tap takes the nearest item, with a reach of at least 30 px.
-- **Full:** at 30 bubbles and ornaments together, both type buttons show "Full", the box wiggles, and nothing is added.
+- **Full:** at 30 bubbles and ornaments together, both type buttons show "Full", the box says "The tree is full! Take something off first." and wiggles, and nothing is added.
+- **Questions** (Clear, leaving with changes, throwing a painting away): a game sheet with two big answers, the recommended one pine green (`Button` variant `game`).
 - Buttons over the scene: 🏠 Home and 🧹 Clear top-left, ✔ Save (pine green, off without changes) top-right.
 
 ### 4.19 Scene
@@ -585,7 +586,7 @@ Every piece is its own file on a fixed canvas, so any SVG can later be replaced 
 | Ornaments | `art/tree/ornaments/<id>.svg` | 100 × 120 | hook (50, 0); body centre (50, 65) |
 | Stars | `art/tree/stars/<id>.svg` | 200 × 200 | bottom (100, 190), placed on the tree's star point |
 
-Bubbles are drawn in code (React SVG): 12 patterns with the child's own painting on top.
+Bubbles are drawn in code (`src/art/bubbleArt.ts`, React SVG): 12 patterns, each a list of polygons, with the child's own painting on top. The three icons of the ornament box that are not decorations themselves are in `art/tree/icons/` (100 × 100). `scripts/draw-tree-rows.ts` draws all tinsels and lights.
 
 ### 9.3 Manifest
 

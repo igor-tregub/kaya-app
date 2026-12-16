@@ -45,11 +45,11 @@ export function PlainBall({ pattern, r }: Pick<BubbleItem, 'pattern'> & { r: num
 }
 
 /** Shading, outline and reflections over a ball of radius `r`. */
-export function BallShine({ r, gloss }: { r: number; gloss: string }) {
+export function BallShine({ r, gloss, outline = 3 }: { r: number; gloss: string; outline?: number }) {
   const { shine, shade } = bubbleColors;
   return (
     <g pointerEvents="none">
-      <circle r={r} fill={`url(#${gloss})`} stroke={shade} strokeOpacity="0.25" strokeWidth="3" />
+      <circle r={r} fill={`url(#${gloss})`} stroke={shade} strokeOpacity="0.25" strokeWidth={outline} />
       <ellipse
         rx={r * 0.28}
         ry={r * 0.16}

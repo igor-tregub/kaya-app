@@ -1,0 +1,21 @@
+.sheet {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+}
+
+.drag {
+  cursor: grab;
+}
+
+.item {
+  fill: transparent;
+  outline: none;
+}
+
+.item:focus-visible {
+  stroke: var(--color-focus);
+  stroke-width: 6px;
+}

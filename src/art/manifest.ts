@@ -36,6 +36,7 @@ export const canvas = {
   doll: { width: 400, height: 800, anchor: { x: 200, y: 790 } },
   tree: { width: 1000, height: 1200, anchor: { x: 500, y: 1180 } },
   ornament: { width: 100, height: 120, anchor: { x: 50, y: 0 } },
+  icon: { width: 100, height: 100, anchor: { x: 50, y: 50 } },
   star: { width: 200, height: 200, anchor: { x: 100, y: 190 } },
 } as const satisfies Record<string, Canvas>;
 
@@ -104,6 +105,8 @@ export const treeArt: {
   /** Rows 1–3, top to bottom. */
   tinsel: Record<TinselId, ArtRef[]>;
   garland: Record<GarlandId, ArtRef[]>;
+  /** For the type buttons of the ornament box. */
+  icons: Record<'bubbles' | 'tinsel' | 'lights', ArtRef>;
 } = {
   tree: art(canvas.tree, 'tree/tree.svg'),
   starPoint: { x: 500, y: 110 },
@@ -111,6 +114,7 @@ export const treeArt: {
   ornaments: forEach(ornaments, (id) => art(canvas.ornament, `tree/ornaments/${id}.svg`)),
   tinsel: forEach(tinsels, (id) => treeRows('tinsel', id)),
   garland: forEach(garlands, (id) => treeRows('garland', id)),
+  icons: forEach(['bubbles', 'tinsel', 'lights'], (id) => art(canvas.icon, `tree/icons/${id}.svg`)),
 };
 
 type Catalog = Record<string, Record<string, ArtRef | ArtRef[]>>;

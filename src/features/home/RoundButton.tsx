@@ -2,7 +2,8 @@ import styles from './RoundButton.module.css';
 import snow from './snowcap.module.css';
 
 export interface RoundButtonProps {
-  variant: 'menu' | 'dad';
+  /** `tool`: the menu look in the size of the Dad button; on phones its label is only read out. */
+  variant: 'menu' | 'dad' | 'tool';
   emoji: string;
   label: string;
   onClick: () => void;

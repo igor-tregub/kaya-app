@@ -68,14 +68,25 @@ export function stroke(layer: Uint8Array, from: Point, to: Point, radius: number
   }
 }
 
+/** The big picture on the screen, which is sharper than the stored layers. It follows every change. */
+export interface Surface {
+  dab(part: Part, from: Point, to: Point, color: number): void;
+  fill(part: Part, color: number): void;
+  clear(): void;
+  /** For Undo. */
+  save(): unknown;
+  restore(saved: never): void;
+}
+
+type Step = { layers: Uint8Array[]; picture: unknown };
+
 /** One bubble being painted: its layers, the stroke under the finger, and what Undo brings back. */
 export class Painting {
   readonly pattern: PatternId;
   layers: Uint8Array[];
-  private history: Uint8Array[][] = [];
-  private current: { last: Point; part: Part | null; color: number; before: Uint8Array[] } | null = null;
-  /** Goes up with every change. */
-  version = 0;
+  surface: Surface | null = null;
+  private history: Step[] = [];
+  private current: { last: Point; part: Part | null; color: number; before: Step } | null = null;
 
   constructor(pattern: PatternId, paint: string | null) {
     this.pattern = pattern;
@@ -83,11 +94,10 @@ export class Painting {
   }
 
   private blank = () => Array.from({ length: patterns[this.pattern] }, () => new Uint8Array(PAINT_PIXELS));
-  private copy = () => this.layers.map((layer) => layer.slice());
-  private remember(before: Uint8Array[]) {
+  private copy = (): Step => ({ layers: this.layers.map((layer) => layer.slice()), picture: this.surface?.save() });
+  private remember(before: Step) {
     this.history.push(before);
     if (this.history.length > UNDO_STEPS) this.history.shift();
-    this.version++;
   }
 
   get isWhite() {
@@ -127,7 +137,7 @@ export class Painting {
   private dab(from: Point, to: Point) {
     const { part, color } = this.current!;
     stroke(this.layers[part!]!, from, to, BRUSH_RADIUS, color);
-    this.version++;
+    this.surface?.dab(part!, from, to, color - 1);
   }
 
   /** The finger is up, or the system took the touch away: what is painted stays. */
@@ -141,20 +151,22 @@ export class Painting {
   fill(part: Part, color: number): void {
     const before = this.copy();
     this.layers[part]!.fill(color + 1);
+    this.surface?.fill(part, color);
     this.remember(before);
   }
 
   wash(): void {
     const before = this.copy();
     this.layers = this.blank();
+    this.surface?.clear();
     this.remember(before);
   }
 
   undo(): void {
     const before = this.history.pop();
     if (!before) return;
-    this.layers = before;
-    this.version++;
+    this.layers = before.layers;
+    this.surface?.restore(before.picture as never);
   }
 
   toPaint(): string | null {
@@ -167,9 +179,9 @@ export function colorsIn(pattern: PatternId, paint: string | null): (typeof colo
   const layers = paint && decodePaint(paint, patterns[pattern]);
   if (!layers) return ['white'];
   const seen = new Map<number, number>();
-  // Every fourth pixel is enough to name the colours.
-  for (let y = 2; y < PAINT_SIZE; y += 4) {
-    for (let x = 2; x < PAINT_SIZE; x += 4) {
+  // Every eighth pixel is enough to name the colours.
+  for (let y = 4; y < PAINT_SIZE; y += 8) {
+    for (let x = 4; x < PAINT_SIZE; x += 8) {
       const part = partAtPoint(pattern, { x: ((x + 0.5) / PAINT_SIZE) * 2 - 1, y: ((y + 0.5) / PAINT_SIZE) * 2 - 1 });
       if (part === null) continue;
       const color = layers[part]![y * PAINT_SIZE + x]! || colors.indexOf('white') + 1;

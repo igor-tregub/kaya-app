@@ -45,7 +45,7 @@ const sameGoal = (a: GoalDto, b: GoalDto | null) => a.name === b?.name && a.cost
 /** Decides when a quiz is due. Mounted above the router, so no screen change can lose one. */
 export function QuizProvider({ children }: { children: ReactNode }) {
   const client = useQueryClient();
-  const { data: state, dataUpdatedAt } = useAppState();
+  const { data: state, dataUpdatedAt, isFetchedAfterMount, failureCount, isError } = useAppState();
   const { store: saves } = usePendingSave();
   const today = useToday();
 
@@ -80,8 +80,11 @@ export function QuizProvider({ children }: { children: ReactNode }) {
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   useEffect(() => () => clearTimeout(timer.current), []);
 
-  // Without internet the state may be from another day: then a new daily quiz is due, whatever it says.
-  const needsDaily = state !== undefined && (state.needsDailyQuiz || toIsoDate(new Date(dataUpdatedAt)) < today);
+  // The remembered state may be out of date (the quiz was done on another device), so the server is asked first. If it
+  // can't be reached and the state is from another day, a new daily quiz is due, whatever that state says.
+  const failed = isError || failureCount > 0;
+  const fromBefore = toIsoDate(new Date(dataUpdatedAt)) < today;
+  const needsDaily = state !== undefined && (isFetchedAfterMount || failed) && (state.needsDailyQuiz || (fromBefore && failed));
 
   let due: QuizGate['due'] = null;
   if (failedOn !== today) {

@@ -5,8 +5,19 @@ const JUST_OPENED_MS = 10_000;
 
 export type Updates = ReturnType<typeof createUpdates>;
 
-const reloadWhenTakenOver = () =>
-  navigator.serviceWorker.addEventListener('controllerchange', () => window.location.reload(), { once: true });
+/** The page as this file needs it. */
+const browserPage = {
+  reload: () => window.location.reload(),
+  /** Calls the listener whenever a version takes over this page; `hadOne`: it ran under another one before. */
+  onTakenOver(listener: (hadOne: boolean) => void) {
+    if (!('serviceWorker' in navigator)) return;
+    let hadOne = navigator.serviceWorker.controller !== null;
+    navigator.serviceWorker.addEventListener('controllerchange', () => {
+      listener(hadOne);
+      hadOne = true;
+    });
+  },
+};
 
 /**
  * The service worker keeps the whole app on the device. A new version is fetched beside the old one and waits;
@@ -15,20 +26,22 @@ const reloadWhenTakenOver = () =>
 export function createUpdates({
   register,
   now = Date.now,
-  reloadAfter = reloadWhenTakenOver,
+  page = browserPage,
 }: {
   /** `registerSW` of `virtual:pwa-register`. */
   register: (options: RegisterSWOptions) => (reloadPage?: boolean) => Promise<void>;
   now?: () => number;
-  /** Arranges for the page to load again once the new version has taken over. */
-  reloadAfter?: () => void;
+  page?: typeof browserPage;
 }) {
   let registration: ServiceWorkerRegistration | undefined;
   let waiting = false;
   let started = false;
+  /** Another window has started a new version: the files of the one running here are gone. */
+  let replaced = false;
   let openedAt = now();
   let untouched = true;
   const listeners = new Set<() => void>();
+  const tell = () => listeners.forEach((l) => l());
 
   const takeOver = register({
     onRegisteredSW: (_url, found) => {
@@ -36,12 +49,19 @@ export function createUpdates({
     },
     onNeedRefresh: () => {
       waiting = true;
-      listeners.forEach((l) => l());
+      tell();
     },
-    // Its own reload is left out when the first version was installed in this same session; ours is not.
+    // Its own reload is left out when the first version was installed in this same session; ours (below) is not.
     onNeedReload: () => {},
     // No service worker (private window, expired login): the app works as a normal web page.
     onRegisterError: () => {},
+  });
+
+  page.onTakenOver((hadOne) => {
+    if (started) return page.reload();
+    if (!hadOne) return;
+    replaced = true;
+    tell();
   });
 
   return {
@@ -60,12 +80,12 @@ export function createUpdates({
     },
     waiting: () => waiting,
     /** `quiet`: the home screen with nothing open and nothing under way. */
-    mayStart: (quiet: boolean) => waiting && !started && quiet && untouched && now() - openedAt <= JUST_OPENED_MS,
+    mayStart: (quiet: boolean) => (waiting || replaced) && !started && quiet && untouched && now() - openedAt <= JUST_OPENED_MS,
     /** The new version takes over and the page loads again. */
     start() {
-      if (!waiting || started) return;
+      if (!(waiting || replaced) || started) return;
       started = true;
-      reloadAfter();
+      if (replaced) return page.reload();
       void takeOver();
     },
     subscribe(listener: () => void) {

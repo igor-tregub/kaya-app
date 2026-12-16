@@ -5,18 +5,19 @@ function setup() {
   let time = 100_000;
   let options!: Parameters<Parameters<typeof createUpdates>[0]['register']>[0];
   const takeOver = vi.fn(async () => {});
-  const reloadAfter = vi.fn();
+  const reload = vi.fn();
+  let changed!: (hadOne: boolean) => void;
   const updates = createUpdates({
     register: (given) => {
       options = given;
       return takeOver;
     },
     now: () => time,
-    reloadAfter,
+    page: { reload, onTakenOver: (listener) => (changed = listener) },
   });
   const registered = (update: () => Promise<unknown>) =>
     options!.onRegisteredSW!('/sw.js', { update } as unknown as ServiceWorkerRegistration);
-  return { updates, takeOver, reloadAfter, registered, arrive: () => options!.onNeedRefresh!(), wait: (ms: number) => (time += ms) };
+  return { updates, takeOver, reload, registered, takenOver: (hadOne = true) => changed(hadOne), arrive: () => options!.onNeedRefresh!(), wait: (ms: number) => (time += ms) };
 }
 
 it('may start a waiting version just after the app was opened', () => {
@@ -65,14 +66,39 @@ it('tells its listeners when a version arrives', () => {
 });
 
 it('starts it once, and loads the page again when it has taken over', () => {
-  const { updates, takeOver, reloadAfter, arrive } = setup();
+  const { updates, takeOver, reload, arrive, takenOver } = setup();
   updates.start();
   expect(takeOver).not.toHaveBeenCalled();
   arrive();
   updates.start();
   updates.start();
-  expect(reloadAfter).toHaveBeenCalledTimes(1);
   expect(takeOver).toHaveBeenCalledTimes(1);
+  expect(updates.mayStart(true)).toBe(false);
+  expect(reload).not.toHaveBeenCalled();
+  takenOver();
+  expect(reload).toHaveBeenCalledTimes(1);
+});
+
+it('a version started in another window loads this one again at its next quiet moment', () => {
+  const { updates, takeOver, reload, takenOver, wait } = setup();
+  const listener = vi.fn();
+  updates.subscribe(listener);
+  updates.touched();
+  takenOver();
+  expect(listener).toHaveBeenCalledTimes(1);
+  expect(reload).not.toHaveBeenCalled();
+  expect(updates.mayStart(true)).toBe(false);
+  wait(60_000);
+  updates.opened();
+  expect(updates.mayStart(true)).toBe(true);
+  updates.start();
+  expect(reload).toHaveBeenCalledTimes(1);
+  expect(takeOver).not.toHaveBeenCalled();
+});
+
+it('the very first version changes nothing: the page is as new as it', () => {
+  const { updates, takenOver } = setup();
+  takenOver(false);
   expect(updates.mayStart(true)).toBe(false);
 });
 

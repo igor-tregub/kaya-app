@@ -19,7 +19,7 @@ function open(path = '/', prepare?: Parameters<typeof setupTestApp>[0]) {
       options.onRegisteredSW!('/sw.js', { update } as unknown as ServiceWorkerRegistration);
       return takeOver;
     },
-    reloadAfter: () => {},
+    page: { reload: () => {}, onTakenOver: () => {} },
   });
   app.open(path, { updates });
 }

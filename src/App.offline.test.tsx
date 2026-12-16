@@ -1,4 +1,4 @@
-import { act, screen, waitFor } from '@testing-library/react';
+import { act, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, vi } from 'vitest';
 import { EMPTY_TREE, type HangingItem, type Tree } from '../shared/tree';
 import { setupTestApp, tearDownTestApp } from './features/father/testApp';
@@ -144,4 +144,90 @@ it('what she gave up with "Don\'t save" is not settled by the remembered home', 
   act(() => app.server.release());
   await waitFor(() => expect(app.server.callsTo('PUT /api/tree').map((c) => c.body)).toEqual([EMPTY_TREE]));
   await waitFor(() => expect(draft.readRestore()).toBeNull());
+});
+
+/** Lets the fresh state arrive, and the screen follow. */
+async function arrival(server: TestServer) {
+  act(() => server.release());
+  await waitFor(() => expect(lastState()!.at).toBeGreaterThanOrEqual(NOON));
+  await act(async () => {});
+}
+
+/** The app opened with internet, home remembered from before; the fresh state is still on its way. */
+function openSlowly(path: string, prepare: (server: TestServer) => void, store = () => {}) {
+  const app = setupTestApp((server) => {
+    prepare(server);
+    server.script['GET /api/state'] = ['hold'];
+  });
+  rememberState(seen, NOON - 3_600_000);
+  store();
+  app.open(path);
+  return { ...app, arrives: () => arrival(app.server) };
+}
+const pizza: HangingItem = { ...bell, uid: 'phone', ornament: 'pizza' };
+const hangs = () => within(screen.getByRole('group', { name: 'On the tree' })).queryAllByRole('button').map((b) => b.getAttribute('aria-label'));
+
+describe('a game opened before the fresh state is here', () => {
+  it('goes on from the tree saved on another device', async () => {
+    stubNoCanvas();
+    const app = openSlowly('/game/tree', (server) => (server.tree = { ...EMPTY_TREE, hanging: [bell, pizza] }));
+    await screen.findByRole('region', { name: 'Ornament box' });
+    expect(hangs()).toEqual(['large bell']);
+    await app.arrives();
+    expect(hangs()).toEqual(['large bell', 'large pizza']);
+    expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled();
+  });
+
+  it('keeps what she has begun', async () => {
+    stubNoCanvas();
+    const app = openSlowly('/game/tree', (server) => (server.tree = { ...EMPTY_TREE, hanging: [pizza] }));
+    await screen.findByRole('region', { name: 'Ornament box' });
+    await app.user.click(screen.getByRole('tab', { name: 'Ornaments' }));
+    await app.tap('angel');
+    await app.arrives();
+    expect(hangs()).toEqual(['large bell', 'large angel']);
+  });
+
+  it('does not bring back what she gave up with "Don\'t save"', async () => {
+    stubNoCanvas();
+    const given = { ...EMPTY_TREE, hanging: [bell, pizza] };
+    const app = openSlowly('/game/tree', (server) => {
+      server.tree = given;
+      // Taking it back takes a while.
+      server.script['PUT /api/tree'] = ['hold', 'hold'];
+    }, () => gameDraft('tree').writeRestore(treeWithBell, [given]));
+    await screen.findByRole('region', { name: 'Ornament box' });
+    await app.arrives();
+    expect(hangs()).toEqual(['large bell']);
+  });
+});
+
+it('tries again by itself while the internet is away without the iPad noticing', async () => {
+  const app = setupTestApp((server) => {
+    server.goal = { name: 'Skates', cost: 50 };
+    server.script['GET /api/state'] = [offline(), offline(), offline()];
+  });
+  rememberState(seen, NOON - 1000);
+  app.open();
+  await screen.findByText('Lego');
+  await act(() => vi.advanceTimersByTimeAsync(5000));
+  expect(screen.getByText('Lego')).toBeInTheDocument();
+  await act(() => vi.advanceTimersByTimeAsync(31_000));
+  expect(await screen.findByText('Skates')).toBeInTheDocument();
+  const asked = app.server.callsTo('GET /api/state').length;
+  await act(() => vi.advanceTimersByTimeAsync(90_000));
+  expect(app.server.callsTo('GET /api/state')).toHaveLength(asked);
+});
+
+it.each([
+  ['yesterday', NOON - 24 * 3_600_000],
+  ['this morning', NOON - 3_600_000],
+])('a daily quiz done on another device does not flash up from a home of %s', async (_, at) => {
+  const app = setupTestApp((server) => (server.script['GET /api/state'] = ['hold']));
+  rememberState({ ...seen, needsDailyQuiz: true }, at);
+  app.open();
+  await screen.findByText('Lego');
+  expect(screen.queryByText('Word time!')).not.toBeInTheDocument();
+  await arrival(app.server);
+  expect(screen.queryByText('Word time!')).not.toBeInTheDocument();
 });

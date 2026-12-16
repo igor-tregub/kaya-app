@@ -3,6 +3,7 @@ import { useEffect, useState, useSyncExternalStore } from 'react';
 import { BrowserRouter } from 'react-router';
 import { applyTheme } from '../design-system/tokens/tokens';
 import { FatherProvider } from './features/father/FatherProvider';
+import { QuizProvider } from './features/quiz/QuizProvider';
 import { PendingSaveProvider } from './features/record/PendingSaveProvider';
 import { SignInScreen } from './features/signin/SignInScreen';
 import { getSignInRequired, subscribeSignInRequired } from './lib/api';
@@ -28,11 +29,13 @@ function AppContent() {
       <ToastProvider>
         <StateRefresher />
         <PendingSaveProvider>
-          <BrowserRouter>
-            <FatherProvider>
-              <AppRoutes />
-            </FatherProvider>
-          </BrowserRouter>
+          <QuizProvider>
+            <BrowserRouter>
+              <FatherProvider>
+                <AppRoutes />
+              </FatherProvider>
+            </BrowserRouter>
+          </QuizProvider>
         </PendingSaveProvider>
       </ToastProvider>
     </QueryClientProvider>

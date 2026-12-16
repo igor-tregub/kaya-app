@@ -115,6 +115,7 @@ export function createPendingSaveStore({
   let state: PendingSaveState = { pending: readStored(), sending: false, refused: null, sheetRequested: false };
   let listener: ((state: PendingSaveState) => void) | null = null;
   let sheet: OpenSheet | null = null;
+  const savedListeners = new Set<OpenSheet['onSaved']>();
 
   function set(change: Partial<PendingSaveState>) {
     state = { ...state, ...change };
@@ -146,6 +147,7 @@ export function createPendingSaveStore({
     set({ pending: null, sending: false });
     toast.success(activity.points > 0 ? `Saved! ⭐ +${activity.points}` : 'Saved! ⭐');
     sheet?.onSaved(activity, entry.balanceBefore);
+    savedListeners.forEach((l) => l(activity, entry.balanceBefore));
   }
 
   function uncertain(error: unknown) {
@@ -181,6 +183,12 @@ export function createPendingSaveStore({
       return () => {
         listener = null;
       };
+    },
+
+    /** Called after every save, with or without an open sheet. */
+    subscribeSaved(listener: OpenSheet['onSaved']) {
+      savedListeners.add(listener);
+      return () => void savedListeners.delete(listener);
     },
 
     /** Freezes the entry as the pending save and sends it. With one already pending, that one is sent again. */

@@ -5,6 +5,7 @@ import { formatActivityDate } from '../../../shared/dates';
 import type { AppState } from '../../../shared/types';
 import { Button } from '../../components/Button';
 import { useNow } from '../../lib/useNow';
+import { useQuizGate } from '../quiz/QuizProvider';
 import { usePendingSave } from '../record/PendingSaveProvider';
 import { TRY_AGAIN } from '../record/pendingSave';
 import { ConfirmDialog } from './ConfirmDialog';
@@ -25,6 +26,7 @@ export function FatherMenu({ state }: { state: AppState }) {
     <main className={fatherStyles.screen}>
       <h1>Dad menu</h1>
       <UnsavedActivity />
+      <UnfinishedQuiz />
       <nav className={styles.items} aria-label="Dad menu">
         {items.map((item) => (
           <Link key={item.to} to={`/dad/${item.to}`} className={`${fatherStyles.card} ${styles.item}`}>
@@ -40,6 +42,23 @@ export function FatherMenu({ state }: { state: AppState }) {
       </nav>
       <p className={styles.stats}>Words mastered: {state.wordsMastered}</p>
     </main>
+  );
+}
+
+/** Only Dad can skip a quiz. Without this it is back on the home screen when he leaves. */
+function UnfinishedQuiz() {
+  const { due, skip } = useQuizGate();
+  if (!due) return null;
+  const title = 'English quiz: not finished yet';
+  return (
+    <section className={fatherStyles.card} aria-label={title}>
+      <p className={fatherStyles.strong}>{title}</p>
+      <div className={fatherStyles.actions}>
+        <Button variant="secondary" size="md" onClick={skip}>
+          Skip quiz
+        </Button>
+      </div>
+    </section>
   );
 }
 

@@ -50,6 +50,7 @@
 
 .word {
   max-width: 100%;
+  padding: 0 var(--space-1);
   font-size: clamp(var(--font-size-sm), calc(var(--quiz-card-size) * 0.14), var(--font-size-xl));
   font-weight: var(--font-weight-heavy);
   line-height: 1;

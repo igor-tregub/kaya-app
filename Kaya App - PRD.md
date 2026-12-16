@@ -134,6 +134,11 @@ Father:
     3. Saving a character \- short bonus round (3 correct answers);  
     4. Saving a tree \- short bonus round (3 correct answers);  
     5. The save always completes before the quiz starts, so a record is never lost because of the quiz.  
+    6. Every saved activity gives a bonus round, also one that was saved later with "Try again". It starts when the child is on the main screen;  
+    7. When the daily quiz is due, it replaces the bonus round. Several saves before a bonus round starts give one round;  
+    8. The child can't close a quiz before it is finished. Only the father can skip it, in father mode (behind his PIN). Skipping the daily quiz counts for that day;  
+    9. Lights already lit in today's daily quiz are kept when the app is closed or the father steps in;  
+    10. If the quiz can't be loaded, the main screen opens instead.  
 13. English learning exercise \- words learning quiz to reach the target number of correct answers (10 or 3, see Req 12):  
     1. Each question is a simple question in English with a goal to select one correct card out of 4\. Example: Pick a dog;  
     2. The question is read aloud (browser text-to-speech), with a button to replay it;  

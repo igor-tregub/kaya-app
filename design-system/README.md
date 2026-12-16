@@ -348,7 +348,7 @@ One of 4 answer cards (PRD Req 13): a chunky ice tile with a plain white middle,
 | Tile | `--quiz-card-size` square, `--radius-lg`, `--color-secondary` with `--game-highlight`, outline and 8 px bottom edge in `--color-secondary-edge`, snow cap on top |
 | Plate | `--color-surface`, `--radius-md`, 9 px inside the tile. No texture behind the picture |
 | Picture | Fluent Emoji (flat style) or a custom SVG drawn in the same style, about 58 % of the card; shrinks to 46 % when the word appears |
-| Word | **Hidden until she answers**, then shown on all 4 cards; about 17 % of the card (22–40 px), heavy. Showing it earlier would let her match letters with the sign instead of learning the meaning |
+| Word | **Hidden until she answers**, then shown on all 4 cards; about 14 % of the card (18–32 px), heavy, up to two lines. Showing it earlier would let her match letters with the sign instead of learning the meaning |
 
 | State | Visual | Behaviour |
 |---|---|---|
@@ -480,13 +480,17 @@ Sheet (game look, Back in the header on step 2) → step 1 choose type (two larg
 ### 5.3 Save → quiz flow (PRD Req 12)
 
 1. Save completes on the server first.
-2. Success feedback (Toast + points animation).
+2. Success feedback (Toast + points animation) for 1.2 s. If the save reached the goal, the Celebration "Goal reached! 🎁" comes next.
 3. Quiz screen slides in with a "Start ▶" button (needed on iPad: speech can only start after a tap).
 4. After the last right answer the cards leave, the sign says "Great job!", all bulbs twinkle, snow and confetti fall, and the doll hops. "Continue ▶" returns to where Kaya was.
 
-Daily first-open quiz uses the same screen with a target of 10.
+Daily first-open quiz uses the same screen with a target of 10. It never opens over the "Add activity" window, in Dad mode or in a game.
 
-**Layout:** the home scene is the background, blurred (7 px) and lightened with 35 % `--color-bg`; it is static, with no snowfall, so nothing competes with the cards. Landscape: sign and lights on top, doll left, cards right, main button bottom-right. Portrait and phones: sign, lights, cards, then the doll bottom-left and the main button bottom-right.
+**No way out but finishing:** there is no close button. The round Dad button sits top-right, as on the home screen: PIN → Dad menu, where the card "English quiz: not finished yet" offers "Skip quiz". Without that tap the quiz is back when he leaves. Lit bulbs of the daily quiz are kept; the question is a new one. If the quiz can't load, the home screen opens.
+
+**Main button** (Start, Next, Continue): pine green (`--game-add*`), like the "Add activity" plank. The red in quiz-sample.html is outdated.
+
+**Layout:** the home scene is the background, blurred (7 px) and lightened with 35 % `--color-bg`; it is static, with no snowfall, so nothing competes with the cards. Landscape: sign and lights on top, doll left, cards right, main button bottom-right. Portrait: sign, lights, cards, then the doll bottom-left and the main button bottom-right. Phones on their side: the four cards in one row. Portrait screens under 700 px high: no doll during the questions.
 
 ### 5.4 Editors (Character, Tree)
 

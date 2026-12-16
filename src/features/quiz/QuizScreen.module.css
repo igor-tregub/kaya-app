@@ -90,7 +90,7 @@
   display: grid;
   grid-template-columns: repeat(2, var(--quiz-card-size));
   gap: 34px var(--space-5);
-  margin-left: 38vw;
+  margin-left: 34vw;
   padding-top: var(--space-4);
 }
 
@@ -144,14 +144,19 @@
   }
 
   .cards {
+    --quiz-card-size: min(130px, 17vw);
     grid-template-columns: repeat(4, var(--quiz-card-size));
-    place-self: center end;
+    place-self: start end;
     gap: var(--space-4);
     margin-left: 0;
   }
 
+  .doll {
+    margin-left: max(0px, 12vw - var(--doll) / 4);
+  }
+
   .go {
-    min-height: var(--tap-comfort);
+    min-height: var(--tap-min);
     padding: 0 var(--space-5);
     font-size: var(--font-size-lg);
   }
@@ -194,6 +199,13 @@
     min-height: var(--tap-comfort);
     padding: 0 var(--space-5);
     font-size: var(--font-size-lg);
+  }
+}
+
+/* The smallest phones: no room for her under the cards. */
+@media (orientation: portrait) and (max-height: 699px) {
+  .question .doll {
+    display: none;
   }
 }
 

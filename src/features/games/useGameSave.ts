@@ -32,13 +32,17 @@ export function useGameSave<G extends SavedGame>({ game, saved, known, savedMess
   const { mutateAsync: send } = useSaveGame(game);
   const draft = useMemo(() => gameDraft(game), [game]);
 
-  // As it was when she came in; a later answer from the server doesn't touch her work.
-  const [base] = useState(saved);
-  const [start] = useState(() => known(saved));
-  const [found] = useState(() => draft.read(base));
-  const [value, setValue] = useState<T>(found?.value ?? start);
+  /** What she finds when the game opens on this saved one. */
+  const beginWith = (base: T) => {
+    const found = draft.read(base);
+    const start = known(base);
+    return { base, start, value: found?.value ?? start, sent: found?.sent ?? draft.readRestore()?.sent ?? [] };
+  };
+  const [opened, setOpened] = useState(() => beginWith(saved));
+  const { base, start } = opened;
+  const [value, setValue] = useState<T>(opened.value);
   // Those that may or may not have reached the server: a save without an answer, now or before.
-  const sent = useRef<T[]>(found?.sent ?? draft.readRestore()?.sent ?? []);
+  const sent = useRef<T[]>(opened.sent);
   const changed = !same(value, start);
   useEffect(() => {
     if (changed || sent.current.length > 0) draft.write({ base, sent: sent.current, value });
@@ -47,6 +51,18 @@ export function useGameSave<G extends SavedGame>({ game, saved, known, savedMess
 
   const [saving, setSaving] = useState(false);
   const busy = useRef(false);
+
+  // The game may have opened on the remembered home. Until she has done something, a newer saved one (from another
+  // device) takes its place, or her save would overwrite it; after that, an answer of the server doesn't touch her work.
+  const untouched = value === opened.value;
+  useEffect(() => {
+    if (!untouched || busy.current || same(saved, base)) return;
+    const next = beginWith(saved);
+    sent.current = next.sent;
+    setOpened(next);
+    setValue(next.value);
+  }, [saved]);
+
   const here = useRef(true);
   useEffect(() => {
     here.current = true;

@@ -235,13 +235,18 @@ Remember the two safe states:
 
 ## Step 8 - YOU: the iPad
 
+Do this only after the app icon is online (Milestone 5): an icon added earlier keeps its old picture. Delete an older one first.
+
 1. Open the address in **Safari**, sign in with the emailed code.
-2. **Share > Add to Home Screen**.
+2. **Share > Add to Home Screen**. It must show the name **Kaya** and the doll's face in a Santa hat. If it shows a letter or a picture of the page instead, stop and tell the developer: then Cloudflare's login is in the way of the icon files.
 3. Open the new icon. A Home Screen app may keep its own cookies, so sign in once more inside it if asked.
+4. Leave it open for a minute with internet: it now stores all its pictures on the iPad.
 
 ## Step 9 - Final checks
 
-Do these in order. Tick each only when you saw the expected result.
+Tick each only when you saw the expected result.
+
+**On any computer**
 
 - [ ] In a private window the address shows the Cloudflare login page, not the app.
 - [ ] `curl -i https://<host>/api/state` without a login returns no data (403 or a redirect to the login page).
@@ -249,11 +254,41 @@ Do these in order. Tick each only when you saw the expected result.
 - [ ] After signing in, recording an **English** activity gives a balance of **2**.
 - [ ] **Goal and "Present given", once.** In father mode set a goal with a cost of 2 or less, then use **Present given**. Check the goal disappears and the balance went down by the cost **exactly once** (not twice, not zero). Do not repeat it.
 - [ ] **Father PIN on the real Worker.** Enter the father PIN on the deployed app. It must log you in. (The Free plan limits CPU time per request, and PIN checking is the heaviest request. If it fails with an error or a "try again" instead of a wrong-PIN message, tell the developer.)
-- [ ] On the iPad, from the Home Screen icon: close the app fully, reopen it. It is still signed in.
-- [ ] On the iPad: animations are smooth, and the page does not bounce when you drag the background.
-- [ ] On the iPad: the father **date** field opens and a date can be chosen.
-- [ ] On the iPad: open father mode, switch to another app (or go to the Home Screen) and come back. Father mode must have **closed** (PIN needed again).
-- [ ] **Expired login**, on the real iPad: in the dashboard go to **Zero Trust**, find the user's session and revoke it (the sessions/users list under Zero Trust; the docs reviewed for this guide do not give a click path for revoking, so use the Access users/sessions area and tell the developer what the menu is called). Then open the Home Screen app. "Ask Dad to sign in" appears. Its button leads to the login and back into the app. If the login gets stuck outside the app, stop and report it before going on.
+
+**On the iPad, always from the Home Screen icon: the app**
+
+- [ ] Close the app fully, reopen it. It is still signed in.
+- [ ] Animations are smooth, and the page does not bounce when you drag the background.
+- [ ] The father **date** field opens and a date can be chosen.
+- [ ] Open father mode, switch to another app (or go to the Home Screen) and come back. Father mode must have **closed** (PIN needed again).
+
+**The quiz**
+
+- [ ] The voice speaks the first question, and also the second and later ones.
+- [ ] Try it with the silent switch on and with the volume low: note what you hear.
+
+**The tree**
+
+- [ ] Painting follows the finger without delay.
+- [ ] Dragging feels right and never scrolls or zooms the page. A palm on the screen does no harm.
+- [ ] The names of decorations and paints are spoken.
+- [ ] The home screen stays smooth with many decorations and all lights twinkling.
+
+**Dress up**
+
+- [ ] Clothes change without flashing, and their names are spoken.
+- [ ] The snow in the window runs smoothly.
+
+**Without internet**
+
+- [ ] Switch on airplane mode, close the app fully and open it. Home is there as last seen: goal, points, doll and tree.
+- [ ] Both games open with all their pictures, and the quiz works.
+- [ ] Save an activity: "No internet." with "Try again". Switch airplane mode off, press **Try again**: the activity is there **once**.
+
+**Login and updates**
+
+- [ ] **Expired login:** in the dashboard go to **Zero Trust**, find the user's session and revoke it (the sessions/users list under Zero Trust; the docs reviewed for this guide do not give a click path for revoking, so use the Access users/sessions area and tell the developer what the menu is called). Then open the Home Screen app. "Ask Dad to sign in" appears. Its button leads to the login and back into the app. If the login gets stuck outside the app, stop and report it before going on.
+- [ ] **After the next deploy** (any later one): open the app, wait some seconds, go to the Home Screen and come back. After one or two openings the new version is there by itself.
 
 ---
 
@@ -271,6 +306,8 @@ If the new version has new files in `migrations/`, **apply them before the deplo
 npx wrangler d1 migrations apply kaya --remote
 npm run deploy
 ```
+
+The iPad takes over a new version by itself: it fetches it in the background and starts it right after the app is opened, never while Kaya is playing.
 
 To see what is pending first: `npx wrangler d1 migrations list kaya --remote`. A failed migration is rolled back; earlier ones stay applied. Take a backup (below) before a migration.
 

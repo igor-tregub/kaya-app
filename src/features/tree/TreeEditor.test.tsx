@@ -26,6 +26,8 @@ async function open(tree: Tree = EMPTY_TREE, prepare: (server: TestServer) => vo
   });
   app.open('/game/tree');
   await screen.findByRole('region', { name: 'Ornament box' });
+  // Its effects run just after it appears; a press before them would be dropped.
+  await act(async () => {});
 
   const fit = () => treeFit({ width: window.innerWidth, height: window.innerHeight }, sceneArt.winter);
   const canvas = () => screen.getByTestId('tree-canvas');
@@ -226,22 +228,31 @@ describe('star, tinsel and lights', () => {
     expect(art('stars')).toEqual(['comet-star']);
     await app.choose('Star', 'sun face');
     expect(art('stars')).toEqual(['sun-face']);
-    await app.choose('Star', 'None');
+    await app.choose('Star', 'no star');
     expect(art('stars')).toEqual([]);
     expect(app.save()).toBeDisabled();
   });
 
-  it.each([['Tinsel', 'tinsel', 'gold'], ['Lights', 'garland', 'warm white']])('%s go to the chosen row only', async (tab, group, name) => {
+  it.each([['Tinsel', 'tinsel', 'gold', 'no tinsel'], ['Lights', 'garland', 'warm white', 'no lights']])('%s go to the chosen row only', async (tab, group, name, nothing) => {
     const app = await open();
     const id = `${group}-${name.replace(' ', '-')}`;
     await app.tab(tab);
     await app.choose(tab, name);
     await app.user.click(screen.getByRole('radio', { name: 'Middle' }));
-    expect(within(screen.getByRole('radiogroup', { name: tab })).getByRole('radio', { name: 'None' })).toBeChecked();
+    expect(within(screen.getByRole('radiogroup', { name: tab })).getByRole('radio', { name: nothing })).toBeChecked();
     await app.choose(tab, 'red');
     expect(art(group)).toEqual([`${id}-row1`, `${group}-red-row2`]);
-    await app.choose(tab, 'None');
+    await app.choose(tab, nothing);
     expect(art(group)).toEqual([`${id}-row1`]);
+  });
+
+  it('"nothing" is a picture of the bare tree', async () => {
+    const app = await open();
+    for (const tab of ['Star', 'Tinsel', 'Lights']) {
+      await app.tab(tab);
+      const nothing = within(screen.getByRole('radiogroup', { name: tab })).getAllByRole('radio')[0]!;
+      expect(nothing.querySelector('image')).toHaveAttribute('href', expect.stringContaining('/tree/tree.svg'));
+    }
   });
 });
 

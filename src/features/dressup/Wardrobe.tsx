@@ -6,6 +6,7 @@ import { type ArtRef, bareCrop, clothesArt, clothesThumb, dollArt, type Rect } f
 import { useRovingRadio } from '../../components/useRovingRadio';
 import { speak } from '../../lib/speech';
 import { GameBox } from '../games/GameBox';
+import { NothingMirror } from '../games/NothingMirror';
 import styles from './Wardrobe.module.css';
 
 const TABS: Record<Slot, { label: string; say: string; icon: ArtRef; crop: Rect }> = {
@@ -85,9 +86,7 @@ function Shelf({ slot, worn, onWear }: { slot: Slot; worn: ClothesId | null; onW
           onKeyDown={(event) => roving.onKeyDown(event, index)}
         >
           {id === null ? (
-            <span className={styles.mirror}>
-              <Part art={dollArt.base} crop={bareCrop[slot]} />
-            </span>
+            <NothingMirror art={dollArt.base} crop={bareCrop[slot]} />
           ) : (
             <>
               {slot === 'dress' && <Hanger />}

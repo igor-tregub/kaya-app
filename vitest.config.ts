@@ -27,7 +27,9 @@ export default defineConfig({
           name: 'web',
           globals: true,
           environment: 'jsdom',
-          include: ['src/**/*.test.{ts,tsx}'],
+          // Dates also where the clocks change: the worker project runs in UTC.
+          include: ['src/**/*.test.{ts,tsx}', 'shared/dates.test.ts'],
+          env: { TZ: 'Europe/Madrid' },
           setupFiles: ['./src/test-setup.ts'],
         },
       },

@@ -1,6 +1,6 @@
 import { act, cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { StrictMode } from 'react';
+import { type ComponentProps, StrictMode } from 'react';
 import { vi } from 'vitest';
 import { App } from '../../App';
 import { resetSignInRequired } from '../../lib/api';
@@ -21,9 +21,9 @@ export function setupTestApp(prepare: (server: TestServer) => void = () => {}) {
   const app = {
     server,
     user,
-    open(path = '/') {
+    open(path = '/', props: ComponentProps<typeof App> = {}) {
       window.history.pushState({}, '', path);
-      render(<StrictMode><App /></StrictMode>);
+      render(<StrictMode><App {...props} /></StrictMode>);
     },
     tap: async (name: string | RegExp) => user.click(await screen.findByRole('button', { name })),
     follow: async (name: string | RegExp) => user.click(await screen.findByRole('link', { name })),

@@ -15,11 +15,12 @@ import {
 import type { HangingSize, Ornament, Tree } from '../../../shared/tree';
 import { ArtImage } from '../../art/ArtImage';
 import { BUBBLE_RADIUS } from '../../art/bubbleArt';
-import { type ArtRef, treeArt } from '../../art/manifest';
+import { type ArtRef, type Rect, treeArt } from '../../art/manifest';
 import { ChoiceChips } from '../../components/ChoiceChips';
 import { useRovingRadio } from '../../components/useRovingRadio';
 import { speak } from '../../lib/speech';
 import { GameBox } from '../games/GameBox';
+import { NothingMirror } from '../games/NothingMirror';
 import { BallShine, BubbleGloss, PlainBall } from './Bubble';
 import styles from './OrnamentBox.module.css';
 
@@ -43,6 +44,13 @@ const ROWS = [
   { value: '1', label: 'Middle' },
   { value: '2', label: 'Bottom' },
 ];
+
+/** Where the tree is bare: its top, and branches. */
+const NOTHING: Record<'star' | RowGroup, { name: string; crop: Rect }> = {
+  star: { name: 'no star', crop: { x: 360, y: 20, w: 280, h: 280 } },
+  tinsel: { name: 'no tinsel', crop: { x: 400, y: 330, w: 200, h: 200 } },
+  garland: { name: 'no lights', crop: { x: 400, y: 420, w: 200, h: 200 } },
+};
 
 export interface OrnamentBoxProps {
   tree: Tree;
@@ -124,6 +132,7 @@ export const OrnamentBox = memo(function OrnamentBox(props: OrnamentBoxProps) {
       {tab === 'star' && (
         <Tiles
           label="Star"
+          nothing={NOTHING.star}
           ids={stars}
           value={tree.star}
           onChange={props.onStar}
@@ -144,6 +153,7 @@ export const OrnamentBox = memo(function OrnamentBox(props: OrnamentBoxProps) {
           <Tiles<TinselId | GarlandId>
             key={tab}
             label={tab === 'tinsel' ? 'Tinsel' : 'Lights'}
+            nothing={NOTHING[tab]}
             ids={tab === 'tinsel' ? tinsels : garlands}
             value={tree[tab][row[tab]] ?? null}
             onChange={(id) => props.onRow(tab, row[tab], id)}
@@ -174,6 +184,7 @@ function BallPicture({ pattern }: { pattern: PatternId }) {
 
 interface TilesProps<Id extends string> {
   label: string;
+  nothing: { name: string; crop: Rect };
   ids: readonly Id[];
   value: Id | null;
   onChange: (id: Id | null) => void;
@@ -183,11 +194,12 @@ interface TilesProps<Id extends string> {
 }
 
 /** One out of twelve, or none. The name is spoken. */
-function Tiles<Id extends string>({ label, ids, value, onChange, picture, green = false }: TilesProps<Id>) {
+function Tiles<Id extends string>({ label, nothing, ids, value, onChange, picture, green = false }: TilesProps<Id>) {
   const cells: (Id | null)[] = [null, ...ids];
+  const name = (id: Id | null) => (id === null ? nothing.name : labelOf(id));
   const choose = (index: number) => {
     const id = cells[index] ?? null;
-    speak(id === null ? 'None' : labelOf(id));
+    speak(name(id));
     onChange(id);
   };
   const roving = useRovingRadio(cells.length, cells.indexOf(value), choose);
@@ -200,13 +212,13 @@ function Tiles<Id extends string>({ label, ids, value, onChange, picture, green 
           type="button"
           role="radio"
           aria-checked={id === value}
-          aria-label={id === null ? 'None' : labelOf(id)}
+          aria-label={name(id)}
           tabIndex={roving.tabIndex(index)}
           className={`${styles.tile} ${green && id !== null ? styles.green : ''}`}
           onClick={() => choose(index)}
           onKeyDown={(event) => roving.onKeyDown(event, index)}
         >
-          {id === null ? <span aria-hidden="true">🚫</span> : picture(id)}
+          {id === null ? <NothingMirror art={treeArt.tree} crop={nothing.crop} /> : picture(id)}
         </button>
       ))}
     </div>

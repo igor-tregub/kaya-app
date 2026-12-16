@@ -5,6 +5,8 @@ const FOCUSABLE = 'a[href], button, input, select, textarea, [tabindex]';
 /** Open modals, topmost last: only the top one reacts to Escape and Tab. */
 const stack: symbol[] = [];
 
+export const isModalOpen = () => stack.length > 0;
+
 let lockCount = 0;
 let lockedScrollY = 0;
 

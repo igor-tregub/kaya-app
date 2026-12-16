@@ -5,7 +5,7 @@ import { ArtImage } from '../../art/ArtImage';
 import { BUBBLE_DROP, BUBBLE_RADIUS } from '../../art/bubbleArt';
 import type { SceneArt } from '../../art/manifest';
 import { describeItem } from './describeItem';
-import { type Spark, Sparkles } from './Sparkles';
+import { type Spark, Sparkles } from '../games/Sparkles';
 import styles from './TreeCanvas.module.css';
 import { toTree, type TreeFit } from './treeFit';
 import { TreeView, type TreeViewProps } from './TreeView';

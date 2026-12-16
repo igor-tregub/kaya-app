@@ -4,7 +4,7 @@ import styles from './Snowfall.module.css';
 
 const FLAKES = 30;
 
-function snowfallAllowed(): boolean {
+export function snowfallAllowed(): boolean {
   const themed = getComputedStyle(document.documentElement).getPropertyValue('--theme-snowfall').trim() === '1';
   return themed && !prefersReducedMotion();
 }

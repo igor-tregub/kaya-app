@@ -9,7 +9,7 @@ import { useModal } from '../../components/useModal';
 import { useRovingRadio } from '../../components/useRovingRadio';
 import { speak } from '../../lib/speech';
 import snow from '../home/snowcap.module.css';
-import { AskDialog } from './AskDialog';
+import { AskDialog } from '../games/AskDialog';
 import { BallCap, BallShine, BubbleGloss, PlainBall } from './Bubble';
 import { createSurface, drawLayers } from './paintPicture';
 import { Painting, type Part } from './painting';

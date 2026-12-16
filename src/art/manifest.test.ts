@@ -1,5 +1,6 @@
-import { garlands, ornaments, stars, tinsels } from '../../shared/catalog';
-import { canvas, clothesArt, dollArt, missingArt, placeholderArt, sceneArt, treeArt } from './manifest';
+import { Resvg } from '@resvg/resvg-js';
+import { clothes, garlands, ornaments, slots, stars, tinsels } from '../../shared/catalog';
+import { bareCrop, canvas, clothesArt, clothesThumb, dollArt, missingArt, placeholderArt, sceneArt, treeArt } from './manifest';
 
 /** Every picture in public/art, as the app requests it. */
 const files = new Set(Object.keys(import.meta.glob('/public/art/**/*.svg')).map((f) => f.replace('/public', '')));
@@ -35,6 +36,7 @@ it('draws the doll and all clothes on the same canvas', () => {
 it('points only to files that exist', () => {
   const refs = [
     ...sceneArt.winter.layers,
+    ...sceneArt.winter.room.layers,
     dollArt.base,
     dollArt.eyesClosed,
     ...Object.values(clothesArt).flatMap((items) => Object.values(items)),
@@ -50,7 +52,7 @@ it('reports catalog items that still use the placeholder', () => {
   expect(missingArt()).toEqual([]);
   expect(
     missingArt({
-      hat: { crown: clothesArt.hat.crown!, 'top-hat': placeholderArt(canvas.doll) },
+      hat: { crown: clothesArt.hat.crown, 'top-hat': placeholderArt(canvas.doll) },
       tinsel: { half: [...treeArt.tinsel['tinsel-gold'].slice(0, 2), placeholderArt(canvas.tree)] },
     }),
   ).toEqual(['hat/top-hat', 'tinsel/half']);
@@ -62,6 +64,42 @@ it('has a picture for everything that can hang on the tree', () => {
   expect(Object.keys(treeArt.tinsel)).toEqual([...tinsels]);
   expect(Object.keys(treeArt.garland)).toEqual([...garlands]);
   for (const rows of [...Object.values(treeArt.tinsel), ...Object.values(treeArt.garland)]) expect(rows).toHaveLength(3);
+});
+
+it('has a picture on the doll canvas for each of the 48 clothes, without text', () => {
+  const sources = import.meta.glob<string>('/public/art/clothes/*/*.svg', { eager: true, query: '?raw', import: 'default' });
+  const names = Object.keys(sources).map((f) => f.slice('/public/art/clothes/'.length, -'.svg'.length));
+  expect(names.filter((name) => !name.startsWith('hanger/')).sort()).toEqual(
+    slots.flatMap((slot) => clothes[slot].map((id) => `${slot}/${id}`)).sort(),
+  );
+  for (const [file, svg] of Object.entries(sources)) {
+    expect(svg, file).toContain('viewBox="0 0 400 800"');
+    expect(svg, file).not.toContain('<text');
+  }
+  for (const slot of slots) expect(Object.keys(clothesArt[slot])).toEqual([...clothes[slot]]);
+});
+
+it('has a thumbnail inside the doll canvas for all clothes, and uses every file made for a hanger', () => {
+  const thumbs = slots.flatMap((slot) => clothes[slot].map((id) => clothesThumb(slot, id)));
+  expect(thumbs.map(({ art }) => art.src).filter((src) => !files.has(src))).toEqual([]);
+  expect(thumbs.map(({ art }) => art.src).filter((src) => src.includes('/hanger/')).sort()).toEqual([...files].filter((f) => f.includes('/hanger/')).sort());
+  for (const { x, y, w, h } of [...thumbs.map(({ crop }) => crop), ...Object.values(bareCrop)]) {
+    expect(Math.min(x, y, 400 - x - w, 800 - y - h)).toBeGreaterThanOrEqual(0);
+  }
+});
+
+it('shows every thing whole in the wardrobe', () => {
+  const sources = import.meta.glob<string>('/public/art/clothes/*/*.svg', { eager: true, query: '?raw', import: 'default' });
+  const cut = slots.flatMap((slot) =>
+    clothes[slot].filter((id) => {
+      const { art, crop } = clothesThumb(slot, id);
+      const drawn = new Resvg(sources[`/public${art.src}`]!, { font: { loadSystemFonts: false } }).getBBox()!;
+      const x2 = Math.min(400, drawn.x + drawn.width);
+      const y2 = Math.min(800, drawn.y + drawn.height);
+      return Math.max(0, drawn.x) < crop.x || Math.max(0, drawn.y) < crop.y || x2 > crop.x + crop.w || y2 > crop.y + crop.h;
+    }),
+  );
+  expect(cut).toEqual([]);
 });
 
 it('draws every tree picture on the canvas of its group, without text', () => {

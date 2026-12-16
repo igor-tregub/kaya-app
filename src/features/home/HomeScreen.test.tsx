@@ -127,19 +127,11 @@ it('hands "Dad" to its callback, and it is harmless without one', () => {
   expect(path()).toBe('/');
 });
 
-it('dresses an undressed saved character in the starter outfit, only for show', () => {
-  const state = makeState();
-  expect(setup(state).clothes()).toEqual([
-    '/art/clothes/dress/winter-coat.svg',
-    '/art/clothes/shoes/fluffy-boots.svg',
-    '/art/clothes/hat/santa-hat.svg',
-  ]);
-  expect(state.character).toEqual(makeState().character);
-});
-
-it('shows exactly what she saved once she wears anything', () => {
-  const { clothes } = setup({ character: { name: '', hat: 'crown', glasses: null, dress: null, shoes: null } });
-  expect(clothes()).toEqual(['/art/clothes/hat/crown.svg']);
+it('shows exactly the clothes of the state, also nothing', () => {
+  const { clothes, view } = setup({ character: { hat: 'crown', glasses: null, dress: 'winter-coat', shoes: null } });
+  expect(clothes()).toEqual(['/art/clothes/dress/winter-coat.svg', '/art/clothes/hat/crown.svg']);
+  view.unmount();
+  expect(setup({ character: { hat: null, glasses: null, dress: null, shoes: null } }).clothes()).toEqual([]);
 });
 
 describe('her tree', () => {

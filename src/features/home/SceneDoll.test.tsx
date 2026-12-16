@@ -3,7 +3,7 @@ import { afterEach, beforeEach, vi } from 'vitest';
 import type { Character } from '../../../shared/types';
 import { SceneDoll } from './SceneDoll';
 
-const naked: Character = { name: '', hat: null, glasses: null, dress: null, shoes: null };
+const naked: Character = { hat: null, glasses: null, dress: null, shoes: null };
 
 beforeEach(() => {
   vi.useFakeTimers();
@@ -41,7 +41,7 @@ it('renders nothing but the doll when she wears nothing: no starter outfit here'
 });
 
 it('layers dress, shoes, glasses, hat from back to front', () => {
-  const { clothes } = setup({ name: '', hat: 'crown', glasses: 'heart', dress: 'party-dress', shoes: 'ballet-shoes' });
+  const { clothes } = setup({ hat: 'crown', glasses: 'heart', dress: 'party-dress', shoes: 'ballet-shoes' });
   expect(clothes()).toEqual([
     '/art/clothes/dress/party-dress.svg',
     '/art/clothes/shoes/ballet-shoes.svg',
@@ -51,7 +51,7 @@ it('layers dress, shoes, glasses, hat from back to front', () => {
 });
 
 it('ignores an item id that has no art', () => {
-  const { clothes, load, doll } = setup({ ...naked, hat: 'no-such-hat' });
+  const { clothes, load, doll } = setup({ ...naked, hat: 'no-such-hat' as 'crown' });
   expect(clothes()).toEqual([]);
   load('base');
   expect(doll).toBeVisible();
@@ -116,6 +116,15 @@ it('takes an item off at once, and waits again when it is put back on', () => {
   wear({ ...naked, hat: 'santa-hat' });
   expect(image('crown')).not.toBeInTheDocument();
   expect(image('santa-hat')).not.toBeVisible();
+});
+
+it('strikes a pose without loading anything again', () => {
+  const ui = (pose: 'idle' | 'wear') => <svg><SceneDoll character={{ ...naked, hat: 'crown' }} pose={pose} /></svg>;
+  const view = render(ui('idle'));
+  const images = [...view.container.querySelectorAll('image')];
+  view.rerender(ui('wear'));
+  expect(view.getByTestId('scene-doll').getAttribute('class')).toContain('wear');
+  expect([...view.container.querySelectorAll('image')]).toEqual(images);
 });
 
 it('appears without an item whose file fails to load', () => {

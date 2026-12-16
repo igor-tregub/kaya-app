@@ -1,3 +1,4 @@
+import { STARTER_OUTFIT } from '../shared/character';
 import type { ActivityDto, AppState } from '../shared/types';
 
 export function makeActivity(overrides: Partial<ActivityDto> = {}): ActivityDto {
@@ -24,7 +25,7 @@ export function makeState(overrides: Partial<AppState> = {}): AppState {
     recent: [],
     activityTypes: [],
     needsDailyQuiz: false,
-    character: { name: '', hat: null, glasses: null, dress: null, shoes: null },
+    character: STARTER_OUTFIT,
     tree: { star: null, hanging: [], tinsel: [null, null, null], garland: [null, null, null] },
     wordsMastered: 0,
     pinIsSet: false,

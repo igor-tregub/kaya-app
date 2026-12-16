@@ -17,7 +17,7 @@ describe('GET /api/state', () => {
     expect(s.needsDailyQuiz).toBe(true);
     expect(s.wordsMastered).toBe(0);
     expect(s.pinIsSet).toBe(false);
-    expect(s.character).toEqual({ name: '', hat: null, glasses: null, dress: null, shoes: null });
+    expect(s.character).toEqual({ hat: 'santa-hat', glasses: null, dress: 'winter-coat', shoes: 'fluffy-boots' });
     expect(s.tree).toEqual({ star: null, hanging: [], tinsel: [null, null, null], garland: [null, null, null] });
     expect(s.activityTypes.map((t) => t.key)).toEqual(['english', 'climbing']);
     const climbing = s.activityTypes[1]!;

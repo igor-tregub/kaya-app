@@ -5,7 +5,7 @@ import { type ArtRef, clothesArt, dollArt, type Slot } from '../../art/manifest'
 import { prefersReducedMotion } from '../../lib/motion';
 import styles from './SceneDoll.module.css';
 
-export type DollPose = 'idle' | 'hop' | 'tilt';
+export type DollPose = 'idle' | 'hop' | 'tilt' | 'wear';
 
 /** Clothes from back to front. */
 const LAYER_ORDER: Slot[] = ['dress', 'shoes', 'glasses', 'hat'];
@@ -27,7 +27,7 @@ export function SceneDoll({ character, pose = 'idle' }: { character: Character; 
 
   const worn = LAYER_ORDER.map((slot) => {
     const id = character[slot];
-    return { slot, art: (id !== null && clothesArt[slot][id]) || null };
+    return { slot, art: (id !== null && (clothesArt[slot] as Partial<Record<string, ArtRef>>)[id]) || null };
   });
   const needed = worn.flatMap(({ art }) => art ?? []);
   if (!shown && baseLoaded && needed.every((art) => settled.has(art.src))) setShown(true);

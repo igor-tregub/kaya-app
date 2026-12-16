@@ -110,6 +110,12 @@
   --material-wood-edge: var(--winter-wood-700);
   --material-wood-track: var(--winter-wood-700);
   --color-text-on-wood: var(--winter-cream);
+  --material-floor: #c98b52; /* the cabin's floor, where its picture ends */
+  --material-cupboard: linear-gradient(180deg, #fff9f0, #fbeedb); /* inside of the wardrobe */
+  --material-shelf-light: #d09a63;
+  --material-shelf: #a0673a;
+  --material-shelf-edge: #6e3f1e;
+  --material-metal: #7f90a3; /* hooks of the hangers */
   --material-ice: rgb(255 255 255 / 0.78);
   --material-ice-strong: rgb(255 255 255 / 0.97); /* sheets: text must stay AA over any scene */
   --material-ice-blur: 12px;

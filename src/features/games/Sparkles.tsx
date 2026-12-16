@@ -1,6 +1,6 @@
 import styles from './Sparkles.module.css';
 
-/** Where something has just been hung, in tree units. */
+/** Where something new has just appeared, in units of the canvas around it. */
 export type Spark = { id: number; x: number; y: number };
 export const SPARKLE_MS = 700;
 

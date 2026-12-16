@@ -18,7 +18,7 @@ const open = (id: string) =>
 afterEach(() => vi.restoreAllMocks());
 
 it('a game that is not there yet is "Coming soon"', async () => {
-  open('character');
+  open('nope');
   expect(screen.getByRole('heading', { name: 'Coming soon' })).toBeInTheDocument();
   await userEvent.click(screen.getByRole('link', { name: /Home/ }));
   expect(screen.getByText('home')).toBeInTheDocument();

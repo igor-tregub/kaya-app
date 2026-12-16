@@ -227,6 +227,10 @@ Child screens use three "materials" on top of the colour tokens. They are theme 
 | `--game-highlight` | white at 35 %, inset top 40 % | Glossy top highlight on game buttons |
 | `--game-{add,menu,dad}` / `-light` / `-edge` | pine, ice-blue, navy | RoundButton and AddActivityPlank fill, lit centre, and outline + bottom edge |
 | `--material-rope`, `--material-wood-shade`, `--material-wood-groove`, `--material-ice-glow`, `--game-reward-light` | — | Small parts: sign ropes, text shade on wood, track groove, ice inner glow, top of the gold bar |
+| `--material-floor` | `#C98B52` | Cabin floor behind the wardrobe in portrait, where the picture ends |
+| `--material-cupboard` | gradient `#FFF9F0` → `#FBEEDB` | Inside of the wardrobe |
+| `--material-shelf-light`, `--material-shelf`, `--material-shelf-edge` | `#D09A63`, `#A0673A`, `#6E3F1E` | Boards and rails, hangers, the frame of the little mirror |
+| `--material-metal` | `#7F90A3` | Hooks of the hangers |
 
 Rules: text on ice uses `--color-text`; text on wood uses `--color-text-on-wood`. Snow caps are decoration (`aria-hidden`). Father mode uses none of the materials.
 
@@ -505,7 +509,7 @@ Daily first-open quiz uses the same screen with a target of 10. It never opens o
 
 Both editors are game screens with their own illustrated setting; tabs, Save (primary) and Cancel (secondary) are game-styled. Leaving with unsaved changes asks "Keep your changes?" with Save / Don't save.
 
-- **Dress-up (cabin room):** reference: [dress-up-sample.html](dress-up-sample.html), approved 2026-12-16. warm wooden wall, a window with falling snow, the doll inside a mirror frame on the left (60 %). On the right, a wardrobe: tabs as wooden labels (Hats, Glasses, Dresses, Shoes; drawn icons, no emoji) and items as illustrated thumbnails on shelves (hats, glasses, shoes) or hangers (dresses). First comes "nothing": a little round mirror with the doll without that item (bare hair, face, undershirt, bare feet). Putting an item on: sparkle puff + small pose (300 ms). Portrait: doll on top, wardrobe below.
+- **Dress-up (cabin room):** reference: [dress-up-sample.html](dress-up-sample.html), approved 2026-12-16. Warm wooden wall, a window with falling snow, the doll inside a mirror frame on the left (60 %). On the right, a wardrobe: tabs as wooden labels (Hats, Glasses, Dresses, Shoes; drawn icons, no emoji) and items as illustrated thumbnails on shelves (hats, glasses, shoes) or hangers (dresses). First comes "nothing": a little round mirror with the doll without that item (bare hair, face, undershirt, bare feet). Putting an item on: sparkle puff + small pose (300 ms). Portrait: doll on top, wardrobe below.
 - **Tree game (outdoors):** the home clearing zoomed in on the tree (left 60 %), the OrnamentBox on the right; portrait: tree on top, box below. Adding an item plays a sparkle. Details in §4.18.
 
 ### 5.5 Father mode
@@ -583,6 +587,7 @@ Every piece is its own file on a fixed canvas, so any SVG can later be replaced 
 | Cabin room (theme) | `art/themes/winter/room/{wall,window,mirror}.svg` | 2400 × 1350 | full canvas |
 | Doll | `art/doll/{base,eyes-closed}.svg` | 400 × 800 | feet centre (200, 790) |
 | Clothes | `art/clothes/<slot>/<id>.svg` | 400 × 800 | same canvas as the doll; drawn to fit it |
+| Dresses on the hanger | `art/clothes/hanger/<id>.svg` | 400 × 800 | only for dresses whose own file also paints the doll's arms or shoulders: the same dress without her |
 | Tree | `art/tree/tree.svg` | 1000 × 1200 | trunk base (500, 1180); star point (500, 110) |
 | Lights / tinsel / garland | `art/tree/{tinsel,garland}/<id>-row<1-3>.svg` | 1000 × 1200 | full canvas, one file per row |
 | Ornaments | `art/tree/ornaments/<id>.svg` | 100 × 120 | hook (50, 0); body centre (50, 65) |

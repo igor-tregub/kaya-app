@@ -159,6 +159,12 @@ export const treeArt: {
   icons: forEach(['bubbles', 'tinsel', 'lights'], (id) => art(canvas.icon, `tree/icons/${id}.svg`)),
 };
 
+/** Pictures for climbing routes that are named after an animal, by that word. Others get a climbing hold. */
+export const routeAnimals: Record<string, string> = {
+  squirrel: '/art/routes/squirrel.svg',
+  frog: '/quiz/frog.svg',
+};
+
 type Catalog = Record<string, Record<string, ArtRef | ArtRef[]>>;
 
 const catalogArt = (): Catalog => ({

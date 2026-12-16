@@ -10,7 +10,7 @@
 }
 
 /* A pending save can not be edited; the chosen day stays readable. */
-.step:disabled button:not([aria-checked='true']) {
+.step:disabled button:not([aria-checked='true'], .routeName) {
   opacity: 0.4;
 }
 
@@ -41,16 +41,35 @@
 .routeName {
   display: grid;
   flex: 1 1 8rem;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  column-gap: var(--space-3);
   min-width: 0;
+  min-height: var(--tap-min);
+  border-radius: var(--radius-sm);
+  text-align: left;
+}
+
+.picture {
+  grid-row: span 2;
+  width: 56px;
+  height: 56px;
+}
+
+.routeName:active .picture {
+  transform: scale(0.92);
 }
 
 .name {
   font-size: var(--font-size-lg);
+  align-self: end;
   font-weight: var(--font-weight-heavy);
+  line-height: var(--line-height-tight);
   overflow-wrap: anywhere;
 }
 
 .value {
+  align-self: start;
   font-size: var(--font-size-sm);
   color: var(--color-text-muted);
 }

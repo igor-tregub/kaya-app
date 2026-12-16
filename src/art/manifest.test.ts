@@ -1,9 +1,9 @@
 import { Resvg } from '@resvg/resvg-js';
 import { clothes, garlands, ornaments, slots, stars, tinsels } from '../../shared/catalog';
-import { bareCrop, canvas, clothesArt, clothesThumb, dollArt, missingArt, placeholderArt, sceneArt, treeArt } from './manifest';
+import { bareCrop, canvas, clothesArt, clothesThumb, dollArt, missingArt, placeholderArt, routeAnimals, sceneArt, treeArt } from './manifest';
 
 /** Every picture in public/art, as the app requests it. */
-const files = new Set(Object.keys(import.meta.glob('/public/art/**/*.svg')).map((f) => f.replace('/public', '')));
+const files = new Set(Object.keys(import.meta.glob(['/public/art/**/*.svg', '/public/quiz/*.svg'])).map((f) => f.replace('/public', '')));
 
 it('lists the 7 winter scene layers in order, on the scene canvas', () => {
   expect(sceneArt.winter.layers.map((l) => l.src)).toEqual(
@@ -43,6 +43,7 @@ it('points only to files that exist', () => {
     treeArt.tree,
     ...[treeArt.stars, treeArt.ornaments, treeArt.tinsel, treeArt.garland].flatMap((g) => Object.values(g).flat()),
     ...Object.values(treeArt.icons),
+    ...Object.values(routeAnimals).map((src) => ({ src })),
     placeholderArt(canvas.star),
   ];
   expect(refs.map((r) => r.src).filter((src) => !files.has(src))).toEqual([]);

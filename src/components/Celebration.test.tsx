@@ -17,6 +17,11 @@ it('shows the title and emoji and closes with Continue', async () => {
   expect(onClose).toHaveBeenCalledTimes(1);
 });
 
+it('names what she has reached', () => {
+  render(<Celebration open title="Goal reached!" name="Lego" emoji="🎁" onClose={() => {}} />);
+  expect(screen.getByRole('dialog', { name: 'Goal reached!' })).toHaveTextContent('Lego');
+});
+
 it('closes when tapped anywhere, and on Escape', async () => {
   const onClose = vi.fn();
   render(<Celebration open title="Done" emoji="🎉" onClose={onClose} />);

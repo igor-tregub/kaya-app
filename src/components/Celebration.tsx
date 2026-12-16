@@ -8,12 +8,14 @@ import { useModal } from './useModal';
 export interface CelebrationProps {
   open: boolean;
   title: string;
+  /** What it is about, e.g. the present. */
+  name?: string;
   emoji: string;
   onClose: () => void;
 }
 
 /** Under reduced motion: the same text on a static card, no confetti. */
-export function Celebration({ open, title, emoji, onClose }: CelebrationProps) {
+export function Celebration({ open, title, name, emoji, onClose }: CelebrationProps) {
   const panelRef = useRef<HTMLDivElement>(null);
   const titleId = useId();
   useModal(open, panelRef, onClose, { focusFirst: true });
@@ -36,6 +38,7 @@ export function Celebration({ open, title, emoji, onClose }: CelebrationProps) {
           <span className={styles.emoji} aria-hidden="true">
             {emoji}
           </span>
+          {name && <p className={styles.name}>{name}</p>}
           <h2 id={titleId} className={styles.title}>
             {title}
           </h2>

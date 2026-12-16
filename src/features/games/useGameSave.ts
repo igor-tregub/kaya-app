@@ -94,7 +94,7 @@ export function useGameSave<G extends SavedGame>({ game, saved, known, savedMess
       await send(value);
       draft.clear();
       if (here.current) void navigate('/');
-      toast.success(savedMessage, { keepAttention: true });
+      toast.success(savedMessage, { keepAttention: true, low: true });
       afterSave();
     } catch (error) {
       busy.current = false;

@@ -57,16 +57,17 @@
   --color-text-on-accent: var(--winter-snow);
 
   /* Actions */
-  --color-primary: var(--winter-berry-500);
-  --color-primary-pressed: var(--winter-berry-600);
-  --color-primary-edge: var(--winter-berry-700);
-  --color-primary-soft: var(--winter-berry-100);
+  --color-primary: var(--winter-pine-500);
+  --color-primary-pressed: var(--winter-pine-600);
+  --color-primary-edge: var(--winter-pine-700);
+  --color-primary-soft: var(--winter-pine-100);
 
   --color-secondary: var(--winter-ice-200);
   --color-secondary-pressed: var(--winter-ice-300);
   --color-secondary-edge: var(--winter-ice-400);
 
   --color-danger: var(--winter-berry-600);
+  --color-danger-edge: var(--winter-berry-700);
 
   /* Feedback */
   --color-success: var(--winter-pine-500);

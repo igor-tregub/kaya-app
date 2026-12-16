@@ -61,8 +61,8 @@ Three layers:
 |---|---|---|
 | Snow / Ice | `snow #FFFFFF`, `ice-50 #F3F8FC`, `ice-100 #E4F0F8`, `ice-200 #C9E1F1`, `ice-300 #B3D3EA`, `ice-400 #8DB8D8`, `ice-600 #4F84B0` | Backgrounds, surfaces, borders |
 | Navy | `navy-500 #5A7299`, `navy-700 #3A5580`, `navy-900 #14284B` | Text, father mode |
-| Berry | `berry-100 #FBE3E5`, `berry-500 #C62D3C`, `berry-600 #A8222F`, `berry-700 #7E1823` | Primary actions |
-| Pine | `pine-100 #DFF2E8`, `pine-500 #2E7D5B`, `pine-600 #1F6A4A`, `pine-700 #155238` | Success, correct answers |
+| Berry | `berry-100 #FBE3E5`, `berry-500 #C62D3C`, `berry-600 #A8222F`, `berry-700 #7E1823` | Delete (father mode only) |
+| Pine | `pine-100 #DFF2E8`, `pine-500 #2E7D5B`, `pine-600 #1F6A4A`, `pine-700 #155238` | Primary actions, success, correct answers |
 | Gold | `gold-100 #FFF3D6`, `gold-400 #F5B83D`, `gold-600 #B7791F`, `gold-700 #8A5A0B` | Points, stars, rewards |
 | Amber | `amber-100 #FDEBD7`, `amber-500 #D9730D`, `amber-700 #8F4A06` | Gentle attention (offline, "oops") |
 
@@ -79,14 +79,14 @@ Three layers:
 | `--color-text-secondary` | navy-700 | Supporting text (dates, captions) |
 | `--color-text-muted` | navy-500 | Placeholders, disabled labels (large text only) |
 | `--color-text-on-accent` | snow | Text on primary/success/father fills |
-| `--color-primary` / `-pressed` / `-edge` | berry-500 / 600 / 700 | Main action button fill, pressed fill, 3D bottom edge |
-| `--color-primary-soft` | berry-100 | Selected chip background |
+| `--color-primary` / `-pressed` / `-edge` | pine-500 / 600 / 700 | Main action button fill, pressed fill, 3D bottom edge. Green since 2026-12-16; red was too aggressive |
+| `--color-primary-soft` | pine-100 | Selected chip background |
 | `--color-secondary` / `-pressed` / `-edge` | ice-200 / 300 / 400 | Secondary button |
 | `--color-success` / `-strong` / `-soft` / `-text` | pine-500 / 600 / 100 / 700 | Correct answer, saved, points added |
 | `--color-attention` / `-soft` / `-text` | amber-500 / 100 / 700 | Offline, wrong quiz pick (gentle) |
 | `--color-reward` / `-edge` / `-soft` / `-text` | gold-400 / 600 / 100 / 700 | Points badge, progress fill, stars |
 | `--color-father` / `-soft` | navy-900 / ice-100 | Father mode banner and controls |
-| `--color-danger` | berry-600 | Delete (father mode only) |
+| `--color-danger` / `-edge` | berry-600 / 700 | Delete (father mode only) |
 | `--color-focus` | navy-900 | Focus ring (with a 2 px snow gap) |
 | `--color-scrim` | navy-900 @ 45% | Behind sheets and dialogs |
 
@@ -98,7 +98,7 @@ Three layers:
 | text on bg | 13.7 | AAA |
 | text-secondary on bg | 7.0 | AAA |
 | text-muted on surface | 4.9 | AA |
-| text-on-accent on primary | 5.5 | AA |
+| text-on-accent on primary | 5.0 | AA |
 | text-on-accent on success-strong | 6.5 | AA |
 | text on reward (navy on gold) | 8.2 | AAA |
 | reward-text on reward-soft | 5.4 | AA |
@@ -399,7 +399,7 @@ Bottom sheet (portrait) or centred dialog (landscape) for: record activity, edit
 
 ### 4.14 Toast
 
-Short message at the top: "Saved! ⭐ +3" (success) or "No internet. Try again 🔄" (attention, with a Try again button). Success toasts auto-hide after 2.5 s; attention toasts stay until dismissed or retried. `role="status"` (success) / `role="alert"` (attention).
+Short message at the top: "Saved!" (success) or "No internet. Try again 🔄" (attention, with a Try again button). What Kaya saved ("Saved! ⭐ +3", a game) shows at the lower edge (`low`), so it never covers the goal sign, where the points fly up. Success toasts auto-hide after 2.5 s; attention toasts stay until dismissed or retried. `role="status"` (success) / `role="alert"` (attention).
 
 ### 4.15 EmptyState
 
@@ -409,6 +409,7 @@ Emoji (64 px) + one short sentence + optional action. Used for "Ask Dad for a ne
 
 Full-screen overlay for: goal reached, points earned after a save. Finishing a quiz celebrates on the quiz screen itself (5.3).
 
+- The card has the game look (frosted ice, snow cap) and names the present over "Goal reached!".
 - Snow-and-confetti burst in ornament palette colours, `--duration-celebrate`, big text in `--font-size-3xl`.
 - Tap anywhere or "Continue ▶" to close. Never blocks for more than 3 s without a way out.
 - Reduced motion: a static card with the same text.
@@ -484,9 +485,11 @@ The Scene (4.19) fills the screen; overlays respect safe areas.
 
 ### 5.2 Record activity
 
-Sheet (game look, Back in the header on step 2) → step 1 choose type (two large IconTiles: 📚 English, 🧗 Climbing) → step 2 details (English: date chips only; Climbing: date chips + one Stepper per route type, with a live "= 3 ⭐" total) → primary "Save" → Toast "Saved! ⭐ +3" + points pop on GoalProgress → bonus quiz (3 correct).
+Sheet (game look, Back in the header on step 2) → step 1 choose type (two large IconTiles: 📚 English, 🧗 Climbing) → step 2 details (English: date chips only; Climbing: date chips + one Stepper per route type, with a live "= 3 ⭐" total) → primary "Save" → Toast "Saved! ⭐ +3" at the lower edge + points pop on GoalProgress → bonus quiz (3 correct).
 
 **Date:** chips show only "Today", "Yesterday" and "📅 Another day", which opens the rest of the last 8 days; an older chosen day stays as the selected chip with its label. The chosen calendar date never changes by itself (at midnight only the labels do). Arrow keys move through the open list; a tap or Enter chooses and closes it.
+
+**Routes:** each has a picture, so she need not read: the animal of its name (Squirrel, Frog; `routeAnimals` in the art manifest), or else a climbing hold in a colour of its own. A tap on the picture says the name, and so does the first one counted. The total and Save are there from the start, Save off at 0: if the row came with the first count, the sheet would grow and a quick second tap would hit another route.
 
 **Saving:** pressing Save freezes the entry as the one *pending save*, owned by the app (not the sheet) and kept on the device until the server has answered for certain. While a request runs the sheet cannot be closed. Without a certain answer the sheet shows the entry locked (day, steppers and Back dimmed and off) and "Save" becomes "Try again 🔄", which sends the identical request. The sheet can be closed; "Add activity" then brings back the locked entry, so a new activity cannot start before this one is settled. Nothing is ever re-sent without a tap.
 

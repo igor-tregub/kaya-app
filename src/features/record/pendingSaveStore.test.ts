@@ -22,7 +22,7 @@ it('an exception in onSaved does not turn a finished save into "Something went w
   });
   await expect(store.retry()).rejects.toThrow('boom');
   expect(toast.attention).not.toHaveBeenCalled();
-  expect(toast.success).toHaveBeenCalledWith('Saved! ⭐ +2');
+  expect(toast.success).toHaveBeenCalledWith('Saved! ⭐ +2', { low: true });
   expect(store.getState()).toMatchObject({ pending: null, sending: false });
 });
 

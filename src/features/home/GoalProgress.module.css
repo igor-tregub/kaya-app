@@ -28,6 +28,9 @@
   overflow-wrap: anywhere;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
+  /* Room for the tails of g and y, which the hidden overflow would cut off. */
+  padding-bottom: 0.12em;
+  margin-bottom: -0.12em;
 }
 
 .readyLabel {

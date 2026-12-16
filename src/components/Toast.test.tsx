@@ -89,6 +89,17 @@ it('publishes --toast-clearance while a toast shows and removes it after', () =>
   expect(document.documentElement.style.getPropertyValue('--toast-clearance')).toBe('');
 });
 
+it('a low success stays clear of the goal sign, and sheets keep no room for it at the top', () => {
+  setup();
+  act(() => toast.success('Saved! ⭐ +4', { low: true }));
+  expect(screen.getByRole('status')).toHaveTextContent('Saved! ⭐ +4');
+  expect(screen.getByRole('status')).toHaveAttribute('data-place', 'low');
+  expect(document.documentElement.style.getPropertyValue('--toast-clearance')).toBe('');
+  act(() => toast.success('Deleted'));
+  expect(screen.getByRole('status')).toHaveAttribute('data-place', 'top');
+  expect(document.documentElement.style.getPropertyValue('--toast-clearance')).not.toBe('');
+});
+
 it('keeps the live regions mounted so announcements are reliable', () => {
   setup();
   expect(screen.getByRole('status')).toBeInTheDocument();

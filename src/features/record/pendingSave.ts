@@ -145,7 +145,7 @@ export function createPendingSaveStore({
   function saved(entry: PendingSave, activity: ActivityDto) {
     removeStored(entry.clientId);
     set({ pending: null, sending: false });
-    toast.success(activity.points > 0 ? `Saved! ⭐ +${activity.points}` : 'Saved! ⭐');
+    toast.success(activity.points > 0 ? `Saved! ⭐ +${activity.points}` : 'Saved! ⭐', { low: true });
     sheet?.onSaved(activity, entry.balanceBefore);
     savedListeners.forEach((l) => l(activity, entry.balanceBefore));
   }

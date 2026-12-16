@@ -70,9 +70,6 @@
 }
 
 .inside {
-  /* Chips inside the box are green like the rest of the game, not red. */
-  --color-primary: var(--game-add);
-  --color-primary-soft: var(--color-success-soft);
   display: flex;
   flex: 1;
   flex-direction: column;

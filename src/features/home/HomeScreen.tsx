@@ -49,7 +49,7 @@ export function HomeScreen({ state, onDad = nothingYet, dadAsking = false }: Hom
         onClose={() => setAdding(false)}
         onSaved={() => setAdding(false)}
       />
-      <Celebration open={goalReached && free} title="Goal reached!" emoji="🎁" onClose={celebrated} />
+      <Celebration open={goalReached && free} title="Goal reached!" name={state.goal?.name} emoji="🎁" onClose={celebrated} />
     </>
   );
 }

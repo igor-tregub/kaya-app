@@ -54,8 +54,8 @@
 
 .danger {
   --btn-bg: var(--color-danger);
-  --btn-pressed: var(--color-primary-edge);
-  --btn-edge: var(--color-primary-edge);
+  --btn-pressed: var(--color-danger-edge);
+  --btn-edge: var(--color-danger-edge);
 }
 
 .father {

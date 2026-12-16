@@ -23,12 +23,46 @@
   max-width: 100%;
   margin: auto;
   padding: var(--space-6) var(--space-5);
+  position: relative;
+  border: 2px solid var(--material-ice-edge);
   border-radius: var(--radius-lg);
-  background: var(--color-surface);
-  box-shadow: var(--shadow-3);
+  background: var(--material-ice-strong);
+  -webkit-backdrop-filter: blur(var(--material-ice-blur));
+  backdrop-filter: blur(var(--material-ice-blur));
+  box-shadow: var(--shadow-3), inset 0 0 18px var(--material-ice-glow);
   text-align: center;
   outline: none;
   animation: pop var(--duration-slow) var(--ease-bounce);
+}
+
+/* The same snow cap as on the sheets of the child's screens. */
+.card::before {
+  content: '';
+  position: absolute;
+  top: -18px;
+  left: -8px;
+  right: -8px;
+  height: 34px;
+  background: var(--snowcap-image) no-repeat center / 100% 100%;
+  filter: drop-shadow(var(--shadow-1));
+  pointer-events: none;
+}
+
+.name {
+  display: -webkit-box;
+  max-width: 480px;
+  margin-block-start: 0;
+  overflow: hidden;
+  color: var(--color-success-text);
+  font-size: var(--font-size-2xl);
+  font-weight: var(--font-weight-heavy);
+  line-height: var(--line-height-tight);
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  /* Room for the tails of g and y, which the hidden overflow would cut off. */
+  padding-bottom: 0.12em;
+  margin-bottom: -0.12em;
 }
 
 .emoji {

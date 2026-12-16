@@ -8,8 +8,9 @@ const SUCCESS_MS = 2500;
 interface SuccessToast {
   id: number;
   msg: string;
+  low: boolean;
 }
-interface AttentionToast extends SuccessToast {
+interface AttentionToast extends Omit<SuccessToast, 'low'> {
   action?: ToastAction;
 }
 
@@ -24,7 +25,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   useEffect(() => () => clearTimeout(timer.current), []);
 
   // Publish how far down the toasts reach, so open sheets can sit below them instead of under them.
-  const showing = success !== null || attention !== null;
+  const showing = (success !== null && !success.low) || attention !== null;
   useLayoutEffect(() => {
     const el = viewport.current;
     const root = document.documentElement;
@@ -46,11 +47,11 @@ export function ToastProvider({ children }: { children: ReactNode }) {
 
   const api = useMemo<ToastApi>(
     () => ({
-      success(msg, { keepAttention = false } = {}) {
+      success(msg, { keepAttention = false, low = false } = {}) {
         const id = ++nextId.current;
         // A save that worked must not leave an old "No internet" on screen.
         if (!keepAttention) setAttention(null);
-        setSuccess({ id, msg });
+        setSuccess({ id, msg, low });
         clearTimeout(timer.current);
         timer.current = setTimeout(() => setSuccess((current) => (current?.id === id ? null : current)), SUCCESS_MS);
       },
@@ -72,7 +73,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
       {/* Above sheets (z-toast > z-sheet). The two live regions stay mounted so screen readers announce reliably. */}
       {createPortal(
         <div ref={viewport} className={styles.viewport} data-toast-viewport>
-          <div role="status" className={styles.region}>
+          <div role="status" className={`${styles.region} ${success?.low ? styles.low : ''}`} data-place={success?.low ? 'low' : 'top'}>
             {success && (
               <div key={success.id} className={`${styles.toast} ${styles.success}`}>
                 <span aria-hidden="true">✅</span>

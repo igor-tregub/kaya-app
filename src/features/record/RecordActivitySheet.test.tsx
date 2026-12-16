@@ -7,6 +7,9 @@ import { ToastProvider } from '../../components/Toast';
 import { createQueryClient } from '../../lib/queryClient';
 import { PendingSaveProvider } from './PendingSaveProvider';
 import { RecordActivitySheet } from './RecordActivitySheet';
+import { speak } from '../../lib/speech';
+
+vi.mock('../../lib/speech', () => ({ speak: vi.fn(), stopSpeaking: vi.fn() }));
 
 const english: ActivityTypeDto = {
   id: 'at-english', key: 'english', name: 'English', emoji: '📚', kind: 'flat', points: 2, routes: [],
@@ -118,19 +121,43 @@ it('Back returns to step 1', async () => {
   expect(screen.getByRole('button', { name: 'Climbing' })).toBeInTheDocument();
 });
 
-it('Climbing: names are visible, values derived from the rules, archived types hidden, live total, Save hidden at 0', async () => {
+it('Climbing: names are visible, values derived from the rules, archived types hidden, live total, Save off at 0', async () => {
   const { user } = setup();
   await user.click(screen.getByRole('button', { name: 'Climbing' }));
   expect(screen.getByText('Squirrel')).toBeInTheDocument();
   expect(screen.getByText('3 = 1 ⭐')).toBeInTheDocument();
   expect(screen.getByText('1 = 2 ⭐')).toBeInTheDocument();
   expect(screen.queryByText('Old')).not.toBeInTheDocument();
-  expect(screen.queryByRole('button', { name: /save/i })).not.toBeInTheDocument();
+  // There from the start: if the row came with the first tap, the sheet would grow and the next tap hit another route.
+  expect(save()).toBeDisabled();
+  expect(save()).toHaveTextContent('✔');
+  expect(screen.getByTestId('live-total')).toHaveTextContent('= 0 ⭐');
   for (let i = 0; i < 3; i++) await user.click(plus('Squirrel routes'));
   expect(screen.getByTestId('live-total')).toHaveTextContent('= 1 ⭐');
   await user.click(plus('4b routes'));
   expect(screen.getByTestId('live-total')).toHaveTextContent('= 3 ⭐');
-  expect(save()).toBeInTheDocument();
+  expect(save()).toBeEnabled();
+});
+
+it('every route has a picture: the animal of its name, or else a climbing hold', async () => {
+  const { user } = setup();
+  await user.click(screen.getByRole('button', { name: 'Climbing' }));
+  const picture = (name: string) => within(screen.getByRole('button', { name: `Say ${name}` })).getByTestId('route-picture');
+  expect(picture('Squirrel')).toHaveAttribute('src', '/art/routes/squirrel.svg');
+  expect(picture('Frog')).toHaveAttribute('src', '/quiz/frog.svg');
+  expect(picture('4b').tagName.toLowerCase()).toBe('svg');
+});
+
+it('says the name of a route when its picture is tapped, and with the first one counted', async () => {
+  const { user } = setup();
+  await user.click(screen.getByRole('button', { name: 'Climbing' }));
+  vi.mocked(speak).mockClear();
+  await user.click(screen.getByRole('button', { name: 'Say 4b' }));
+  expect(speak).toHaveBeenLastCalledWith('4 B');
+  await user.click(plus('Frog routes'));
+  expect(speak).toHaveBeenLastCalledWith('Frog');
+  await user.click(plus('Frog routes'));
+  expect(speak).toHaveBeenCalledTimes(2);
 });
 
 it('Save posts the counted routes; toast "Saved! ⭐ +1" and onSaved(activity, balanceBefore)', async () => {
@@ -144,6 +171,7 @@ it('Save posts the counted routes; toast "Saved! ⭐ +1" and onSaved(activity, b
     activityTypeId: 'at-climbing', date: '2026-12-11', routes: [{ routeTypeId: 'rt-squirrel', count: 3 }],
   });
   expect(screen.getByRole('status')).toHaveTextContent('Saved! ⭐ +1');
+  expect(screen.getByRole('status')).toHaveAttribute('data-place', 'low');
   expect((onSaved as ReturnType<typeof vi.fn>).mock.calls[0][1]).toBe(5);
 });
 

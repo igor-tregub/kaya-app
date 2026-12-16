@@ -5,9 +5,16 @@ export interface ToastAction {
   onClick(): void;
 }
 
+export interface SuccessOptions {
+  /** Leave an attention toast on screen: it is about something else. */
+  keepAttention?: boolean;
+  /** At the lower edge, for what is seen on the home screen: the points fly up in the goal sign at the top. */
+  low?: boolean;
+}
+
 export interface ToastApi {
   /** Polite, short-lived (auto-hides after 2.5 s). */
-  success(msg: string, options?: { /** Leave an attention toast on screen: it is about something else. */ keepAttention?: boolean }): void;
+  success(msg: string, options?: SuccessOptions): void;
   /** Assertive and persistent until dismissed or its action is used. */
   attention(msg: string, action?: ToastAction): number;
   /** Removes the attention toast (its action belongs to something that is gone); with an id (from `attention`) only that one. */

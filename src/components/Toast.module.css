@@ -17,6 +17,24 @@
   max-width: 100%;
 }
 
+/* Clear of the goal sign, and on phones of the round buttons in the corner. */
+.low {
+  position: fixed;
+  bottom: calc(var(--safe-bottom) + var(--space-3));
+  left: var(--space-4);
+  right: var(--space-4);
+}
+
+.low .toast {
+  animation-name: rise;
+}
+
+@media (max-width: 699px) {
+  .low {
+    bottom: calc(var(--safe-bottom) + 140px);
+  }
+}
+
 .toast {
   display: inline-flex;
   flex-wrap: wrap;
@@ -74,6 +92,13 @@
 
 .dismiss:active {
   background: var(--color-surface-sunken);
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(var(--space-5));
+  }
 }
 
 @keyframes drop {

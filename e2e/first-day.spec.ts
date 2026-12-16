@@ -25,6 +25,18 @@ test('a first day with Kaya', async ({ page }) => {
   await playQuiz(page, 10);
   await expect(page.getByText('0 / 3 ⭐')).toBeVisible();
 
+  // Two quick taps on the same spot count the same route twice: nothing in the sheet may move in between.
+  await button(page, /Add activity/).tap();
+  const sheet = page.getByRole('dialog');
+  await button(sheet, 'Climbing').tap();
+  const plus = button(sheet, 'Increase Squirrel routes');
+  // `boundingBox` does not wait for the sheet to stand still; a trial tap does.
+  await plus.tap({ trial: true });
+  const spot = (await plus.boundingBox())!;
+  for (let i = 0; i < 2; i++) await page.touchscreen.tap(spot.x + spot.width / 2, spot.y + spot.height / 2);
+  await expect(sheet.getByRole('spinbutton', { name: 'Squirrel routes' })).toHaveAttribute('aria-valuenow', '2');
+  await button(sheet, 'Close').tap();
+
   await recordEnglish(page);
   await expect(page.getByText('Saved! ⭐ +2')).toBeVisible();
   await playQuiz(page, 3);

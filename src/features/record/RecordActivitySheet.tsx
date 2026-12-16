@@ -8,10 +8,12 @@ import { IconTile } from '../../components/IconTile';
 import { Sheet, SheetFooter } from '../../components/Sheet';
 import { Stepper } from '../../components/Stepper';
 import { useToast } from '../../components/toast-context';
+import { speak } from '../../lib/speech';
 import { useNow } from '../../lib/useNow';
 import styles from './RecordActivitySheet.module.css';
 import { usePendingSave } from './PendingSaveProvider';
 import { type ActivityEntry, type CountedRoute, TRY_AGAIN } from './pendingSave';
+import { RoutePicture } from './RoutePicture';
 
 export interface RecordActivitySheetProps {
   open: boolean;
@@ -35,6 +37,9 @@ const formOf = (entry: ActivityEntry): Form => ({
   date: entry.date,
   counts: Object.fromEntries((entry.routes ?? []).map((r) => [r.routeTypeId, r.count])),
 });
+
+/** A grade is read letter by letter: "4 A", not the word "a". */
+const spoken = (name: string) => name.replace(/(\d)([a-z])\b/gi, (_, digit: string, letter: string) => `${digit} ${letter.toUpperCase()}`);
 
 const ANOTHER_DAY = 'another-day';
 
@@ -136,6 +141,13 @@ function OpenSheet({ activityTypes, balance, onClose, onSaved }: RecordActivityS
     else setForm({ ...form, date: value });
   }
 
+  function count(route: { id: string; name: string }, value: number) {
+    if (locked) return;
+    // Her first one of a kind: she hears which route she is counting.
+    if (value === 1 && !counts[route.id]) speak(spoken(route.name));
+    setForm((f) => ({ ...f, counts: { ...f.counts, [route.id]: value } }));
+  }
+
   function save() {
     if (done.current || !type || !canSave) return;
     store.save({
@@ -181,20 +193,19 @@ function OpenSheet({ activityTypes, balance, onClose, onSaved }: RecordActivityS
             </div>
             {type?.kind === 'routes' && (
               <ul className={styles.routes}>
-                {routeTypes.map((r) => (
+                {routeTypes.map((r, index) => (
                   <li key={r.id} className={styles.route}>
-                    <div className={styles.routeName}>
-                      <span className={styles.name} aria-hidden="true">
-                        {r.name}
-                      </span>
-                      <span className={styles.value} aria-hidden="true">
+                    <button type="button" className={styles.routeName} aria-label={`Say ${r.name}`} onClick={() => speak(spoken(r.name))}>
+                      <RoutePicture name={r.name} index={index} />
+                      <span className={styles.name}>{r.name}</span>
+                      <span className={styles.value}>
                         {r.perRoutes} = {r.points} ⭐
                       </span>
-                    </div>
+                    </button>
                     <Stepper
                       label={`${r.name} routes`}
                       value={counts[r.id] ?? 0}
-                      onChange={(count) => !locked && setForm((f) => ({ ...f, counts: { ...f.counts, [r.id]: count } }))}
+                      onChange={(value) => count(r, value)}
                     />
                   </li>
                 ))}
@@ -203,7 +214,8 @@ function OpenSheet({ activityTypes, balance, onClose, onSaved }: RecordActivityS
           </>
         )}
       </fieldset>
-      {(canSave || locked) && (
+      {/* There from the start, not with the first count: growing would push another route's + under her finger. */}
+      {(type || locked) && (
         <SheetFooter>
           {totalKnown ? (
             <p className={styles.total} data-testid="live-total">
@@ -212,7 +224,7 @@ function OpenSheet({ activityTypes, balance, onClose, onSaved }: RecordActivityS
           ) : (
             <span />
           )}
-          <Button icon={locked ? undefined : '💾'} loading={sending} onClick={locked ? store.retry : save}>
+          <Button icon={locked ? undefined : '✔'} loading={sending} disabled={!canSave && !locked} onClick={locked ? store.retry : save}>
             {locked ? TRY_AGAIN : 'Save'}
           </Button>
         </SheetFooter>

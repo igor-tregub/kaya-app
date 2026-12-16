@@ -9,6 +9,7 @@ This is the visual language for the Kaya app described in [Kaya App - PRD.md](..
 | [tokens/tokens.css](tokens/tokens.css) | Theme-independent scales: spacing, type, radius, sizing, motion, z-index |
 | [tokens/winter.css](tokens/winter.css) | The Winter theme: palette and semantic colour tokens, shadows, background |
 | [tokens/base.css](tokens/base.css) | Base element styles and iPad/Safari touch rules |
+| [tree-sample.html](tree-sample.html) | Playable sample of the Christmas tree game. Approved 2026-12-16: the reference for the game. Saving is a stand-in, and only some items are drawn |
 | [tokens/tokens.ts](tokens/tokens.ts) | Typed references to the CSS variables, plus raw values JavaScript needs (motion timings, breakpoints, ornament palette) |
 | [style-sample.html](style-sample.html) | Style sample of the illustrated home scene (doll, tree, cabin, game-styled overlays). Approved 2026-12-14: the reference for all further art |
 | [quiz-sample.html](quiz-sample.html) | Playable style sample of the English quiz. Approved 2026-12-14: the reference for the quiz screen. Its pictures are system emoji standing in for Fluent flat ones |
@@ -414,14 +415,19 @@ Shown at the top while father mode is on, so it's always obvious.
 - Father mode exits on its own after 5 minutes of no activity, or when the app goes to the background. Father screens and sheets close and unsaved input is dropped.
 - If only the server session has expired, the next request opens the PinPad over the form and is then sent again; closing the pad keeps the form.
 
-### 4.18 DragItem and TreeCanvas
+### 4.18 Tree game: OrnamentBox, PaintStudio and TreeCanvas
 
-For the Christmas tree game (PRD Req 11.7).
+For the Christmas tree game (PRD Req 11). Reference: [tree-sample.html](tree-sample.html), approved 2026-12-16.
 
-- `DragItem`: on touch-down lifts (scale 1.1, `--shadow-2`, `--z-drag`). Uses Pointer Events with `touch-action: none` (not HTML5 drag-and-drop, which is unreliable on iPad Safari).
-- `TreeCanvas`: SVG tree. Hanging items drop only inside the tree outline; outside, they fly back with `--ease-bounce`. The star snaps to the top slot. Tinsel and garland snap to 3 fixed rows each.
-- When a limit is reached (30 hanging items, 1 star, 3+3 rows), the item's tray button shows a "Full" badge and drags are refused with a gentle wiggle.
-- Tapping a placed item opens a small popover: Change / Remove.
+- **OrnamentBox:** wooden box with a snow cap (`--material-wood`) and five type buttons: Bubbles, Ornaments, Star, Tinsel, Lights. Their icons are drawn decorations, never emoji. An unselected button is a sunken wooden compartment; the selected one is pine green (`--game-add*`) with a gold frame (`--color-reward`) and a larger icon. Phones show the icons only. Inside is a plain white area; on an iPad everything fits without scrolling.
+- **Bubbles:** size chips and the 12 patterns, all white with pale blue-grey shapes. A tap opens the PaintStudio.
+- **Ornaments:** size chips and a grid. Tiles are dragged straight to the tree, or tapped to hang on a free spot.
+- **Star, Tinsel, Lights:** one tap puts them on, "None" takes them off. Tinsel and lights have row chips Top / Middle / Bottom; their tiles are pine green, so that pale colours can be seen.
+- **PaintStudio:** pop-up "Paint your bubble!" (frosted ice, snow cap) with one bubble as big as the screen allows, 12 round paints (the chosen one has a green ring), ↩ Undo, 🧽 Wash, ✔ Done and ✕. The colour follows the finger; a round brush shows where. A stroke stays in the part where it began, so the pattern stays sharp. A pointing finger shows the movement until the first stroke. Done hangs the bubble on a free spot.
+- **TreeCanvas:** hanging items drop only inside the tree outline; outside, they fly back with `--ease-bounce`. Items are lifted while dragged (scale 1.1, shadow) and shown above the finger. Pointer Events with `touch-action: none`, not HTML5 drag-and-drop, which is unreliable on iPad Safari. The star snaps to the top, tinsel and lights to 3 fixed rows each.
+- **Tap on an item:** 🎨 Paint (bubbles), ➖ Smaller / ➕ Bigger, 🗑️ Remove. A tap takes the nearest item, with a reach of at least 30 px.
+- **Full:** at 30 bubbles and ornaments together, both type buttons show "Full", the box wiggles, and nothing is added.
+- Buttons over the scene: 🏠 Home and 🧹 Clear top-left, ✔ Save (pine green, off without changes) top-right.
 
 ### 4.19 Scene
 
@@ -497,7 +503,7 @@ Daily first-open quiz uses the same screen with a target of 10. It never opens o
 Both editors are game screens with their own illustrated setting; tabs, Save (primary) and Cancel (secondary) are game-styled. Leaving with unsaved changes asks "Keep your changes?" with Save / Don't save.
 
 - **Dress-up (cabin room):** warm wooden wall, a window with falling snow, the doll inside a mirror frame on the left (60 %). On the right, a wardrobe: tabs as wooden labels (🎩 Hat, 👓 Glasses, 👗 Dress, 👟 Shoes, ✏️ Name) and items as illustrated thumbnails on shelves (hats, glasses, shoes) or hangers (dresses), "None" first. Putting an item on: sparkle puff + small pose (300 ms). Portrait: doll on top, wardrobe below.
-- **Tree game (outdoors):** the home clearing zoomed in on the tree (left 60 %). On the right, a wooden ornament box with compartments for Bubbles, Ornaments, Star, Tinsel, Garland. Dropping an item plays a sparkle. Portrait: tree on top, box below.
+- **Tree game (outdoors):** the home clearing zoomed in on the tree (left 60 %), the OrnamentBox on the right; portrait: tree on top, box below. Adding an item plays a sparkle. Details in §4.18.
 
 ### 5.5 Father mode
 
@@ -579,7 +585,7 @@ Every piece is its own file on a fixed canvas, so any SVG can later be replaced 
 | Ornaments | `art/tree/ornaments/<id>.svg` | 100 × 120 | hook (50, 0); body centre (50, 65) |
 | Stars | `art/tree/stars/<id>.svg` | 200 × 200 | bottom (100, 190), placed on the tree's star point |
 
-Bubbles are procedural (React SVG): 12 patterns × 12 colours can't be pre-drawn.
+Bubbles are drawn in code (React SVG): 12 patterns with the child's own painting on top.
 
 ### 9.3 Manifest
 

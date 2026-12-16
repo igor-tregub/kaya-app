@@ -1,0 +1,515 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="winter">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Kaya — playable sample: Christmas tree game</title>
+  <link rel="stylesheet" href="tokens/tokens.css">
+  <link rel="stylesheet" href="tokens/winter.css">
+  <link rel="stylesheet" href="tokens/base.css">
+  <style>
+    html, body { height: 100%; overflow: hidden; }
+    body { background: linear-gradient(#c9dcee, #dfeaf5 45%, #f3f8fc 75%); padding: 0; user-select: none; -webkit-user-select: none; }
+    #scene, #ghost { position: fixed; inset: 0; width: 100%; height: 100%; max-width: none; }
+    #scene { touch-action: none; }
+    #ghost { pointer-events: none; z-index: var(--z-drag); overflow: visible; }
+    #ghost .lift { filter: drop-shadow(0 8px 8px rgb(20 40 75 / 0.35)); }
+    #ghost .back { transition: transform var(--duration-slow) var(--ease-bounce), opacity var(--duration-slow); }
+    .hung { cursor: grab; }
+    .pop { animation: pop var(--duration-slow) var(--ease-bounce); transform-box: fill-box; transform-origin: 50% 0; }
+    @keyframes pop { from { transform: scale(0.4); } }
+    .twinkle { animation: twinkle 1.8s ease-in-out infinite alternate; }
+    @keyframes twinkle { to { opacity: 0.55; } }
+    .spark { animation: spark 650ms ease-out forwards; transform-box: fill-box; transform-origin: center; }
+    @keyframes spark { from { transform: translate(0, 0) scale(0.3); opacity: 1; } to { transform: translate(var(--dx), var(--dy)) scale(1.1) rotate(90deg); opacity: 0; } }
+
+    /* ---------- Buttons over the scene ---------- */
+    .snowcap::before { content: ""; position: absolute; left: var(--cap-x, -6px); right: var(--cap-x, -6px); top: var(--cap-y, -14px); height: var(--cap-h, 26px); pointer-events: none; background: var(--snowcap-image) center / 100% 100% no-repeat; filter: drop-shadow(var(--shadow-1)); }
+    .bar { position: fixed; z-index: var(--z-raised); left: calc(var(--safe-left) + var(--space-5)); top: calc(var(--safe-top) + var(--space-5)); width: calc(var(--stage-w) - 2 * var(--space-5)); display: flex; justify-content: space-between; align-items: flex-start; pointer-events: none; }
+    .bar button { pointer-events: auto; }
+    .round { display: grid; justify-items: center; gap: 6px; }
+    .round i { --cap-y: -10px; --cap-x: 12%; --cap-h: 20px; position: relative; display: grid; place-items: center; width: 64px; height: 64px; border-radius: 50%; font-style: normal; font-size: 30px; line-height: 1; background: var(--game-highlight), radial-gradient(circle at 35% 30%, var(--game-menu-light), var(--game-menu)); border: var(--game-outline-width) solid var(--game-menu-edge); box-shadow: 0 var(--press-depth) 0 var(--game-menu-edge), var(--shadow-2); }
+    .round:active i { transform: translateY(var(--press-depth)); box-shadow: none; }
+    .round b { padding: 2px var(--space-3); border-radius: var(--radius-pill); background: var(--material-ice); box-shadow: var(--shadow-1); font-size: var(--font-size-sm); font-weight: var(--font-weight-heavy); }
+    .left { display: grid; gap: var(--space-3); }
+    .save { --cap-h: 22px; --cap-y: -12px; position: relative; min-height: 68px; padding: 0 var(--space-5); border-radius: var(--radius-md); color: var(--color-text-on-accent); background: var(--game-highlight), linear-gradient(180deg, var(--game-add-light), var(--game-add)); border: var(--game-outline-width) solid var(--game-add-edge); box-shadow: 0 var(--press-depth) 0 var(--game-add-edge), var(--shadow-2); font-size: var(--font-size-lg); font-weight: var(--font-weight-heavy); transition: opacity var(--duration-base); }
+    .save:active { transform: translateY(var(--press-depth)); box-shadow: none; }
+    .save[disabled] { opacity: 0.55; }
+
+    /* ---------- The wooden ornament box ---------- */
+    .box { position: fixed; z-index: var(--z-raised); right: calc(var(--safe-right) + var(--space-4)); top: calc(var(--safe-top) + var(--space-5)); bottom: calc(var(--safe-bottom) + var(--space-4)); width: var(--box-w); display: flex; flex-direction: column; gap: var(--space-3); padding: var(--space-4) var(--space-3) var(--space-3);
+      background: var(--material-wood); border: var(--game-outline-width) solid var(--material-wood-edge); border-radius: var(--radius-lg); box-shadow: 0 8px 0 var(--material-wood-edge), var(--shadow-3); }
+    .tabs { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; padding: 3px 3px 5px; }
+    .tab { position: relative; min-height: 86px; display: grid; place-content: center; justify-items: center; gap: 2px; border-radius: var(--radius-sm); color: var(--color-text-on-wood); background: rgb(0 0 0 / 0.18); box-shadow: inset 0 2px 5px var(--material-wood-groove); font-size: 14px; font-weight: var(--font-weight-heavy); letter-spacing: -0.2px; }
+    .tab svg { width: 46px; height: 46px; overflow: visible; transition: transform var(--duration-base) var(--ease-bounce); }
+    .tab[aria-selected="true"] { color: var(--color-text-on-accent); background: var(--game-highlight), linear-gradient(180deg, var(--game-add-light), var(--game-add)); box-shadow: 0 0 0 3px var(--color-reward), 0 5px 0 3px var(--material-wood-edge); }
+    .tab[aria-selected="true"] svg { transform: scale(1.14) translateY(-2px); }
+    .full { position: absolute; top: -8px; right: -4px; padding: 2px 8px; border-radius: var(--radius-pill); color: var(--color-text); background: var(--color-reward); font-size: 14px; }
+    .inside { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: var(--space-3); padding: var(--space-3); border-radius: var(--radius-md); background: var(--color-surface); box-shadow: inset 0 3px 8px rgb(94 53 25 / 0.35); }
+    .box.wiggle { animation: wiggle 400ms; }
+    @keyframes wiggle { 25% { transform: translateX(-8px); } 75% { transform: translateX(8px); } }
+    .say { font-size: var(--font-size-md); font-weight: var(--font-weight-bold); text-align: center; }
+    .options { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; display: grid; align-content: start; gap: var(--space-3); padding: 3px; }
+    .chips { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+    .chip { min-height: 60px; padding: 0 var(--space-4); display: inline-flex; align-items: center; gap: var(--space-2); border-radius: var(--radius-pill); background: var(--color-surface-sunken); border: 3px solid transparent; font-size: var(--font-size-md); font-weight: var(--font-weight-bold); }
+    .chip[aria-checked="true"] { border-color: var(--game-add); background: var(--color-success-soft); }
+    .dot { width: 34px; height: 34px; border-radius: 50%; box-shadow: inset 0 0 0 2px rgb(20 40 75 / 0.25); }
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(62px, 1fr)); gap: var(--space-2); }
+    .cell { position: relative; aspect-ratio: 1; min-height: 60px; display: grid; place-items: center; border-radius: var(--radius-sm); background: var(--color-surface-sunken); border: 3px solid transparent; font-size: 30px; }
+    .cell.onTree { background: linear-gradient(135deg, #4e9a6f, #2f6b4f); }
+    .cell svg { width: 84%; height: 84%; overflow: visible; }
+    .cell.onTree svg { width: 100%; height: 100%; overflow: hidden; border-radius: 9px; }
+    .cell img { max-width: 80%; max-height: 80%; }
+    .cell .dot { width: 44px; height: 44px; }
+    .cell[aria-checked="true"] { border-color: var(--game-add); }
+    .cell[aria-checked="true"]::after { content: "✓"; position: absolute; right: -6px; top: -6px; width: 24px; height: 24px; display: grid; place-items: center; border-radius: 50%; color: var(--color-text-on-accent); background: var(--game-add); font-size: 15px; font-weight: 800; }
+    .note { font-size: 15px; color: var(--color-text-muted); }
+
+    .cell.take { touch-action: none; cursor: grab; }
+
+    /* ---------- The painting pop-up ---------- */
+    .studio { position: fixed; inset: 0; z-index: var(--z-overlay); display: grid; place-items: center; background: var(--color-scrim); }
+    .studio[hidden] { display: none; }
+    .easel { --cap-h: 30px; --cap-y: -16px; --big: min(62vh, 50vw, 560px); position: relative; display: grid; grid-template: "title title" auto "bubble paints" auto "bubble tools" auto / auto auto; align-items: center; gap: var(--space-4) var(--space-6); padding: var(--space-6); border-radius: var(--radius-lg); background: var(--material-ice-strong); border: 2px solid var(--material-ice-edge); box-shadow: var(--shadow-3); animation: rise var(--duration-slow) var(--ease-bounce); }
+    @keyframes rise { from { transform: translateY(40px) scale(0.9); opacity: 0; } }
+    .easel h2 { grid-area: title; text-align: center; font-size: var(--font-size-xl); padding: 0 70px; }
+    .close { position: absolute; top: var(--space-4); right: var(--space-4); width: 60px; height: 60px; border-radius: 50%; background: var(--color-secondary); font-size: 26px; font-weight: 800; }
+    .big { grid-area: bubble; position: relative; width: var(--big); aspect-ratio: 92 / 106; touch-action: none; cursor: none; }
+    .big > svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+    .big canvas { position: absolute; left: 4.35%; top: 16.98%; width: 91.3%; aspect-ratio: 1; border-radius: 50%; }
+    .brush { position: absolute; left: 0; top: 0; width: 15%; aspect-ratio: 1; border-radius: 50%; border: 4px solid var(--color-surface); box-shadow: 0 0 0 2px rgb(20 40 75 / 0.5), var(--shadow-2); pointer-events: none; opacity: 0; transform: translate(-50%, -50%); }
+    .finger { position: absolute; left: 22%; top: 45%; font-size: calc(var(--big) * 0.17); line-height: 1; pointer-events: none; animation: show 2.2s ease-in-out infinite; }
+    @keyframes show { 0% { transform: translate(0, 0); opacity: 0; } 20% { opacity: 1; } 80% { transform: translate(calc(var(--big) * 0.4), calc(var(--big) * 0.08)); opacity: 1; } 100% { transform: translate(calc(var(--big) * 0.4), calc(var(--big) * 0.08)); opacity: 0; } }
+    .paints { grid-area: paints; display: grid; grid-template-columns: repeat(3, 72px); gap: var(--space-3); justify-content: center; align-self: end; }
+    .paint { position: relative; width: 100%; aspect-ratio: 1; border-radius: 50%; background: var(--paint); border: 4px solid var(--color-surface); box-shadow: 0 0 0 2px rgb(20 40 75 / 0.25), var(--shadow-1); }
+    .paint[aria-checked="true"] { box-shadow: 0 0 0 5px var(--game-add); transform: scale(1.1); }
+    .tools { grid-area: tools; display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-3); align-self: start; }
+    .tools button { min-height: 62px; padding: 0 var(--space-3); border-radius: var(--radius-md); background: var(--color-secondary); font-size: var(--font-size-md); font-weight: var(--font-weight-bold); white-space: nowrap; }
+    .tools button[disabled] { opacity: 0.45; }
+    .tools .done { grid-column: 1 / -1; min-height: 76px; color: var(--color-text-on-accent); background: var(--game-highlight), var(--game-add); box-shadow: 0 var(--press-depth) 0 var(--game-add-edge); font-size: var(--font-size-xl); font-weight: var(--font-weight-heavy); }
+    @media (orientation: portrait) {
+      .easel { --big: min(82vw, 52vh, 600px); grid-template: "title" auto "bubble" auto "paints" auto "tools" auto / auto; justify-items: center; gap: var(--space-4); }
+      .paints { grid-template-columns: repeat(6, minmax(0, 72px)); }
+      .tools { grid-template-columns: auto auto minmax(170px, 1fr); }
+      .tools .done { grid-column: auto; min-height: 62px; font-size: var(--font-size-lg); }
+    }
+    @media (max-width: 699px), (max-height: 559px) {
+      .easel { padding: var(--space-4) var(--space-3) var(--space-3); gap: var(--space-3); }
+      .easel h2 { font-size: var(--font-size-lg); padding: 0 56px; }
+      .close { top: var(--space-2); right: var(--space-2); width: 52px; height: 52px; }
+      .paints { margin-top: var(--space-2); }
+      .tools { gap: var(--space-2); }
+      .tools button { padding: 0 var(--space-2); font-size: var(--font-size-sm); }
+    }
+    @media (max-width: 699px) { .easel { --big: min(80vw, 46vh); } .paints { gap: var(--space-2); grid-template-columns: repeat(6, minmax(0, 50px)); } .tools { grid-template-columns: auto auto 1fr; } }
+    @media (orientation: landscape) and (max-height: 559px) { .grid { grid-template-columns: repeat(6, minmax(0, 1fr)); } .cell { aspect-ratio: 0.95; } .say { display: none; } .easel { padding-top: var(--space-5); --big: 66vh; grid-template: "bubble title" auto "bubble paints" auto "bubble tools" auto / auto auto; } .paints { grid-template-columns: repeat(6, 54px); gap: var(--space-2); } .tools .done { min-height: 60px; font-size: var(--font-size-lg); } }
+
+    /* ---------- Menu of a placed item, dialogs, toast ---------- */
+    .menu { position: fixed; z-index: var(--z-overlay); display: flex; gap: var(--space-2); padding: var(--space-2); border-radius: var(--radius-md); background: var(--material-ice-strong); border: 2px solid var(--material-ice-edge); box-shadow: var(--shadow-3); }
+    .menu[hidden] { display: none; }
+    .menu button[hidden] { display: none; }
+    .menu button, .dialog button { min-height: 60px; padding: 0 var(--space-4); border-radius: var(--radius-sm); background: var(--color-secondary); font-size: var(--font-size-md); font-weight: var(--font-weight-bold); }
+    .dialog { margin: auto; padding: var(--space-5); border: 0; border-radius: var(--radius-lg); background: var(--color-surface); box-shadow: var(--shadow-3); }
+    .dialog::backdrop { background: var(--color-scrim); }
+    .dialog div { display: flex; flex-wrap: wrap; gap: var(--space-3); margin-top: var(--space-5); }
+    .dialog .yes { color: var(--color-text-on-accent); background: var(--game-add); }
+    .toast { position: fixed; z-index: var(--z-toast); left: 50%; top: calc(var(--safe-top) + var(--space-4)); transform: translateX(-50%); padding: var(--space-3) var(--space-5); border-radius: var(--radius-pill); background: var(--color-surface); box-shadow: var(--shadow-3); font-weight: var(--font-weight-bold); opacity: 0; transition: opacity var(--duration-base); pointer-events: none; text-align: center; }
+    .toast.on { opacity: 1; }
+
+    /* ---------- Layouts ---------- */
+    :root { --box-w: 41vw; --stage-w: 58vw; }
+    @media (orientation: portrait) {
+      :root { --stage-w: 100vw; }
+      .box { left: calc(var(--safe-left) + var(--space-4)); width: auto; top: 49vh; }
+      .options { gap: var(--space-2); }
+    }
+    @media (orientation: landscape) and (max-height: 559px) {
+      :root { --box-w: 50vw; --stage-w: 48vw; }
+      .box { top: calc(var(--safe-top) + var(--space-3)); bottom: calc(var(--safe-bottom) + var(--space-3)); }
+      .bar { top: calc(var(--safe-top) + var(--space-4)); left: calc(var(--safe-left) + var(--space-4)); width: calc(var(--stage-w) - var(--space-5)); }
+    }
+    @media (max-width: 699px), (orientation: landscape) and (max-height: 559px) {
+      .box { gap: var(--space-2); padding: var(--space-3) var(--space-2) var(--space-2); }
+      .inside { padding: var(--space-2); gap: var(--space-2); }
+      .tabs { gap: 8px; }
+      .tab { min-height: 60px; font-size: 0; }
+      .tab svg { width: 42px; height: 42px; }
+      .chip { padding: 0 var(--space-3); font-size: var(--font-size-sm); }
+      .chip > span:not(.dot) { display: none; }
+      .chips { gap: 6px; }
+      .grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+      .cell { min-height: 0; aspect-ratio: 1.12; }
+      .options { gap: var(--space-2); }
+      .round i { width: 60px; height: 60px; }
+      .round b { display: none; }
+      .save { min-height: 60px; padding: 0 var(--space-4); font-size: var(--font-size-md); }
+    }
+    @media (min-width: 700px) and (min-height: 700px) { .grid { grid-template-columns: repeat(4, 1fr); gap: var(--space-3); } }
+    @media (orientation: portrait) and (min-width: 700px) { .grid { grid-template-columns: repeat(6, 1fr); } }
+    @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+  </style>
+</head>
+<body>
+  <svg id="scene" aria-label="Christmas tree"></svg>
+  <svg id="ghost" aria-hidden="true"></svg>
+
+  <div class="bar">
+    <div class="left">
+      <button class="round" id="home" aria-label="Home"><i class="snowcap">🏠</i><b>Home</b></button>
+      <button class="round" id="clear" aria-label="Clear the tree"><i class="snowcap">🧹</i><b>Clear</b></button>
+    </div>
+    <button class="save snowcap" id="save" disabled>✔ Save</button>
+  </div>
+
+  <section class="box snowcap" aria-label="Ornament box">
+    <div class="tabs" role="tablist" id="tabs"></div>
+    <div class="inside">
+      <div class="options" id="options"></div>
+    </div>
+  </section>
+
+  <div class="menu" id="menu" hidden>
+    <button id="repaint">🎨 Paint</button>
+    <button id="resize"></button>
+    <button id="remove">🗑️ Remove</button>
+  </div>
+  <div class="studio" id="studio" hidden>
+    <section class="easel snowcap" role="dialog" aria-modal="true" aria-label="Paint your bubble">
+      <h2>Paint your bubble!</h2>
+      <button class="close" id="cancel" aria-label="Close">✕</button>
+      <div class="big" id="big"></div>
+      <div class="paints" id="paints" role="radiogroup" aria-label="Paints"></div>
+      <div class="tools"><button id="undo">↩ Undo</button><button id="wash">🧽 Wash</button><button class="done" id="done">✔ Done</button></div>
+    </section>
+  </div>
+  <dialog class="dialog" id="dialog"><h2 id="question"></h2><div id="answers"></div></dialog>
+  <div class="toast" id="toast" role="status"></div>
+
+<script>
+  // A sample to try, not the app: nothing is stored, and only some of the 12 + 12 + 12 + 12 items are drawn yet.
+  const $ = id => document.getElementById(id);
+  const NS = 'http://www.w3.org/2000/svg', ART = '../public/art/';
+  const el = (name, attrs = {}, html = '') => { const n = document.createElementNS(NS, name); for (const k in attrs) n.setAttribute(k, attrs[k]); n.innerHTML = html; return n; };
+  const image = (href, w, h, x = 0, y = 0, cls = '') => `<image href="${href}" width="${w}" height="${h}" x="${x}" y="${y}" class="${cls}"/>`;
+  const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  const colours = { red: '#D7263D', orange: '#F28C28', yellow: '#F5C02E', lime: '#8BC34A', green: '#2E9E5B', teal: '#1FA6A6', 'sky blue': '#3FA9F5', blue: '#2D5BD3', purple: '#7A4CC2', pink: '#F06BA8', white: '#FFFFFF', silver: '#B8C2CC' };
+  const patterns = { solid: 1, stripes: 2, dots: 2, stars: 2, zigzag: 2, snowflakes: 2, hearts: 2, checks: 2, swirl: 3, bands: 3, confetti: 3, diamonds: 3 };
+  const ornaments = ['bell', 'candy-cane', 'pinecone', 'snowflake', 'heart'];
+  const stars = ['gold-star', 'red-star'];
+  const rowColours = { gold: null, silver: ['#FFFFFF', '#C3CFDB', '#7F90A3'], red: ['#FFB3BC', '#D7263D', '#7E1823'], blue: ['#BFD6FF', '#2D5BD3', '#1B3A8C'], pink: ['#FFD6E8', '#F06BA8', '#A83A70'], green: ['#C9F2D6', '#2E9E5B', '#14532D'] };
+
+  // ---------- Bubbles: the approved style sample's, with all 12 patterns. Hook at (0, 0) ----------
+  const R = { small: 30, large: 42 };
+  let serial = 0;
+  const star5 = (x, y, r) => Array.from({ length: 10 }, (_, i) => { const q = i % 2 ? r * 0.45 : r, a = -Math.PI / 2 + i * Math.PI / 5; return `${(x + q * Math.cos(a)).toFixed(1)},${(y + q * Math.sin(a)).toFixed(1)}`; }).join(' ');
+  const spots = [[0, 0], [-0.62, -0.28], [0.6, -0.3], [-0.5, 0.5], [0.48, 0.52], [0, -0.72], [0, 0.82], [-0.95, 0.15], [0.95, 0.12]];
+  const draw = {
+    solid: () => '',
+    stripes: (r, [, b]) => [-3, -2, -1, 0, 1, 2, 3].map(k => `<rect x="${-r * 1.3}" y="${k * r / 2.6 - r / 9}" width="${2.6 * r}" height="${r / 4.5}" fill="${b}" transform="rotate(-25)"/>`).join(''),
+    dots: (r, [, b]) => spots.map(([x, y]) => `<circle cx="${x * r}" cy="${y * r}" r="${r * 0.17}" fill="${b}"/>`).join(''),
+    stars: (r, [, b]) => spots.slice(0, 7).map(([x, y]) => `<polygon points="${star5(x * r, y * r, r * 0.27)}" fill="${b}"/>`).join(''),
+    zigzag: (r, [, b]) => [-0.5, 0, 0.5].map(y => `<polyline points="${[-1.2, -0.8, -0.4, 0, 0.4, 0.8, 1.2].map((x, i) => `${x * r},${(y + (i % 2 ? -0.13 : 0.13)) * r}`).join(' ')}" fill="none" stroke="${b}" stroke-width="${r * 0.15}" stroke-linejoin="round"/>`).join(''),
+    snowflakes: (r, [, b]) => [[0, 0, 0.5], [-0.68, -0.45, 0.24], [0.68, -0.42, 0.24], [-0.6, 0.6, 0.24], [0.62, 0.58, 0.24]].map(([x, y, s]) => `<g transform="translate(${x * r} ${y * r}) scale(${s * r / 10})" stroke="${b}" stroke-width="2.4" stroke-linecap="round" fill="none">${[0, 60, 120].map(a => `<path transform="rotate(${a})" d="M0 -10 V10 M0 -6 L-3 -9 M0 -6 L3 -9 M0 6 L-3 9 M0 6 L3 9"/>`).join('')}</g>`).join(''),
+    hearts: (r, [, b]) => spots.slice(0, 7).map(([x, y]) => `<path transform="translate(${x * r} ${y * r}) scale(${r / 42})" d="M0 10 C-14 0 -11 -10 -5 -10 C-2 -10 0 -7 0 -5 C0 -7 2 -10 5 -10 C11 -10 14 0 0 10 Z" fill="${b}"/>`).join(''),
+    checks: (r, [, b]) => { let s = ''; for (let i = -3; i < 3; i++) for (let j = -3; j < 3; j++) if ((i + j) % 2 === 0) s += `<rect x="${i * r / 2.6}" y="${j * r / 2.6}" width="${r / 2.6}" height="${r / 2.6}" fill="${b}"/>`; return `<g transform="rotate(-12)">${s}</g>`; },
+    swirl: (r, [, b, c]) => [0, 1, 2, 3, 4, 5].map(i => `<path transform="rotate(${i * 60})" d="M0 0 Q${r * 0.7} ${-r * 0.15} ${r * 0.75} ${-r} L${r * 1.3} ${-r * 0.6} Q${r * 0.9} ${r * 0.1} 0 0 Z" fill="${i % 2 ? b : c}"/>`).join(''),
+    bands: (r, [, b, c]) => `<path d="M${-r} ${-r * 0.3} Q0 ${r * 0.02} ${r} ${-r * 0.3} V${r * 0.25} Q0 ${r * 0.57} ${-r} ${r * 0.25} Z" fill="${b}"/><path d="M${-r} ${-r * 0.08} Q0 ${r * 0.24} ${r} ${-r * 0.08} V${r * 0.06} Q0 ${r * 0.38} ${-r} ${r * 0.06} Z" fill="${c}"/>`,
+    confetti: (r, [, b, c]) => Array.from({ length: 17 }, (_, i) => { const a = i * 2.4, d = Math.sqrt(i / 16) * 0.88 * r; return `<rect x="${-r * 0.06}" y="${-r * 0.13}" width="${r * 0.14}" height="${r * 0.27}" rx="${r * 0.04}" fill="${i % 2 ? b : c}" transform="translate(${d * Math.cos(a)} ${d * Math.sin(a)}) rotate(${i * 47})"/>`; }).join(''),
+    diamonds: (r, [, b, c]) => [-1, -0.5, 0, 0.5, 1].map((x, i) => `<path d="M${x * r} ${-r * 0.42} L${(x + 0.25) * r} 0 L${x * r} ${r * 0.42} L${(x - 0.25) * r} 0 Z" fill="${i % 2 ? b : c}"/>`).join('') + `<path d="M${-r} ${-r * 0.55} H${r} M${-r} ${r * 0.55} H${r}" stroke="${b}" stroke-width="${r * 0.1}"/>`,
+  };
+  /** White with a pale pattern, and over it what she has painted: a round picture. */
+  const PLAIN = ['#FFFFFF', '#B9C8D9', '#DCE5EE'];
+  function bubble({ size, pattern, paint }) {
+    const r = R[size], id = `c${serial++}`, hex = PLAIN;
+    return `<path d="M0 0 Q8 10 0 20" stroke="#8E9AA8" stroke-width="3" fill="none"/>
+      <g transform="translate(0 ${r + 28})"><clipPath id="${id}"><circle r="${r}"/></clipPath>
+      <rect x="${-r * 0.25}" y="${-r - 12}" width="${r * 0.5}" height="14" rx="3" fill="#C9A24A" stroke="#8A5A0B" stroke-width="2"/>
+      <circle r="${r}" fill="${hex[0]}"/><g clip-path="url(#${id})">${draw[pattern](r, hex)}${paint ? image(paint, 2 * r, 2 * r, -r, -r) : ''}</g>
+      <g pointer-events="none"><circle r="${r}" fill="url(#gloss)" stroke="rgb(0 0 0 / 0.25)" stroke-width="3"/>
+      <ellipse cx="${-r * 0.35}" cy="${-r * 0.4}" rx="${r * 0.28}" ry="${r * 0.16}" fill="#fff" opacity="0.85" transform="rotate(-30 ${-r * 0.35} ${-r * 0.4})"/>
+      <circle cx="${r * 0.38}" cy="${r * 0.35}" r="${r * 0.08}" fill="#fff" opacity="0.6"/></g></g>`;
+  }
+  const item = i => i.kind === 'bubble' ? bubble(i) : `<g transform="scale(${i.size === 'large' ? 1 : 0.7})">${image(`${ART}tree/ornaments/${i.ornament}.svg`, 100, 120, -50, 0)}</g>`;
+  /** Middle of the drawn item, below its hook, in tree units. */
+  const middle = i => i.kind === 'bubble' ? R[i.size] + 28 : (i.size === 'large' ? 65 : 46);
+
+  // ---------- State ----------
+  const empty = () => ({ star: null, hanging: [], tinsel: [null, null, null], garland: [null, null, null] });
+  let tree = empty(), saved = JSON.stringify(tree), tab = 'bubbles', size = 'large', row = { tinsel: 0, garland: 0 };
+
+  // ---------- Where things are ----------
+  const right = [[500, 125], [670, 410], [670, 450], [628, 450], [765, 610], [765, 650], [694, 650], [855, 800], [855, 840], [770, 840], [930, 960]];
+  const outline = [...right, ...right.slice(1).reverse().map(([x, y]) => [1000 - x, y])];
+  function inside(x, y) { let c = false; for (let i = 0, j = outline.length - 1; i < outline.length; j = i++) { const [a, b] = outline[i], [d, e] = outline[j]; if (b > y !== e > y && x < (d - a) * (y - b) / (e - b) + a) c = !c; } return c; }
+  const candidates = []; for (let y = 200; y <= 930; y += 70) for (let x = 100; x <= 900; x += 80) if (inside(x, y) && inside(x - 30, y) && inside(x + 30, y)) candidates.push([x, y]);
+  const freeSpot = () => tree.hanging.length === 0 ? [500, 480] : candidates.reduce((best, p) => { const d = Math.min(...tree.hanging.map(h => Math.hypot(h.x - p[0], h.y - p[1]))); return d > best.d ? { p, d } : best; }, { d: -1 }).p;
+
+  // The whole scene is zoomed until the tree fills its part of the screen.
+  let fit = { k: 1, x: 0, y: 0 };
+  const TREE = 0.6, TX = 1370 - 500 * TREE, TY = 1190 - 1180 * TREE;
+  function measure() {
+    const W = innerWidth, H = innerHeight, portrait = H > W;
+    const css = getComputedStyle(document.documentElement);
+    const area = portrait ? { w: W, h: H * 0.49 - 30 } : { w: W * parseFloat(css.getPropertyValue('--stage-w')) / 100, h: H };
+    const pad = Math.min(24, H * 0.03);
+    const k = Math.min((area.h - 2 * pad) / 780, (area.w - 2 * pad) / 540, 2);
+    // In portrait the box stands on the snow below the picture, so the picture only has to reach the box.
+    const cover = Math.max(W / 2400, area.h / 1350);
+    const s = Math.max(k, cover);
+    const x = Math.min(0, Math.max((portrait ? W : H < 560 ? area.w + 40 : W) - 2400 * s, area.w / 2 - 1370 * s));
+    const y = Math.min(0, Math.max(area.h - 1350 * s, (area.h - 780 * s) / 2 - 425 * s));
+    fit = { k: s, x, y };
+  }
+  const unit = () => fit.k * TREE;
+  const toTree = (px, py) => [((px - fit.x) / fit.k - TX) / TREE, ((py - fit.y) / fit.k - TY) / TREE];
+  const toScreen = (x, y) => [(x * TREE + TX) * fit.k + fit.x, (y * TREE + TY) * fit.k + fit.y];
+
+  // ---------- Tinsel and lights in other colours: the approved files, recoloured ----------
+  const rowArt = { tinsel: {}, garland: {} };
+  async function loadRows() {
+    for (const [group, base, parts] of [['tinsel', 'tinsel-gold', [['#FFF1B8', 0], ['#FFF7D6', 0], ['#F5C02E', 1], ['#B7791F', 2], ['#8A5A0B', 2]]], ['garland', 'garland-warm-white', [['#FFF6C8', 0], ['#FFF3C4', 0], ['#FFD27A', 1], ['#FFC861', 1]]]]) {
+      const files = await Promise.all([1, 2, 3].map(r => fetch(`${ART}tree/${group}/${base}-row${r}.svg`).then(a => a.text())));
+      for (const [name, tint] of Object.entries(rowColours)) rowArt[group][name] = files.map(svg => { let s = svg; if (tint) for (const [from, i] of parts) s = s.replaceAll(from, tint[i]); return 'data:image/svg+xml,' + encodeURIComponent(s); });
+    }
+  }
+
+  // ---------- Drawing ----------
+  const scene = $('scene'), layers = ['sky', 'hills', 'forest', 'cabin', 'snowman', 'ground'].map(n => image(`${ART}themes/winter/scene/${n}.svg`, 2400, 1350)).join('');
+  scene.innerHTML = `<defs><radialGradient id="gloss" cx="0.35" cy="0.3" r="0.75"><stop offset="0" stop-color="#fff" stop-opacity="0.55"/><stop offset="0.35" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity="0.35"/></radialGradient></defs>
+    <g id="world">${layers}<g transform="translate(${TX} ${TY}) scale(${TREE})">${image(`${ART}tree/tree.svg`, 1000, 1200)}<g id="rows"></g><g id="hung"></g><g id="top"></g><g id="sparks"></g></g></g>`;
+
+  function render(popUid = null, hide = null) {
+    measure();
+    $('world').setAttribute('transform', `translate(${fit.x} ${fit.y}) scale(${fit.k})`);
+    $('rows').innerHTML = ['tinsel', 'garland'].flatMap(g => tree[g].map((c, r) => c ? image(rowArt[g][c][r], 1000, 1200, 0, 0, g === 'garland' ? 'twinkle' : '') : '')).join('');
+    $('hung').innerHTML = tree.hanging.filter(h => h.uid !== hide).map(h => `<g transform="translate(${h.x} ${h.y})"><g class="hung ${h.uid === popUid ? 'pop' : ''}">${item(h)}</g></g>`).join('');
+    $('top').innerHTML = tree.star ? image(`${ART}tree/stars/${tree.star}.svg`, 200, 200, 400, -80, popUid === 'star' ? 'pop' : '') : '';
+    $('save').disabled = JSON.stringify(tree) === saved;
+    const full = tree.hanging.length >= 30;
+    document.querySelectorAll('.tab').forEach(t => t.setAttribute('aria-selected', t.dataset.tab === tab));
+    document.querySelectorAll('.full').forEach(b => b.hidden = !full);
+  }
+  function sparkle(x, y) {
+    if (still()) return;
+    for (let i = 0; i < 9; i++) {
+      const a = i * 0.7, d = 60 + (i % 3) * 22;
+      const s = el('polygon', { points: star5(x, y, 15), fill: i % 2 ? '#FFF3B0' : '#FFFFFF', stroke: '#F5C02E', 'stroke-width': 2, class: 'spark', style: `--dx:${d * Math.cos(a)}px;--dy:${d * Math.sin(a)}px` });
+      s.onanimationend = () => s.remove(); $('sparks').append(s);
+    }
+  }
+
+  // ---------- The box ----------
+  // The decorations themselves are the icons, drawn like everything else in the game.
+  const icon = {
+    bubbles: `<svg viewBox="-46 -56 92 102"><clipPath id="tabBall"><circle r="42"/></clipPath><rect x="-10" y="-53" width="20" height="14" rx="3" fill="#C9A24A" stroke="#8A5A0B" stroke-width="2"/><circle r="42" fill="${colours.red}"/><g clip-path="url(#tabBall)">${draw.stars(42, ['', '#FFF3D6'])}</g><circle r="42" fill="url(#gloss)" stroke="rgb(0 0 0 / 0.3)" stroke-width="3"/><ellipse cx="-15" cy="-17" rx="12" ry="7" fill="#fff" opacity="0.85" transform="rotate(-30 -15 -17)"/></svg>`,
+    ornaments: `<svg viewBox="0 10 100 102">${image(`${ART}tree/ornaments/bell.svg`, 100, 120)}</svg>`,
+    star: `<svg viewBox="15 5 170 162">${image(`${ART}tree/stars/gold-star.svg`, 200, 200)}</svg>`,
+    // Fluffy: many thin strands along a hanging curve.
+    tinsel: `<svg viewBox="0 0 100 100">${Array.from({ length: 78 }, (_, i) => { const t = i / 77, x = 8 + 84 * t, y = 28 + 150 * t * (1 - t), a = i * 2.4, l = 12 + (i % 4) * 2.5; return `<path d="M${x} ${y} l${(l * Math.cos(a)).toFixed(1)} ${(l * Math.sin(a)).toFixed(1)}" stroke="${['#B7791F', '#F5C02E', '#FFE78A', '#FFF7D6'][i % 4]}" stroke-width="3.2" stroke-linecap="round"/>`; }).join('')}</svg>`,
+    garland: `<svg viewBox="0 0 100 100"><path d="M2 22 Q50 58 98 22" stroke="#1A3A2A" stroke-width="5" fill="none"/>${[[20, 34, '#D7263D'], [50, 42, '#F5C02E'], [80, 34, '#3FA9F5']].map(([x, y, c]) => `<circle cx="${x}" cy="${y + 24}" r="24" fill="${c}" opacity="0.3"/><rect x="${x - 6}" y="${y - 2}" width="12" height="11" rx="2" fill="#2A3A30"/><path d="M${x} ${y + 44} C${x - 16} ${y + 30} ${x - 11} ${y + 8} ${x} ${y + 8} C${x + 11} ${y + 8} ${x + 16} ${y + 30} ${x} ${y + 44} Z" fill="${c}" stroke="#fff" stroke-width="2.5"/><ellipse cx="${x - 4}" cy="${y + 19}" rx="3" ry="6" fill="#fff" opacity="0.8"/>`).join('')}</svg>`,
+  };
+  $('tabs').innerHTML = [['bubbles', 'Bubbles'], ['ornaments', 'Ornaments'], ['star', 'Star'], ['tinsel', 'Tinsel'], ['garland', 'Lights']]
+    .map(([id, label]) => `<button class="tab" role="tab" data-tab="${id}" aria-label="${label}">${icon[id]}${label}${id === 'bubbles' || id === 'ornaments' ? '<em class="full" hidden style="font-style:normal">Full</em>' : ''}</button>`).join('');
+  document.querySelectorAll('.tab').forEach(t => t.onclick = () => { tab = t.dataset.tab; closeMenu(); box(); render(); });
+
+  const FULL = 30;
+  const isFull = () => { if (tree.hanging.length < FULL) return false; replay(document.querySelector('.box'), 'wiggle'); toast('The tree is full! Take something off first.'); return true; };
+  const replay = (node, cls) => { node.classList.remove(cls); node.getBoundingClientRect(); node.classList.add(cls); };
+  const cell = (label, checked, inner, act, take) => ({ label, checked, inner, act, take });
+  const grid = (name, cells) => ({ name, cells });
+  function box() {
+    const parts = [], chips = { chips: ['small', 'large'].map(z => cell(z, size === z, `<span style="font-size:${z === 'small' ? 18 : 28}px">●</span> ${z === 'small' ? 'Small' : 'Large'}`, () => { size = z; box(); })) };
+    if (tab === 'bubbles') {
+      parts.push({ say: 'Pick a bubble to paint' }, chips, grid('Pattern', Object.keys(patterns).map(p => cell(p, null, `<svg viewBox="-46 -46 92 92"><g transform="translate(0 -70)">${bubble({ size: 'large', pattern: p })}</g></svg>`, () => isFull() || openStudio({ kind: 'bubble', size, pattern: p })))));
+    } else if (tab === 'ornaments') {
+      parts.push({ say: 'Drag one to the tree' }, chips, grid('Ornament', ornaments.map(o => cell(o.replace('-', ' '), null, `<img alt="" draggable="false" src="${ART}tree/ornaments/${o}.svg">`, null, () => ({ kind: 'ornament', size, ornament: o })))), { note: 'In the game: 12, with a hot dog, a pizza and a dinosaur.' });
+    } else if (tab === 'star') {
+      parts.push(grid('Star', [cell('none', !tree.star, '🚫', () => choose(() => tree.star = null)), ...stars.map(s => cell(s.replace('-', ' '), tree.star === s, `<img alt="" src="${ART}tree/stars/${s}.svg">`, () => choose(() => tree.star = s, 'star')))]), { note: 'In the game: 12 stars.' });
+    } else {
+      const r = row[tab];
+      parts.push({ chips: ['Top', 'Middle', 'Bottom'].map((n, i) => cell(`${n} row`, r === i, n, () => { row[tab] = i; box(); })) });
+      parts.push(grid(tab, [cell('none', !tree[tab][r], '🚫', () => choose(() => tree[tab][r] = null)), ...Object.keys(rowColours).map(c => cell(c, tree[tab][r] === c, `<svg viewBox="${tab === 'tinsel' ? '430 360 140 110' : '445 465 110 110'}">${image(rowArt[tab][c][0], 1000, 1200)}</svg>`, () => choose(() => tree[tab][r] = c, 'row')))]), { note: 'In the game: 12 of each.' });
+    }
+    $('options').replaceChildren(...parts.map(p => {
+      const d = document.createElement('div');
+      if (p.note ?? p.say) { d.className = p.note ? 'note' : 'say'; d.textContent = p.note ?? p.say; return d; }
+      d.className = p.chips ? 'chips' : 'grid'; if (p.name) d.setAttribute('aria-label', p.name);
+      d.append(...(p.chips ?? p.cells).map(c => {
+        const b = document.createElement('button');
+        b.className = p.chips ? 'chip' : `cell${c.take ? ' take' : ''}${(tab === 'tinsel' || tab === 'garland') && c.label !== 'none' ? ' onTree' : ''}`;
+        if (c.checked !== null) { b.setAttribute('role', 'radio'); b.setAttribute('aria-checked', c.checked); }
+        b.setAttribute('aria-label', c.label); b.innerHTML = c.inner;
+        if (c.take) takeFrom(b, c); else b.onclick = () => { speak(c.label); c.act(); };
+        return b;
+      }));
+      return d;
+    }));
+  }
+  /** An ornament's tile: drag it to the tree, or tap it and it finds a free place. */
+  function takeFrom(b, c) {
+    const onTap = () => { speak(c.label); if (!isFull()) hang({ item: c.take() }, ...freeSpot()); };
+    b.addEventListener('pointerdown', event => { const r = b.getBoundingClientRect(); grab(event, { item: c.take(), refused: tree.hanging.length >= FULL, tap: onTap, home: () => [r.left + r.width / 2, r.top + r.height / 3] }); });
+    b.addEventListener('keydown', event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); onTap(); } });
+    follow(b);
+  }
+  function choose(change, what) { change(); box(); render(what === 'star' ? 'star' : null); if (what === 'star') sparkle(500, 30); if (what === 'row') { const y = { tinsel: [430, 650, 880], garland: [520, 750, 980] }[tab][row[tab]]; sparkle(380, y); sparkle(500, y); sparkle(620, y); } }
+  function speak(text) { if (!('speechSynthesis' in window)) return; speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(text); const v = speechSynthesis.getVoices().find(v => /^en[-_]GB/i.test(v.lang)); if (v) u.voice = v; u.lang = 'en-GB'; u.rate = 0.9; speechSynthesis.speak(u); }
+
+  // ---------- Dragging ----------
+  let drag = null;
+  function grab(event, start) {
+    if (drag || !event.isPrimary) return;
+    drag = { ...start, id: event.pointerId, x0: event.clientX, y0: event.clientY, moved: false, lift: event.pointerType === 'mouse' ? 0 : 36 };
+    event.currentTarget.setPointerCapture(event.pointerId);
+  }
+  const hookAt = (event, i) => [event.clientX, event.clientY - middle(i) * unit() - drag.lift - (drag.lift ? middle(i) * unit() * 0.5 : 0)];
+  function ghostAt([x, y], cls = '') { $('ghost').innerHTML = `<g class="lift ${cls}" style="transform:translate(${x}px,${y}px) scale(${unit() * 1.1})">${item(drag.item)}</g>`; }
+  function move(event) {
+    if (!drag || event.pointerId !== drag.id) return;
+    if (!drag.moved && Math.hypot(event.clientX - drag.x0, event.clientY - drag.y0) < 8) return;
+    if (!drag.moved) { drag.moved = true; if (drag.refused) isFull(); closeMenu(); if (drag.uid) render(null, drag.uid); }
+    if (drag.refused) return;
+    ghostAt(hookAt(event, drag.item));
+  }
+  function drop(event) {
+    if (!drag || event.pointerId !== drag.id) return;
+    const d = drag;
+    if (!d.moved) { drag = null; return d.tap(); }
+    if (d.refused) { drag = null; return; }
+    const at = hookAt(event, d.item), [x, y] = toTree(...at);
+    if (inside(x, y)) { $('ghost').innerHTML = ''; drag = null; hang(d, x, y); } else flyBack(d);
+  }
+  function flyBack(d) {
+    const g = $('ghost').firstElementChild, [x, y] = d.home();
+    if (!g || still()) { $('ghost').innerHTML = ''; drag = null; return render(); }
+    g.getBoundingClientRect(); g.classList.add('back'); g.style.transform = `translate(${x}px,${y}px) scale(${unit()})`;
+    setTimeout(() => { $('ghost').innerHTML = ''; drag = null; render(); }, 360);
+  }
+  function cancel(event) { if (drag && event.pointerId === drag.id) { const d = drag; if (d.moved && !d.refused) flyBack(d); else drag = null; } }
+  function hang(d, x, y) {
+    const uid = d.uid ?? `i${Date.now()}${serial++}`, next = { ...d.item, uid, x, y };
+    if (d.uid) tree.hanging = [...tree.hanging.filter(h => h.uid !== uid), next]; else tree.hanging.push(next);
+    render(uid); sparkle(x, y + middle(next));
+  }
+  function follow(node) { node.addEventListener('pointermove', move); node.addEventListener('pointerup', drop); node.addEventListener('pointercancel', cancel); }
+  follow(scene);
+
+  // ---------- Painting ----------
+  // She paints on a canvas over the plain bubble. A stroke stays in the part where it began (the stars, or the ball
+  // around them), so the pattern always stays sharp, however she moves.
+  const SIZE = 512, BRUSH = 0.15 * SIZE;
+  const layer = () => { const c = document.createElement('canvas'); c.width = c.height = SIZE; return c; };
+  const reach = { dots: 0.035, stars: 0.03, hearts: 0.03, snowflakes: 0.04, confetti: 0.03, zigzag: 0.02, bands: 0.015 };
+  let studio = null, brush = 'red';
+
+  async function masksOf(pattern) {
+    const r = 42, svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-42 -42 84 84" width="${SIZE}" height="${SIZE}"><clipPath id="c"><circle r="${r}"/></clipPath><g clip-path="url(#c)"><circle r="${r}" fill="#f00"/>${draw[pattern](r, ['#f00', '#0f0', '#00f'])}</g></svg>`;
+    const img = new Image(); img.src = 'data:image/svg+xml,' + encodeURIComponent(svg); await img.decode();
+    const map = layer(), g = map.getContext('2d', { willReadFrequently: true }); g.drawImage(img, 0, 0, SIZE, SIZE);
+    const data = g.getImageData(0, 0, SIZE, SIZE).data;
+    // Each part has its own colour channel, so soft edges become soft masks.
+    const masks = [0, 1, 2].map(part => { const m = layer(), q = m.getContext('2d'), d = q.createImageData(SIZE, SIZE); for (let i = 0; i < data.length; i += 4) d.data[i + 3] = data[i + part] * data[i + 3] / 255; q.putImageData(d, 0, 0); return m; });
+    return { data, masks };
+  }
+  async function openStudio(item, uid = null) {
+    closeMenu();
+    const { data, masks } = await masksOf(item.pattern), canvas = layer(), g = canvas.getContext('2d');
+    if (item.paint) { const old = new Image(); old.src = item.paint; await old.decode(); g.drawImage(old, 0, 0, SIZE, SIZE); }
+    const r = 42, under = draw[item.pattern](r, PLAIN), box = 'viewBox="-46 -60 92 106"';
+    $('big').innerHTML = `<svg ${box}><path d="M-5 -53 Q0 -62 5 -53" stroke="#8E9AA8" stroke-width="3" fill="none"/><rect x="-10" y="-54" width="20" height="14" rx="3" fill="#C9A24A" stroke="#8A5A0B" stroke-width="2"/><clipPath id="u"><circle r="${r}"/></clipPath><circle r="${r}" fill="${PLAIN[0]}"/><g clip-path="url(#u)">${under}</g></svg><svg ${box} id="shine"><circle r="${r}" fill="url(#gloss)" stroke="rgb(0 0 0 / 0.25)" stroke-width="2"/><ellipse cx="-15" cy="-17" rx="11" ry="6" fill="#fff" opacity="0.75" transform="rotate(-30 -15 -17)"/></svg><div class="brush" id="brush"></div>${item.paint ? '' : '<div class="finger" id="finger">👆</div>'}`;
+    $('shine').before(canvas);
+    studio = { item, uid, data, masks, canvas, g, work: layer(), history: [], stroke: null, clean: !item.paint };
+    $('studio').hidden = false; pots(); tools();
+    speak('Paint your bubble!');
+  }
+  function pots() {
+    $('paints').replaceChildren(...Object.entries(colours).map(([name, hex]) => { const b = document.createElement('button'); b.className = 'paint'; b.style.setProperty('--paint', hex); b.setAttribute('role', 'radio'); b.setAttribute('aria-checked', brush === name); b.setAttribute('aria-label', name); b.onclick = () => { brush = name; speak(name); pots(); }; return b; }));
+    $('brush').style.background = colours[brush];
+  }
+  const tools = () => { $('undo').disabled = studio.history.length === 0; $('wash').disabled = studio.clean; };
+  const snapshot = () => { const c = layer(); c.getContext('2d').drawImage(studio.canvas, 0, 0); studio.history.push({ c, clean: studio.clean }); if (studio.history.length > 12) studio.history.shift(); };
+  function place(event) { const r = studio.canvas.getBoundingClientRect(); return [(event.clientX - r.left) / r.width * SIZE, (event.clientY - r.top) / r.height * SIZE]; }
+  function partAt(x, y) {
+    const at = (px, py) => { px = Math.round(px); py = Math.round(py); if (px < 0 || py < 0 || px >= SIZE || py >= SIZE) return null; const i = (py * SIZE + px) * 4, d = studio.data; if (d[i + 3] < 128) return null; return d[i + 1] > 127 ? 1 : d[i + 2] > 127 ? 2 : 0; };
+    const here = at(x, y);
+    // A finger is wide: beginning right beside something small counts as beginning on it.
+    if (here === 0) for (const d of [0.5, 1]) for (let a = 0; a < 8; a++) { const q = (reach[studio.item.pattern] ?? 0) * SIZE * d, p = at(x + q * Math.cos(a * Math.PI / 4), y + q * Math.sin(a * Math.PI / 4)); if (p) return p; }
+    return here;
+  }
+  function dab(from, to) {
+    const { work, masks, g, stroke } = studio, w = work.getContext('2d');
+    w.globalCompositeOperation = 'source-over'; w.clearRect(0, 0, SIZE, SIZE);
+    w.strokeStyle = colours[brush]; w.lineWidth = BRUSH; w.lineCap = 'round';
+    w.beginPath(); w.moveTo(...from); w.lineTo(to[0] + 0.01, to[1]); w.stroke();
+    w.globalCompositeOperation = 'destination-in'; w.drawImage(masks[stroke.part], 0, 0);
+    g.drawImage(work, 0, 0);
+  }
+  const showBrush = event => { const r = $('big').getBoundingClientRect(), b = $('brush'); b.style.opacity = 1; b.style.left = `${event.clientX - r.left}px`; b.style.top = `${event.clientY - r.top}px`; };
+  $('big').addEventListener('pointerdown', event => {
+    if (!event.isPrimary || studio.stroke) return;
+    const at = place(event);
+    $('finger')?.remove(); $('big').setPointerCapture(event.pointerId); snapshot();
+    // Beginning outside the bubble is fine too: the first part she reaches is the one she paints.
+    studio.stroke = { id: event.pointerId, part: partAt(...at), last: at };
+    showBrush(event);
+    if (studio.stroke.part !== null) { dab(at, at); studio.clean = false; }
+  });
+  $('big').addEventListener('pointermove', event => {
+    if (event.pointerType === 'mouse') showBrush(event);
+    const s = studio?.stroke; if (!s || s.id !== event.pointerId) return;
+    showBrush(event);
+    for (const e of event.getCoalescedEvents?.().length ? event.getCoalescedEvents() : [event]) {
+      const at = place(e);
+      if (s.part === null) s.part = partAt(...at);
+      if (s.part !== null) { dab(s.last, at); studio.clean = false; }
+      s.last = at;
+    }
+  });
+  const lift = event => { const s = studio?.stroke; if (!s || s.id !== event.pointerId) return; if (s.part === null) studio.history.pop(); studio.stroke = null; if (event.pointerType !== 'mouse') $('brush').style.opacity = 0; tools(); };
+  for (const type of ['pointerup', 'pointercancel']) $('big').addEventListener(type, lift);
+  $('undo').onclick = () => { const { c, clean } = studio.history.pop(); studio.g.clearRect(0, 0, SIZE, SIZE); studio.g.drawImage(c, 0, 0); studio.clean = clean; tools(); };
+  $('wash').onclick = () => { snapshot(); studio.g.clearRect(0, 0, SIZE, SIZE); studio.clean = true; tools(); };
+  const closeStudio = () => { $('studio').hidden = true; studio = null; };
+  $('cancel').onclick = closeStudio;
+  $('done').onclick = () => {
+    const { item, uid, canvas, clean } = studio, small = document.createElement('canvas');
+    small.width = small.height = 160; const g = small.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(canvas, 0, 0, 160, 160);
+    const next = { ...item, paint: clean ? null : small.toDataURL('image/png') };
+    closeStudio();
+    if (uid) { const at = tree.hanging.find(h => h.uid === uid); hang({ item: next, uid }, at.x, at.y); } else { hang({ item: next }, ...freeSpot()); toast('Drag it wherever you like!'); }
+  };
+
+  scene.addEventListener('pointerdown', event => {
+    closeMenu();
+    const [tx, ty] = toTree(event.clientX, event.clientY), reach = 30 / unit();
+    const hit = tree.hanging.map(h => ({ h, d: Math.hypot(h.x - tx, h.y + middle(h) - ty) })).filter(({ h, d }) => d < Math.max(reach, h.size === 'large' ? 50 : 36)).sort((a, b) => a.d - b.d)[0]?.h;
+    if (!hit) return;
+    grab(event, { item: hit, uid: hit.uid, tap: () => openMenu(hit), home: () => toScreen(hit.x, hit.y) });
+  });
+
+  // ---------- Change, remove, clear, save, home ----------
+  let chosen = null;
+  function openMenu(h) {
+    chosen = h; const m = $('menu'); m.hidden = false; $('repaint').hidden = h.kind !== 'bubble'; $('resize').textContent = h.size === 'large' ? '➖ Smaller' : '➕ Bigger';
+    const [x, y] = toScreen(h.x, h.y), r = m.getBoundingClientRect();
+    m.style.left = `${Math.min(innerWidth - r.width - 8, Math.max(8, x - r.width / 2))}px`;
+    m.style.top = `${Math.max(8, y - r.height - 10)}px`;
+  }
+  function closeMenu() { $('menu').hidden = true; chosen = null; }
+  $('repaint').onclick = () => { const { uid, x, y, ...item } = chosen; openStudio(item, uid); };
+  $('resize').onclick = () => { const h = chosen; closeMenu(); hang({ item: { ...h, size: h.size === 'large' ? 'small' : 'large' }, uid: h.uid }, h.x, h.y); };
+  $('remove').onclick = () => { const h = chosen; closeMenu(); tree.hanging = tree.hanging.filter(i => i.uid !== h.uid); render(); };
+  function ask(question, answers) { $('question').textContent = question; $('answers').replaceChildren(...answers.map(([label, act, yes]) => { const b = document.createElement('button'); b.textContent = label; if (yes) b.className = 'yes'; b.onclick = () => { $('dialog').close(); act?.(); }; return b; })); $('dialog').showModal(); }
+  let toastTimer; function toast(text) { $('toast').textContent = text; $('toast').classList.add('on'); clearTimeout(toastTimer); toastTimer = setTimeout(() => $('toast').classList.remove('on'), 2500); }
+  const save = () => { saved = JSON.stringify(tree); render(); toast('Saved! 🎄 (In the app: home, then the quiz)'); };
+  const reset = closeMenu;
+  $('save').onclick = save;
+  $('clear').onclick = () => ask('Take everything off the tree?', [['Yes, clear it', () => { reset(); tree = empty(); box(); render(); }, true], ['No']]);
+  $('home').onclick = () => JSON.stringify(tree) === saved ? toast('In the app: back to the home screen') : ask('Keep your changes?', [['Save', save, true], ["Don't save", () => { reset(); tree = JSON.parse(saved); box(); render(); toast('In the app: back to the home screen'); }], ['Stay here']]);
+
+  addEventListener('resize', () => { closeMenu(); render(); });
+  loadRows().then(() => { box(); render(); });
+</script>
+</body>
+</html>

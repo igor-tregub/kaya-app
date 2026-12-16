@@ -6,6 +6,10 @@ Most quiz pictures in `public/quiz/` (the words marked `"source": "fluent"` in `
 flat-style pictures from [Microsoft Fluent Emoji](https://github.com/microsoft/fluentui-emoji).
 The pictures marked `"source": "custom"` were drawn for this project.
 
+Six tree decorations contain Fluent Emoji flat pictures, placed on our own canvas with a hook, a cap or a stem:
+`public/art/tree/ornaments/{hot-dog,pizza,dinosaur}.svg` (Hot dog, Pizza, T-rex) and
+`public/art/tree/stars/{star-struck,dizzy-star,sun-face}.svg` (Star-struck, Dizzy, Sun with face).
+
 MIT License
 
 Copyright (c) Microsoft Corporation.

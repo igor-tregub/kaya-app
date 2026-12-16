@@ -1,4 +1,5 @@
 import type { ThemeId } from '../../design-system/tokens/tokens';
+import { garlands, type GarlandId, type OrnamentId, ornaments, type StarId, stars, type TinselId, tinsels } from '../../shared/catalog';
 
 /** One picture file on a fixed canvas. `anchor` is the point of the canvas that is put on a slot. */
 export type ArtRef = { src: string; width: number; height: number; anchor: { x: number; y: number } };
@@ -22,12 +23,7 @@ export type SceneArt = {
   room: ArtRef[];
 };
 
-// Ids are plain strings until the catalogs exist (Task 17).
 export type Slot = 'hat' | 'glasses' | 'dress' | 'shoes';
-export type StarId = string;
-export type OrnamentId = string;
-export type TinselId = string;
-export type GarlandId = string;
 export type ClothesRef = ArtRef & { label: string };
 
 const PLACEHOLDER_SRC = '/art/placeholder.svg';
@@ -52,6 +48,9 @@ const clothes = (slot: Slot, id: string, label: string): ClothesRef => ({
   ...art(canvas.doll, `clothes/${slot}/${id}.svg`),
   label,
 });
+
+const forEach = <Id extends string, T>(ids: readonly Id[], make: (id: Id) => T) =>
+  Object.fromEntries(ids.map((id) => [id, make(id)])) as Record<Id, T>;
 
 const treeRows = (group: 'tinsel' | 'garland', id: string): ArtRef[] =>
   [1, 2, 3].map((row) => art(canvas.tree, `tree/${group}/${id}-row${row}.svg`));
@@ -108,20 +107,10 @@ export const treeArt: {
 } = {
   tree: art(canvas.tree, 'tree/tree.svg'),
   starPoint: { x: 500, y: 110 },
-  stars: {
-    'gold-star': art(canvas.star, 'tree/stars/gold-star.svg'),
-  },
-  ornaments: {
-    bell: art(canvas.ornament, 'tree/ornaments/bell.svg'),
-    'candy-cane': art(canvas.ornament, 'tree/ornaments/candy-cane.svg'),
-    pinecone: art(canvas.ornament, 'tree/ornaments/pinecone.svg'),
-  },
-  tinsel: {
-    'tinsel-gold': treeRows('tinsel', 'tinsel-gold'),
-  },
-  garland: {
-    'garland-warm-white': treeRows('garland', 'garland-warm-white'),
-  },
+  stars: forEach(stars, (id) => art(canvas.star, `tree/stars/${id}.svg`)),
+  ornaments: forEach(ornaments, (id) => art(canvas.ornament, `tree/ornaments/${id}.svg`)),
+  tinsel: forEach(tinsels, (id) => treeRows('tinsel', id)),
+  garland: forEach(garlands, (id) => treeRows('garland', id)),
 };
 
 type Catalog = Record<string, Record<string, ArtRef | ArtRef[]>>;

@@ -523,6 +523,7 @@ The menu also shows an activity that is still not saved ("Not saved yet: …") w
 | Situation | Pattern |
 |---|---|
 | Saved | Success Toast + points animation |
+| Opened without internet | Home as last seen; both games and the quiz work. Only an app that has never been online shows "No internet" with "Try again" |
 | Offline when saving | Attention Toast "No internet." + "Try again 🔄"; the sheet stays open with the entry locked (§5.2). The toast's button works on every screen |
 | Server error or unclear answer when saving | Same as offline, text "Something went wrong." |
 | Sheet closed, or app started, with a pending save | Attention Toast "Not saved yet." + "Try again 🔄" |

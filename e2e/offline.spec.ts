@@ -37,8 +37,7 @@ test('a day without internet', async ({ page, context, request }) => {
   await expect(page.getByText('Lego')).toBeVisible();
   await expect(page.getByRole('alert')).toContainText('Not saved yet.');
   await expect(page.getByTestId('scene-doll')).toBeVisible();
-  if (process.env.KAYA_E2E_PICTURE) await page.screenshot({ path: process.env.KAYA_E2E_PICTURE });
-
+  
   // A game she has never opened, with pictures she has never seen.
   await openGame(page, 'Dress up');
   await page.getByRole('tab', { name: 'Dresses' }).tap();
@@ -62,4 +61,14 @@ test('a day without internet', async ({ page, context, request }) => {
   const { recent, balance } = await state();
   expect(recent).toHaveLength(1);
   expect(balance).toBe(2);
+});
+
+test('the login pages always come from the server', async ({ page }) => {
+  await page.goto('/');
+  await page.evaluate(() => navigator.serviceWorker.ready.then(() => undefined));
+  // A page of the app would be 200 and HTML, out of the device's store.
+  const answer = await page.goto('/api/not-there');
+  expect(answer!.status()).toBe(404);
+  expect(answer!.fromServiceWorker()).toBe(false);
+  expect((await page.goto('/dad/goal'))!.fromServiceWorker()).toBe(true);
 });

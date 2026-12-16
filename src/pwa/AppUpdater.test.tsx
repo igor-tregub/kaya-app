@@ -1,6 +1,7 @@
 import { act, screen } from '@testing-library/react';
 import { vi } from 'vitest';
 import { setupTestApp, tearDownTestApp } from '../features/father/testApp';
+import { makeState } from '../test-fixtures';
 import { createUpdates, type Updates } from './updates';
 
 let app: ReturnType<typeof setupTestApp>;
@@ -97,6 +98,17 @@ it("waits while the PinPad or Dad's menu is open", async () => {
   updates.opened();
   arrive();
   expect(takeOver).not.toHaveBeenCalled();
+});
+
+it('"Start again" after a crash brings in the version that waits: it may mend it', async () => {
+  vi.spyOn(console, 'error').mockImplementation(() => {});
+  // A state the screens can't render.
+  open('/', (server) => (server.script['GET /api/state'] = [Response.json({ ...makeState(), activityTypes: null, recent: null })]));
+  const again = await screen.findByRole('button', { name: /start again/i });
+  arrive();
+  expect(takeOver).not.toHaveBeenCalled();
+  await app.user.click(again);
+  expect(takeOver).toHaveBeenCalledTimes(1);
 });
 
 it('waits while an activity is being sent', async () => {

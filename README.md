@@ -2,16 +2,18 @@
 
 A kid-friendly installable web app (main device: iPad) where a child records
 activities as points toward a present goal, and where a father manages goals,
-points and records behind a PIN. English-word learning games are planned.
+points and records behind a PIN. She learns English words in a picture quiz,
+decorates a Christmas tree and dresses up a doll. It opens and plays without
+internet; only saving needs a connection.
 
-**Status:** Milestone 1 (the points tracker and father mode) is built. The word
-quiz, the Christmas tree and the dress-up doll are still to come.
+**Status:** all five milestones are built. The test on a real iPad is still to come.
 
 ## Tech stack
 
 - One Cloudflare Worker serving a React 19 + Vite single-page app and a Hono JSON API (`/api`)
 - Cloudflare D1 (SQLite) through Drizzle ORM
 - Cloudflare Access (one-time email code) in front of everything; father actions also need a PIN
+- A service worker (`vite-plugin-pwa`) that keeps the whole app on the device
 - TypeScript (strict), zod, TanStack Query, React Router
 - Vitest for tests, Playwright for end-to-end
 
@@ -29,8 +31,12 @@ Tests and checks:
 ```bash
 npm test                # all unit tests
 npm run typecheck
-npm run build
+npm run build           # also checks that every file is kept for offline use
+npm run e2e             # a first day and a day without internet, in real browsers
 ```
+
+`npm run e2e` needs its browsers once: `npx playwright install webkit chromium`
+(a few hundred MB). It uses databases of its own, never your local one.
 
 `.dev.vars` is git-ignored. Never commit the father PIN, secrets or database exports.
 

@@ -10,6 +10,7 @@ This is the visual language for the Kaya app described in [Kaya App - PRD.md](..
 | [tokens/winter.css](tokens/winter.css) | The Winter theme: palette and semantic colour tokens, shadows, background |
 | [tokens/base.css](tokens/base.css) | Base element styles and iPad/Safari touch rules |
 | [tree-sample.html](tree-sample.html) | Playable sample of the Christmas tree game. Approved 2026-12-16: the reference for the game. Saving is a stand-in, and only some items are drawn |
+| [dress-up-sample.html](dress-up-sample.html) | Playable sample of the dress-up game: cabin room, mirror, wardrobe. Approved 2026-12-16 |
 | [tokens/tokens.ts](tokens/tokens.ts) | Typed references to the CSS variables, plus raw values JavaScript needs (motion timings, breakpoints, ornament palette) |
 | [style-sample.html](style-sample.html) | Style sample of the illustrated home scene (doll, tree, cabin, game-styled overlays). Approved 2026-12-14: the reference for all further art |
 | [quiz-sample.html](quiz-sample.html) | Playable style sample of the English quiz. Approved 2026-12-14: the reference for the quiz screen. Its pictures are system emoji standing in for Fluent flat ones |
@@ -333,7 +334,7 @@ The 12-item picker used everywhere the PRD says "one out of 12": hats, glasses, 
 |---|---|---|
 | `options` | `{ id, label, render }[]` | Items to show (render = SVG preview or emoji) |
 | `value` | `string \| null` | Selected id; `null` = none |
-| `allowNone` | `boolean` | Adds a "None" cell first (🚫 + "None"). Required for character slots (PRD Req 1.2.6) |
+| `allowNone` | `boolean` | Adds a "None" cell first (🚫 + "None"). Required for character slots (PRD Req 1.1.6) |
 | `columns` | `number` | 4 on `regular`, 6 on `wide` |
 | `speakLabel` | `boolean` | Speaks the English name on tap (default true for colours and quiz-like content) |
 
@@ -504,7 +505,7 @@ Daily first-open quiz uses the same screen with a target of 10. It never opens o
 
 Both editors are game screens with their own illustrated setting; tabs, Save (primary) and Cancel (secondary) are game-styled. Leaving with unsaved changes asks "Keep your changes?" with Save / Don't save.
 
-- **Dress-up (cabin room):** warm wooden wall, a window with falling snow, the doll inside a mirror frame on the left (60 %). On the right, a wardrobe: tabs as wooden labels (🎩 Hat, 👓 Glasses, 👗 Dress, 👟 Shoes, ✏️ Name) and items as illustrated thumbnails on shelves (hats, glasses, shoes) or hangers (dresses), "None" first. Putting an item on: sparkle puff + small pose (300 ms). Portrait: doll on top, wardrobe below.
+- **Dress-up (cabin room):** reference: [dress-up-sample.html](dress-up-sample.html), approved 2026-12-16. warm wooden wall, a window with falling snow, the doll inside a mirror frame on the left (60 %). On the right, a wardrobe: tabs as wooden labels (Hats, Glasses, Dresses, Shoes; drawn icons, no emoji) and items as illustrated thumbnails on shelves (hats, glasses, shoes) or hangers (dresses). First comes "nothing": a little round mirror with the doll without that item (bare hair, face, undershirt, bare feet). Putting an item on: sparkle puff + small pose (300 ms). Portrait: doll on top, wardrobe below.
 - **Tree game (outdoors):** the home clearing zoomed in on the tree (left 60 %), the OrnamentBox on the right; portrait: tree on top, box below. Adding an item plays a sparkle. Details in §4.18.
 
 ### 5.5 Father mode

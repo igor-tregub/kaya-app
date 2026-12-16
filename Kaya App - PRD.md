@@ -49,10 +49,10 @@ Father:
 
 ## Requirements
 
-1. Ability to create a user character:  
-   1. Define a name;  
-   2. Dress a character:  
+1. Ability to dress a character (it has no name; decided on 2026-12-16):  
+   1. Dress a character:  
       1. Default character \- one fixed chibi-style doll (big head, big shiny eyes, rosy cheeks; brown bob with a fringe, brown eyes, light skin), dressed in underwear. The doll is generic and does not portray the real child;  
+         At the start she wears a Santa hat, a winter coat and fluffy boots. After the first save she wears exactly what was saved, also nothing but underwear;  
       2. Selection of one hat out of 12;  
       3. Selection of one glasses out of 12;  
       4. Selection of one dress out of 12;  
@@ -184,7 +184,7 @@ Visual language, tokens, components and patterns: [design-system/README.md](desi
 2. Quiz pictures use Fluent Emoji's **flat** style (SVG). Nouns not covered by Fluent Emoji get custom SVG pictures hand-drawn to match the flat style (same canvas, soft gradients, no outlines), each checked for recognisability before use. Words whose picture stays unclear are dropped from the list;  
 3. Funny ornaments and star-like toys: Fluent Emoji, flat style (e.g. hot-dog);  
 4. Bubbles, colouring patterns, tinsel and garlands: SVG with CSS colours;  
-5. Scene, doll, clothes, tree and ornaments: richly illustrated SVGs, hand-drawn for now (Req 1.2.7, 11.11, Main Screen);  
+5. Scene, doll, clothes, tree and ornaments: richly illustrated SVGs, hand-drawn for now (Req 1.1.7, 11.11, Main Screen);  
 6. Art is **swap-ready**: every piece (each scene layer, the doll, each clothing item, each ornament) is a separate file on a fixed canvas with anchor points, listed in an art manifest. Replacing an SVG with an AI-generated or bought PNG of the same canvas needs no code change;  
 7. Bubbles are drawn in code (procedural): 12 patterns, with the child's own painting on top;  
 8. All assets are listed in a manifest (each quiz word stores its picture path), so art can be replaced later without code changes;  

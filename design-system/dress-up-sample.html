@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="winter">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Kaya — playable sample: dress-up game</title>
+  <link rel="stylesheet" href="tokens/tokens.css">
+  <link rel="stylesheet" href="tokens/winter.css">
+  <link rel="stylesheet" href="tokens/base.css">
+  <style>
+    html, body { height: 100%; overflow: hidden; }
+    /* In portrait the wardrobe stands on the floor below the picture. */
+    body { background: #C98B52; padding: 0; user-select: none; -webkit-user-select: none; }
+    #scene { position: fixed; inset: 0; width: 100%; height: 100%; max-width: none; }
+    #doll { transform-box: fill-box; transform-origin: 50% 100%; animation: sway 4.5s ease-in-out infinite alternate; }
+    #doll.wear { animation: wear 320ms var(--ease-bounce); }
+    @keyframes sway { from { transform: rotate(-1.2deg); } to { transform: rotate(1.2deg); } }
+    @keyframes wear { 40% { transform: rotate(-4deg) scale(1.03); } 75% { transform: rotate(3deg) scale(1.02); } }
+    .flake { animation: fall linear infinite; }
+    @keyframes fall { from { transform: translate(0, -60px); } to { transform: translate(30px, 520px); } }
+    .spark { animation: spark 650ms ease-out forwards; transform-box: fill-box; transform-origin: center; }
+    @keyframes spark { from { transform: translate(0, 0) scale(0.3); opacity: 1; } to { transform: translate(var(--dx), var(--dy)) scale(1.1) rotate(90deg); opacity: 0; } }
+
+    /* ---------- Buttons over the scene ---------- */
+    .snowcap::before { content: ""; position: absolute; left: var(--cap-x, -6px); right: var(--cap-x, -6px); top: var(--cap-y, -14px); height: var(--cap-h, 26px); pointer-events: none; background: var(--snowcap-image) center / 100% 100% no-repeat; filter: drop-shadow(var(--shadow-1)); }
+    .bar { position: fixed; z-index: var(--z-raised); left: calc(var(--safe-left) + var(--space-5)); top: calc(var(--safe-top) + var(--space-5)); width: calc(var(--stage-w) - 2 * var(--space-5)); display: flex; justify-content: space-between; align-items: flex-start; pointer-events: none; }
+    .bar button { pointer-events: auto; }
+    .round { display: grid; justify-items: center; gap: 6px; }
+    .round i { --cap-y: -10px; --cap-x: 12%; --cap-h: 20px; position: relative; display: grid; place-items: center; width: 64px; height: 64px; border-radius: 50%; font-style: normal; font-size: 30px; line-height: 1; background: var(--game-highlight), radial-gradient(circle at 35% 30%, var(--game-menu-light), var(--game-menu)); border: var(--game-outline-width) solid var(--game-menu-edge); box-shadow: 0 var(--press-depth) 0 var(--game-menu-edge), var(--shadow-2); }
+    .round:active i { transform: translateY(var(--press-depth)); box-shadow: none; }
+    .round b { padding: 2px var(--space-3); border-radius: var(--radius-pill); background: var(--material-ice); box-shadow: var(--shadow-1); font-size: var(--font-size-sm); font-weight: var(--font-weight-heavy); }
+    .left { display: grid; gap: var(--space-3); }
+    .save { --cap-h: 22px; --cap-y: -12px; position: relative; min-height: 68px; padding: 0 var(--space-5); border-radius: var(--radius-md); color: var(--color-text-on-accent); background: var(--game-highlight), linear-gradient(180deg, var(--game-add-light), var(--game-add)); border: var(--game-outline-width) solid var(--game-add-edge); box-shadow: 0 var(--press-depth) 0 var(--game-add-edge), var(--shadow-2); font-size: var(--font-size-lg); font-weight: var(--font-weight-heavy); transition: opacity var(--duration-base); }
+    .save:active { transform: translateY(var(--press-depth)); box-shadow: none; }
+    .save[disabled] { opacity: 0.55; }
+
+    /* ---------- The wooden ornament box ---------- */
+    .box { position: fixed; z-index: var(--z-raised); right: calc(var(--safe-right) + var(--space-4)); top: calc(var(--safe-top) + var(--space-5)); bottom: calc(var(--safe-bottom) + var(--space-4)); width: var(--box-w); display: flex; flex-direction: column; gap: var(--space-3); padding: var(--space-4) var(--space-3) var(--space-3);
+      background: var(--material-wood); border: var(--game-outline-width) solid var(--material-wood-edge); border-radius: var(--radius-lg); box-shadow: 0 8px 0 var(--material-wood-edge), var(--shadow-3); }
+    .tabs { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; padding: 3px 3px 5px; }
+    .tab { position: relative; min-height: 86px; display: grid; place-content: center; justify-items: center; gap: 2px; border-radius: var(--radius-sm); color: var(--color-text-on-wood); background: rgb(0 0 0 / 0.18); box-shadow: inset 0 2px 5px var(--material-wood-groove); font-size: 14px; font-weight: var(--font-weight-heavy); letter-spacing: -0.2px; }
+    .tab svg { width: 46px; height: 46px; overflow: visible; transition: transform var(--duration-base) var(--ease-bounce); }
+    .tab[aria-selected="true"] { color: var(--color-text-on-accent); background: var(--game-highlight), linear-gradient(180deg, var(--game-add-light), var(--game-add)); box-shadow: 0 0 0 3px var(--color-reward), 0 5px 0 3px var(--material-wood-edge); }
+    .tab[aria-selected="true"] svg { transform: scale(1.14) translateY(-2px); }
+    .full { position: absolute; top: -8px; right: -4px; padding: 2px 8px; border-radius: var(--radius-pill); color: var(--color-text); background: var(--color-reward); font-size: 14px; }
+    .inside { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: var(--space-3); padding: var(--space-3); border-radius: var(--radius-md); background: var(--color-surface); box-shadow: inset 0 3px 8px rgb(94 53 25 / 0.35); }
+    .box.wiggle { animation: wiggle 400ms; }
+    @keyframes wiggle { 25% { transform: translateX(-8px); } 75% { transform: translateX(8px); } }
+    .say { font-size: var(--font-size-md); font-weight: var(--font-weight-bold); text-align: center; }
+    .options { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; display: grid; align-content: start; gap: var(--space-3); padding: 3px; }
+    .chips { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+    .chip { min-height: 60px; padding: 0 var(--space-4); display: inline-flex; align-items: center; gap: var(--space-2); border-radius: var(--radius-pill); background: var(--color-surface-sunken); border: 3px solid transparent; font-size: var(--font-size-md); font-weight: var(--font-weight-bold); }
+    .chip[aria-checked="true"] { border-color: var(--game-add); background: var(--color-success-soft); }
+    .dot { width: 34px; height: 34px; border-radius: 50%; box-shadow: inset 0 0 0 2px rgb(20 40 75 / 0.25); }
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(62px, 1fr)); gap: var(--space-2); }
+    .cell { position: relative; aspect-ratio: 1; min-height: 60px; display: grid; place-items: center; border-radius: var(--radius-sm); background: var(--color-surface-sunken); border: 3px solid transparent; font-size: 30px; }
+    .cell.onTree { background: linear-gradient(135deg, #4e9a6f, #2f6b4f); }
+    .cell svg { width: 84%; height: 84%; overflow: visible; }
+    .cell.onTree svg { width: 100%; height: 100%; overflow: hidden; border-radius: 9px; }
+    .cell img { max-width: 80%; max-height: 80%; }
+    .cell .dot { width: 44px; height: 44px; }
+    .cell[aria-checked="true"] { border-color: var(--game-add); }
+    .cell[aria-checked="true"]::after { content: "✓"; position: absolute; right: -6px; top: -6px; width: 24px; height: 24px; display: grid; place-items: center; border-radius: 50%; color: var(--color-text-on-accent); background: var(--game-add); font-size: 15px; font-weight: 800; }
+    .note { font-size: 15px; color: var(--color-text-muted); }
+
+    .cell.take { touch-action: none; cursor: grab; }
+
+    /* ---------- Wardrobe: boards with things standing on them, and a rail with hangers ---------- */
+    .tabs { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    .tab svg { width: 58px; height: 50px; }
+    .inside { background: linear-gradient(#FFF9F0, #FBEEDB); }
+    .grid { row-gap: 0; }
+    .cell { background: none; aspect-ratio: auto; height: var(--row); border: 0; padding: 6px 4px 14px; align-items: end; }
+    .grid { --row: 112px; background: repeating-linear-gradient(transparent 0 calc(var(--row) - 13px), #D09A63 calc(var(--row) - 13px), #A0673A calc(var(--row) - 3px), #6E3F1E calc(var(--row) - 3px) var(--row)); }
+    .cell svg { width: 100%; height: 100%; }
+    /* Taking something off: a little round mirror showing the doll without it. */
+    .cell .none { align-self: center; justify-self: center; display: block; height: min(100%, 84px); aspect-ratio: 1; overflow: hidden; border: 4px solid #B97A45; border-radius: 50%; background: linear-gradient(135deg, #F4FAFF, #CFE2F3); box-shadow: 0 0 0 2px #6E3F1E; }
+    .grid.hang { --row: 142px; background: repeating-linear-gradient(transparent 0 8px, #D09A63 8px, #A0673A 17px, #6E3F1E 17px 19px, transparent 19px var(--row)); }
+    .grid.hang .cell { padding: 30px 2px 4px; }
+    .grid.hang .cell::after { z-index: 1; }
+    .cell .hook { position: absolute; top: 4px; left: calc(50% - 23px); width: 46px; height: 40px; }
+    .cell[aria-checked="true"] { background: var(--color-success-soft); box-shadow: inset 0 0 0 4px var(--game-add); }
+    .cell[aria-checked="true"]::after { right: 0; top: 0; }
+    .cell.soon { pointer-events: none; }
+    .cell.soon i { opacity: 0.35; width: 62%; height: 62%; align-self: center; border: 3px dashed #A0673A; border-radius: var(--radius-sm); }
+    .say { color: var(--color-text); }
+
+    .dialog { margin: auto; padding: var(--space-5); border: 0; border-radius: var(--radius-lg); background: var(--color-surface); box-shadow: var(--shadow-3); }
+    .dialog::backdrop { background: var(--color-scrim); }
+    .dialog button { min-height: 60px; padding: 0 var(--space-4); border-radius: var(--radius-sm); background: var(--color-secondary); font-size: var(--font-size-md); font-weight: var(--font-weight-bold); }
+    .dialog div { display: flex; flex-wrap: wrap; gap: var(--space-3); margin-top: var(--space-5); }
+    .dialog .yes { color: var(--color-text-on-accent); background: var(--game-add); }
+    .toast { position: fixed; z-index: var(--z-toast); left: 50%; top: calc(var(--safe-top) + var(--space-4)); transform: translateX(-50%); padding: var(--space-3) var(--space-5); border-radius: var(--radius-pill); background: var(--color-surface); box-shadow: var(--shadow-3); font-weight: var(--font-weight-bold); opacity: 0; transition: opacity var(--duration-base); pointer-events: none; text-align: center; }
+    .toast.on { opacity: 1; }
+
+
+    /* ---------- Layouts ---------- */
+    :root { --box-w: 41vw; --stage-w: 58vw; }
+    .grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    @media (orientation: portrait) {
+      :root { --stage-w: 100vw; }
+      .box { left: calc(var(--safe-left) + var(--space-4)); width: auto; top: 51vh; }
+    }
+    @media (orientation: portrait) and (min-width: 700px) { .grid { grid-template-columns: repeat(7, minmax(0, 1fr)); --row: 140px; } .grid.hang { --row: 170px; } }
+    @media (orientation: landscape) and (max-height: 559px) {
+      :root { --box-w: 50vw; --stage-w: 48vw; }
+      .box { top: calc(var(--safe-top) + var(--space-3)); bottom: calc(var(--safe-bottom) + var(--space-3)); }
+      .bar { top: calc(var(--safe-top) + var(--space-4)); left: calc(var(--safe-left) + var(--space-4)); width: calc(var(--stage-w) - var(--space-5)); }
+      .grid { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+    }
+    @media (max-width: 699px), (orientation: landscape) and (max-height: 559px) {
+      .box { gap: var(--space-2); padding: var(--space-3) var(--space-2) var(--space-2); }
+      .inside { padding: var(--space-2); gap: var(--space-2); }
+      .tab { min-height: 60px; font-size: 0; }
+      .tab svg { width: 50px; height: 44px; }
+      .grid { --row: 84px; }
+      .grid.hang { --row: 118px; }
+      .round i { width: 60px; height: 60px; }
+      .round b, .say { display: none; }
+      .save { min-height: 60px; padding: 0 var(--space-4); font-size: var(--font-size-md); }
+    }
+    @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } .flake { display: none; } }
+  </style>
+</head>
+<body>
+  <svg id="scene" aria-label="The doll in the mirror"></svg>
+
+  <div class="bar">
+    <div class="left"><button class="round" id="home" aria-label="Home"><i class="snowcap">🏠</i><b>Home</b></button></div>
+    <button class="save snowcap" id="save" disabled>✔ Save</button>
+  </div>
+
+  <section class="box snowcap" aria-label="Wardrobe">
+    <div class="tabs" role="tablist" id="tabs"></div>
+    <div class="inside"><div class="options" id="options"></div></div>
+  </section>
+
+  <dialog class="dialog" id="dialog"><h2 id="question"></h2><div id="answers"></div></dialog>
+  <div class="toast" id="toast" role="status"></div>
+
+<script>
+  // A sample to try, not the app: nothing is stored, and only 3 of the 12 things of each kind are drawn yet.
+  const $ = id => document.getElementById(id), ART = '../public/art/';
+  const image = (href, w, h, x = 0, y = 0) => `<image href="${ART}${href}.svg" width="${w}" height="${h}" x="${x}" y="${y}"/>`;
+  const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  // Crop: the part of the doll's canvas a thumbnail shows. Puff: where the sparkle starts.
+  const slots = {
+    hat: { label: 'Hats', say: 'Pick a hat', crop: '36 0 340 240', puff: [200, 90], none: 'no hat', bare: '36 40 328 328', items: { 'santa-hat': 'Santa hat', crown: 'crown', beanie: 'beanie' }, icon: 'crown', iconCrop: '96 4 208 140' },
+    glasses: { label: 'Glasses', say: 'Pick glasses', crop: '62 150 276 170', puff: [200, 236], none: 'no glasses', bare: '66 100 268 268', items: { heart: 'heart glasses', round: 'round glasses', sunglasses: 'sunglasses' }, icon: 'round', iconCrop: '66 176 268 120' },
+    dress: { label: 'Dresses', say: 'Pick a dress', crop: '62 330 276 340', puff: [200, 480], none: 'no dress', bare: '70 346 260 260', items: { 'winter-coat': 'winter coat', 'party-dress': 'party dress', tutu: 'tutu' }, icon: 'party-dress' },
+    shoes: { label: 'Shoes', say: 'Pick shoes', crop: '108 664 184 136', puff: [200, 760], none: 'no shoes', bare: '110 634 180 180', items: { 'fluffy-boots': 'fluffy boots', 'ballet-shoes': 'ballet shoes', sneakers: 'sneakers' }, icon: 'sneakers' },
+  };
+  const order = ['dress', 'shoes', 'glasses', 'hat'];
+  let worn = { hat: 'santa-hat', glasses: null, dress: 'winter-coat', shoes: 'fluffy-boots' }, saved = JSON.stringify(worn), tab = 'hat';
+
+  // ---------- The room ----------
+  // The doll's canvas is 400 x 800 with her feet at (200, 790); in the room she stands at (1150, 1200), 960 high.
+  const K = 960 / 800, DX = 1150 - 200 * K, DY = 1200 - 790 * K;
+  const panes = [[450, 330, 142, 199], [618, 330, 142, 199], [450, 555, 142, 160], [618, 555, 142, 160]];
+  const flakes = Array.from({ length: 22 }, (_, i) => `<circle class="flake" cx="${440 + (i * 73) % 320}" cy="300" r="${4 + i % 3 * 2}" fill="#fff" style="animation-duration:${5 + i % 5}s;animation-delay:-${(i * 1.7) % 9}s"/>`).join('');
+  $('scene').innerHTML = `<defs><clipPath id="panes">${panes.map(([x, y, w, h]) => `<rect x="${x}" y="${y}" width="${w}" height="${h}"/>`).join('')}</clipPath></defs>
+    <g id="world">${image('themes/winter/room/wall', 2400, 1350)}${image('themes/winter/room/window', 2400, 1350)}<g clip-path="url(#panes)">${flakes}</g>${image('themes/winter/room/mirror', 2400, 1350)}
+    <g transform="translate(${DX} ${DY}) scale(${K})"><g id="doll">${image('doll/base', 400, 800)}<g id="blink" visibility="hidden">${image('doll/eyes-closed', 400, 800)}</g>${order.map(s => `<g id="on-${s}"></g>`).join('')}</g><g id="sparks"></g></g></g>`;
+  function measure() {
+    const W = innerWidth, H = innerHeight, portrait = H > W, short = H < 560;
+    const area = portrait ? { w: W, h: H * 0.51 - 26 } : { w: W * (short ? 0.48 : 0.58), h: H };
+    const cover = portrait ? W : short ? area.w + 40 : W;
+    const s = Math.max(area.h / 1350, cover / 2400), range = (v, least) => Math.min(0, Math.max(least, v));
+    const middle = portrait ? 1150 : 1045;
+    $('world').setAttribute('transform', `translate(${range(area.w / 2 - middle * s, cover - 2400 * s)} ${range(area.h - 1300 * s, area.h - 1350 * s)}) scale(${s})`);
+  }
+  function dress() {
+    for (const s of order) {
+      const g = $('on-' + s), id = worn[s];
+      if (g.dataset.id === String(id)) continue;
+      g.dataset.id = id;
+      if (!id) { g.innerHTML = ''; continue; }
+      // The old thing stays on until the new one has loaded.
+      const img = new Image(); img.onload = () => { if (worn[s] === id) g.innerHTML = image(`clothes/${s}/${id}`, 400, 800); }; img.src = `${ART}clothes/${s}/${id}.svg`;
+    }
+    $('save').disabled = JSON.stringify(worn) === saved;
+  }
+  const star = (x, y, r) => Array.from({ length: 10 }, (_, i) => { const q = i % 2 ? r * 0.45 : r, a = -Math.PI / 2 + i * Math.PI / 5; return `${(x + q * Math.cos(a)).toFixed(1)},${(y + q * Math.sin(a)).toFixed(1)}`; }).join(' ');
+  function puff([x, y]) {
+    if (still()) return;
+    const doll = $('doll'); doll.classList.remove('wear'); doll.getBoundingClientRect(); doll.classList.add('wear'); doll.onanimationend = e => { if (e.animationName === 'wear') doll.classList.remove('wear'); };
+    for (let i = 0; i < 12; i++) {
+      const a = i * 0.55, d = 110 + (i % 3) * 30, n = document.createElementNS('http://www.w3.org/2000/svg', 'polygon');
+      n.setAttribute('points', star(x, y, 20)); n.setAttribute('fill', i % 2 ? '#FFF3B0' : '#FFFFFF'); n.setAttribute('stroke', '#F5C02E'); n.setAttribute('stroke-width', 2.5); n.setAttribute('class', 'spark');
+      n.style.setProperty('--dx', `${d * Math.cos(a)}px`); n.style.setProperty('--dy', `${d * Math.sin(a)}px`); n.onanimationend = () => n.remove(); $('sparks').append(n);
+    }
+  }
+  (function blink() { setTimeout(() => { if (!still()) { $('blink').setAttribute('visibility', 'visible'); setTimeout(() => $('blink').setAttribute('visibility', 'hidden'), 140); } blink(); }, 3000 + Math.random() * 3000); })();
+
+  // ---------- The wardrobe ----------
+  const thumb = (s, id, crop = slots[s].crop) => `<svg viewBox="${crop}">${image(`clothes/${s}/${id}`, 400, 800)}</svg>`;
+  $('tabs').innerHTML = Object.entries(slots).map(([s, { label, icon, iconCrop }]) => `<button class="tab" role="tab" data-tab="${s}" aria-label="${label}">${thumb(s, icon, iconCrop)}${label}</button>`).join('');
+  document.querySelectorAll('.tab').forEach(t => t.onclick = () => { tab = t.dataset.tab; speak(slots[tab].label); wardrobe(); });
+  const hook = '<svg class="hook" viewBox="0 0 46 40"><path d="M23 16 V10 Q23 3 29 5" stroke="#7F90A3" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M23 16 L3 32 H43 Z" stroke="#94603A" stroke-width="4" fill="none" stroke-linejoin="round"/></svg>';
+  function wardrobe() {
+    document.querySelectorAll('.tab').forEach(t => t.setAttribute('aria-selected', t.dataset.tab === tab));
+    const { say, label, items, none, bare } = slots[tab], hang = tab === 'dress';
+    const cell = (id, name, inner) => `<button class="cell" role="radio" data-id="${id ?? ''}" aria-checked="${worn[tab] === id}" aria-label="${name}">${inner}</button>`;
+    $('options').innerHTML = `<div class="say">${say}</div><div class="grid ${hang ? 'hang' : ''}" role="radiogroup" aria-label="${label}">${cell(null, none, `<span class="none"><svg viewBox="${bare}">${image('doll/base', 400, 800)}</svg></span>`)}${Object.entries(items).map(([id, name]) => cell(id, name, (hang ? hook : '') + thumb(tab, id))).join('')}${'<div class="cell soon" aria-hidden="true"><i></i></div>'.repeat(9)}</div>`;
+    document.querySelectorAll('#options button').forEach(b => b.onclick = () => wear(b.dataset.id || null, b.getAttribute('aria-label')));
+  }
+  function wear(id, name) {
+    speak(name);
+    const changed = worn[tab] !== id;
+    worn[tab] = id; dress(); wardrobe();
+    if (id && changed) puff(slots[tab].puff);
+  }
+  function speak(text) { if (!('speechSynthesis' in window)) return; speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(text); const v = speechSynthesis.getVoices().find(v => /^en[-_]GB/i.test(v.lang)); if (v) u.voice = v; u.lang = 'en-GB'; u.rate = 0.9; speechSynthesis.speak(u); }
+
+  // ---------- Save and home ----------
+  function ask(question, answers) { $('question').textContent = question; $('answers').replaceChildren(...answers.map(([label, act, yes]) => { const b = document.createElement('button'); b.textContent = label; if (yes) b.className = 'yes'; b.onclick = () => { $('dialog').close(); act?.(); }; return b; })); $('dialog').showModal(); }
+  let toastTimer; function toast(text) { $('toast').textContent = text; $('toast').classList.add('on'); clearTimeout(toastTimer); toastTimer = setTimeout(() => $('toast').classList.remove('on'), 2500); }
+  const save = () => { saved = JSON.stringify(worn); dress(); toast('Saved! 👗 (In the app: home, then the quiz)'); };
+  $('save').onclick = save;
+  $('home').onclick = () => JSON.stringify(worn) === saved ? toast('In the app: back to the home screen') : ask('Keep your changes?', [['✔ Save', save, true], ["Don't save", () => { worn = JSON.parse(saved); dress(); wardrobe(); toast('In the app: back to the home screen'); }], ['Stay here']]);
+
+  addEventListener('resize', measure);
+  measure(); dress(); wardrobe();
+</script>
+</body>
+</html>

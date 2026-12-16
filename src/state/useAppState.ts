@@ -38,5 +38,12 @@ export function useSaveCharacter() {
 }
 
 export function useSaveTree() {
-  return useStateMutation((tree: Tree) => api<Tree>('/api/tree', { method: 'PUT', body: tree }));
+  const client = useQueryClient();
+  return useStateMutation(async (tree: Tree) => {
+    const saved = await api<Tree>('/api/tree', { method: 'PUT', body: tree });
+    // An answer still on its way could bring the old tree back for a moment.
+    await client.cancelQueries({ queryKey: ['state'] });
+    client.setQueryData<AppState>(['state'], (state) => state && { ...state, tree: saved });
+    return saved;
+  });
 }

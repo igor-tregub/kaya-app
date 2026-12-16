@@ -142,6 +142,29 @@ it('shows exactly what she saved once she wears anything', () => {
   expect(clothes()).toEqual(['/art/clothes/hat/crown.svg']);
 });
 
+describe('her tree', () => {
+  const hung = (view: ReturnType<typeof setup>['view']) =>
+    [...view.container.querySelectorAll('image[href*="/art/tree/"]')].map((i) => i.getAttribute('href')!.replace('/art/tree/', ''));
+
+  it('is bare until she has decorated it', () => {
+    expect(hung(setup().view)).toEqual(['tree.svg']);
+  });
+
+  it('shows exactly what she saved', () => {
+    const { view } = setup({
+      tree: {
+        star: 'red-star',
+        hanging: [{ uid: 'a', kind: 'ornament', ornament: 'pizza', size: 'large', x: 0.5, y: 0.5 }],
+        tinsel: [null, 'tinsel-blue', null],
+        garland: [null, null, 'garland-candy'],
+      },
+    });
+    expect(hung(view)).toEqual([
+      'tree.svg', 'tinsel/tinsel-blue-row2.svg', 'garland/garland-candy-row3.svg', 'ornaments/pizza.svg', 'stars/red-star.svg',
+    ]);
+  });
+});
+
 describe('idle motion while the page is hidden', () => {
   afterEach(() => vi.restoreAllMocks());
 

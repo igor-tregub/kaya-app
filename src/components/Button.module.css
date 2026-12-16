@@ -64,6 +64,13 @@
   --btn-edge: var(--color-text-secondary);
 }
 
+/* The main choice on a child's screen: pine green, like the big buttons over the scene. */
+.game {
+  --btn-bg: var(--game-add);
+  --btn-pressed: var(--game-add-edge);
+  --btn-edge: var(--game-add-edge);
+}
+
 .button:disabled {
   opacity: 0.4;
   box-shadow: none;

@@ -1,3 +1,4 @@
+import { garlands, ornaments, stars, tinsels } from '../../shared/catalog';
 import { canvas, clothesArt, dollArt, missingArt, placeholderArt, sceneArt, treeArt } from './manifest';
 
 /** Every picture in public/art, as the app requests it. */
@@ -39,6 +40,7 @@ it('points only to files that exist', () => {
     ...Object.values(clothesArt).flatMap((items) => Object.values(items)),
     treeArt.tree,
     ...[treeArt.stars, treeArt.ornaments, treeArt.tinsel, treeArt.garland].flatMap((g) => Object.values(g).flat()),
+    ...Object.values(treeArt.icons),
     placeholderArt(canvas.star),
   ];
   expect(refs.map((r) => r.src).filter((src) => !files.has(src))).toEqual([]);
@@ -49,7 +51,26 @@ it('reports catalog items that still use the placeholder', () => {
   expect(
     missingArt({
       hat: { crown: clothesArt.hat.crown!, 'top-hat': placeholderArt(canvas.doll) },
-      tinsel: { half: [...treeArt.tinsel['tinsel-gold']!.slice(0, 2), placeholderArt(canvas.tree)] },
+      tinsel: { half: [...treeArt.tinsel['tinsel-gold'].slice(0, 2), placeholderArt(canvas.tree)] },
     }),
   ).toEqual(['hat/top-hat', 'tinsel/half']);
+});
+
+it('has a picture for everything that can hang on the tree', () => {
+  expect(Object.keys(treeArt.stars)).toEqual([...stars]);
+  expect(Object.keys(treeArt.ornaments)).toEqual([...ornaments]);
+  expect(Object.keys(treeArt.tinsel)).toEqual([...tinsels]);
+  expect(Object.keys(treeArt.garland)).toEqual([...garlands]);
+  for (const rows of [...Object.values(treeArt.tinsel), ...Object.values(treeArt.garland)]) expect(rows).toHaveLength(3);
+});
+
+it('draws every tree picture on the canvas of its group, without text', () => {
+  const sources = import.meta.glob<string>('/public/art/tree/*/*.svg', { eager: true, query: '?raw', import: 'default' });
+  const box = { icons: 'width="100" height="100"', stars: '0 0 200 200', ornaments: '0 0 100 120', tinsel: '0 0 1000 1200', garland: '0 0 1000 1200' };
+  expect(Object.keys(sources)).toHaveLength(3 + 12 + 12 + 36 + 36);
+  for (const [file, svg] of Object.entries(sources)) {
+    const group = file.split('/')[4] as keyof typeof box;
+    expect(svg, file).toContain(box[group]);
+    expect(svg, file).not.toContain('<text');
+  }
 });

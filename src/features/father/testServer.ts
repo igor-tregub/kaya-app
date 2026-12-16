@@ -1,5 +1,6 @@
 import { vi } from 'vitest';
 import { activityPoints } from '../../../shared/points';
+import { EMPTY_TREE, type Tree } from '../../../shared/tree';
 import type { ActivityDto, ActivityTypeDto, GoalDto, RouteTypeDto } from '../../../shared/types';
 import { makeActivity, makeState } from '../../test-fixtures';
 
@@ -39,6 +40,7 @@ export function createTestServer() {
     types: [{ ...english }, climbing],
     wordsMastered: 0,
     needsDailyQuiz: false,
+    tree: EMPTY_TREE,
     calls: [] as Call[],
     /** Answers to give instead of the normal ones, by "METHOD /path"; each is used once. */
     script: {} as Record<string, Answer[]>,
@@ -60,6 +62,7 @@ export function createTestServer() {
           activityTypes: server.types,
           wordsMastered: server.wordsMastered,
           needsDailyQuiz: server.needsDailyQuiz,
+          tree: server.tree,
           pinIsSet: server.pin !== null,
         }));
       }
@@ -83,6 +86,10 @@ export function createTestServer() {
         const activity = makeActivity({ id: `a-${server.activities.length + 1}` });
         server.activities.unshift(activity);
         return json(201, activity);
+      }
+      if (route === '/api/tree') {
+        server.tree = body as Tree;
+        return json(200, server.tree);
       }
       if (route === '/api/quiz/progress') return json(200, []);
       if (route === '/api/quiz/answers') return json(200, {});

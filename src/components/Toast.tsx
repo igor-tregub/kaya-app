@@ -46,19 +46,21 @@ export function ToastProvider({ children }: { children: ReactNode }) {
 
   const api = useMemo<ToastApi>(
     () => ({
-      success(msg) {
+      success(msg, { keepAttention = false } = {}) {
         const id = ++nextId.current;
         // A save that worked must not leave an old "No internet" on screen.
-        setAttention(null);
+        if (!keepAttention) setAttention(null);
         setSuccess({ id, msg });
         clearTimeout(timer.current);
         timer.current = setTimeout(() => setSuccess((current) => (current?.id === id ? null : current)), SUCCESS_MS);
       },
       attention(msg, action) {
-        setAttention({ id: ++nextId.current, msg, action });
+        const id = ++nextId.current;
+        setAttention({ id, msg, action });
+        return id;
       },
-      dismiss() {
-        setAttention(null);
+      dismiss(id) {
+        setAttention((current) => (id === undefined || current?.id === id ? null : current));
       },
     }),
     [],

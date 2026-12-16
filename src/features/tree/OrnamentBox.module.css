@@ -1,0 +1,251 @@
+/* Its place on the screen is set by TreeEditor.module.css. */
+.box {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-4) var(--space-3) var(--space-3);
+  border: var(--game-outline-width) solid var(--material-wood-edge);
+  border-radius: var(--radius-lg);
+  background: var(--material-wood);
+  box-shadow: 0 8px 0 var(--material-wood-edge), var(--shadow-3);
+}
+
+.tabs {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: var(--space-3);
+  padding: 3px 3px 5px;
+}
+
+/* A sunken compartment; the open one is raised, green and framed in gold. */
+.tab {
+  position: relative;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 2px;
+  min-height: 86px;
+  border-radius: var(--radius-sm);
+  background: var(--material-wood-groove);
+  box-shadow: inset 0 2px 5px var(--material-wood-groove);
+  color: var(--color-text-on-wood);
+  font-weight: var(--font-weight-heavy);
+}
+
+.tab img {
+  width: 48px;
+  height: 48px;
+  object-fit: contain;
+  transition: transform var(--duration-base) var(--ease-bounce);
+}
+
+.tab[aria-selected='true'] {
+  background: var(--game-highlight), linear-gradient(180deg, var(--game-add-light), var(--game-add));
+  box-shadow: 0 0 0 3px var(--color-reward), 0 5px 0 3px var(--material-wood-edge);
+  color: var(--color-text-on-accent);
+}
+
+.tab[aria-selected='true'] img {
+  transform: scale(1.14) translateY(-2px);
+}
+
+/* Smaller than the 18 px of other labels: five of them share the box, and the icons carry the meaning. */
+.tabLabel {
+  font-size: var(--font-size-2xs);
+  letter-spacing: -0.2px;
+}
+
+.full {
+  position: absolute;
+  top: -8px;
+  right: -4px;
+  padding: 2px 8px;
+  border-radius: var(--radius-pill);
+  background: var(--color-reward);
+  color: var(--color-text);
+  font-size: var(--font-size-2xs);
+}
+
+.inside {
+  /* Chips inside the box are green like the rest of the game, not red. */
+  --color-primary: var(--game-add);
+  --color-primary-soft: var(--color-success-soft);
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-height: 0;
+  padding: var(--space-4);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  box-shadow: inset 0 3px 8px var(--material-wood-groove);
+}
+
+.say {
+  font-size: var(--font-size-md);
+  font-weight: var(--font-weight-bold);
+  text-align: center;
+}
+
+/* Top, Middle, Bottom share one line. */
+.rowChips > div {
+  flex-wrap: nowrap;
+  gap: var(--space-2);
+}
+
+.rowChips button {
+  flex: 1 1 0;
+  padding-inline: 0;
+}
+
+.rowChips button > span {
+  left: var(--space-2);
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--space-3);
+}
+
+.tile {
+  position: relative;
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+  min-height: var(--tap-min);
+  border: 3px solid transparent;
+  border-radius: var(--radius-sm);
+  background: var(--color-surface-sunken);
+  font-size: var(--icon-md);
+}
+
+.tile:active {
+  background: var(--color-secondary);
+}
+
+.tile svg,
+.tile img {
+  width: 84%;
+  height: 84%;
+  object-fit: contain;
+  pointer-events: none;
+}
+
+.take {
+  touch-action: none;
+  cursor: grab;
+}
+
+.green {
+  background: linear-gradient(135deg, var(--game-add-light), var(--game-add));
+}
+
+.green svg {
+  width: 100%;
+  height: 100%;
+  border-radius: 9px;
+}
+
+.tile[aria-checked='true'] {
+  border-color: var(--game-add-edge);
+  box-shadow: 0 0 0 3px var(--color-reward);
+}
+
+.tile[aria-checked='true']::after {
+  content: '✓';
+  position: absolute;
+  top: -8px;
+  right: -8px;
+  display: grid;
+  place-items: center;
+  width: var(--icon-sm);
+  height: var(--icon-sm);
+  border-radius: 50%;
+  background: var(--game-add);
+  color: var(--color-text-on-accent);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-heavy);
+}
+
+/* iPad portrait: a wide, low box */
+@media (orientation: portrait) and (min-width: 700px) {
+  .grid {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+
+  .inside {
+    gap: var(--space-2);
+    padding: var(--space-3);
+  }
+
+  /* "None" and 12 strands in two lines, under the row chips. */
+  .rows {
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+  }
+}
+
+/* Phones: icons without labels */
+@media (max-width: 699px), (orientation: landscape) and (max-height: 559px) {
+  .box {
+    gap: var(--space-2);
+    padding: var(--space-3) var(--space-2) var(--space-2);
+  }
+
+  .tabs {
+    gap: var(--space-2);
+  }
+
+  .tab {
+    min-height: var(--tap-min);
+  }
+
+  .tab img {
+    width: 42px;
+    height: 42px;
+  }
+
+  .tabLabel {
+    display: none;
+  }
+
+  .inside {
+    gap: var(--space-2);
+    padding: var(--space-2);
+  }
+
+  .grid {
+    gap: var(--space-2);
+  }
+
+  .tile {
+    aspect-ratio: 1.12;
+  }
+
+  .rowChips button {
+    font-size: var(--font-size-sm);
+  }
+
+  .rowChips button > span {
+    left: 4px;
+  }
+
+  /* Room for the tiles; "full" is still said. */
+  .say:not(.isFull) {
+    display: none;
+  }
+}
+
+@media (orientation: landscape) and (max-height: 559px) {
+  .grid {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+
+  .tile {
+    aspect-ratio: auto;
+  }
+}

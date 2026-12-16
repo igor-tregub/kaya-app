@@ -11,6 +11,7 @@ import { createQueryClient } from './lib/queryClient';
 import { ToastProvider } from './components/Toast';
 import { AppRoutes } from './routes';
 import { ErrorBoundary } from './features/shell/ErrorBoundary';
+import { TreeRestorer } from './features/tree/TreeRestorer';
 import { StateRefresher } from './state/StateRefresher';
 
 function AppContent() {
@@ -28,6 +29,7 @@ function AppContent() {
     <QueryClientProvider client={client}>
       <ToastProvider>
         <StateRefresher />
+        <TreeRestorer />
         <PendingSaveProvider>
           <QuizProvider>
             <BrowserRouter>

@@ -118,7 +118,7 @@ export function HomeScene({ state, overlays, onDollTap, onTreeTap }: HomeScenePr
         <g data-testid="scene-actors" transform={`translate(${fit.dx} ${fit.dy}) scale(${fit.scale})`}>
           <g transform={slotTransform(treeArt.tree, scene.treeSlot)}>
             <SceneButton label="Decorate the tree" onTap={() => tap('tree', onTreeTap)}>
-              <SceneTree jiggling={tapped === 'tree'} />
+              <SceneTree tree={state.tree} jiggling={tapped === 'tree'} />
             </SceneButton>
           </g>
           <g transform={slotTransform(dollArt.base, scene.dollSlot)}>

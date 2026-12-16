@@ -91,6 +91,7 @@ export const shadow = {
 export const font = {
   family: v('font-family'),
   size: {
+    '2xs': v('font-size-2xs'),
     xs: v('font-size-xs'),
     sm: v('font-size-sm'),
     md: v('font-size-md'),

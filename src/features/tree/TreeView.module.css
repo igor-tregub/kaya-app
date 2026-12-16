@@ -17,11 +17,12 @@
 }
 
 .star,
-.lights {
+.lights,
+.item {
   transform-box: fill-box;
 }
 
-/* The star rocks on its foot; the strings of lights swing a little from the top. */
+/* The star rocks on its foot; the strings of lights and the ornaments swing a little from the top. */
 .star {
   --tilt: 10deg;
   transform-origin: 50% 95%;
@@ -32,8 +33,14 @@
   transform-origin: 50% 0%;
 }
 
+.item {
+  --tilt: 14deg;
+  transform-origin: 50% 0%;
+}
+
 .jiggling .star,
-.jiggling .lights {
+.jiggling .lights,
+.jiggling .item {
   animation: jiggle 600ms var(--ease-bounce);
 }
 
@@ -49,10 +56,22 @@
   }
 }
 
+.pop {
+  animation: pop var(--duration-slow) var(--ease-bounce);
+}
+
+@keyframes pop {
+  from {
+    transform: scale(0.4);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .twinkle,
+  .pop,
   .jiggling .star,
-  .jiggling .lights {
+  .jiggling .lights,
+  .jiggling .item {
     animation: none;
   }
 }

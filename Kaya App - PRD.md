@@ -108,8 +108,9 @@ Father:
        5. Garland.  
     2. Bubbles:  
        1. Ability to select Small or Large;  
-       2. Ability to select a colouring pattern out of 12 pre-set patterns (e.g. stripes, dots, stars), each with 1-3 colour slots;  
-       3. Each colour slot is filled from a palette of 12 pre-set colours.  
+       2. Ability to select a pattern out of 12 pre-set patterns (e.g. stripes, dots, stars), all shown white;  
+       3. After that a pop-up shows the bubble big, and the child paints it by moving a finger over it, with 12 pre-set colours. A stroke stays inside the part where it began (e.g. the stars, or the ball around them), and any number of colours can be used;  
+       4. A finished bubble hangs itself on a free place on the tree and can then be dragged elsewhere. It can be painted again later.  
     3. Top star \- selection out of 12 pre-set top stars: 9 regular stars, 3 \- funny star-like toys;  
     4. Other bubble-like ornaments:  
        1. Ability to select Small or Large;  
@@ -120,7 +121,7 @@ Father:
        1. Bubbles and ornaments are placed by free drag-and-drop anywhere inside the tree outline;  
        2. The top star snaps to the top of the tree;  
        3. Tinsel and garland are placed in fixed rows;  
-       4. Tapping a placed item allows changing or removing it.  
+       4. Tapping a placed item allows making it smaller or bigger, painting it (bubbles) or removing it.  
     8. Limits on number of ornaments:  
        1. Up to 30 bubbles and other ornaments combined;  
        2. 1 top star;  
@@ -185,7 +186,7 @@ Visual language, tokens, components and patterns: [design-system/README.md](desi
 4. Bubbles, colouring patterns, tinsel and garlands: SVG with CSS colours;  
 5. Scene, doll, clothes, tree and ornaments: richly illustrated SVGs, hand-drawn for now (Req 1.2.7, 11.11, Main Screen);  
 6. Art is **swap-ready**: every piece (each scene layer, the doll, each clothing item, each ornament) is a separate file on a fixed canvas with anchor points, listed in an art manifest. Replacing an SVG with an AI-generated or bought PNG of the same canvas needs no code change;  
-7. Bubbles are drawn in code (procedural), because they combine 12 patterns with 12 colours;  
+7. Bubbles are drawn in code (procedural): 12 patterns, with the child's own painting on top;  
 8. All assets are listed in a manifest (each quiz word stores its picture path), so art can be replaced later without code changes;  
 9. Before the full art set is drawn, one style sample (home scene with the doll in 2 outfits, the decorated tree, cabin, snowman, and the game-styled goal sign and buttons) is approved by the father. Approved on 2026-12-14: [design-system/style-sample.html](design-system/style-sample.html) is the reference for all further art.
 

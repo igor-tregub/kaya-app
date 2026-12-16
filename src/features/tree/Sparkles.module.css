@@ -1,0 +1,23 @@
+.spark {
+  fill: var(--color-reward-soft);
+  stroke: var(--color-reward);
+  stroke-width: 2px;
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: spark 650ms ease-out forwards;
+}
+
+.spark:nth-child(even) {
+  fill: var(--color-surface);
+}
+
+@keyframes spark {
+  from {
+    opacity: 1;
+    transform: translate(0, 0) scale(0.3);
+  }
+  to {
+    opacity: 0;
+    transform: translate(var(--dx), var(--dy)) scale(1.1) rotate(90deg);
+  }
+}

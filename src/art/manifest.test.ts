@@ -1,5 +1,5 @@
-import { garlands, ornaments, stars, tinsels } from '../../shared/catalog';
-import { canvas, clothesArt, dollArt, missingArt, placeholderArt, sceneArt, treeArt } from './manifest';
+import { clothes, garlands, ornaments, slots, stars, tinsels } from '../../shared/catalog';
+import { canvas, clothesArt, clothesCrop, dollArt, missingArt, placeholderArt, sceneArt, treeArt } from './manifest';
 
 /** Every picture in public/art, as the app requests it. */
 const files = new Set(Object.keys(import.meta.glob('/public/art/**/*.svg')).map((f) => f.replace('/public', '')));
@@ -50,7 +50,7 @@ it('reports catalog items that still use the placeholder', () => {
   expect(missingArt()).toEqual([]);
   expect(
     missingArt({
-      hat: { crown: clothesArt.hat.crown!, 'top-hat': placeholderArt(canvas.doll) },
+      hat: { crown: clothesArt.hat.crown, 'top-hat': placeholderArt(canvas.doll) },
       tinsel: { half: [...treeArt.tinsel['tinsel-gold'].slice(0, 2), placeholderArt(canvas.tree)] },
     }),
   ).toEqual(['hat/top-hat', 'tinsel/half']);
@@ -62,6 +62,26 @@ it('has a picture for everything that can hang on the tree', () => {
   expect(Object.keys(treeArt.tinsel)).toEqual([...tinsels]);
   expect(Object.keys(treeArt.garland)).toEqual([...garlands]);
   for (const rows of [...Object.values(treeArt.tinsel), ...Object.values(treeArt.garland)]) expect(rows).toHaveLength(3);
+});
+
+it('has a picture on the doll canvas for each of the 48 clothes, without text', () => {
+  const sources = import.meta.glob<string>('/public/art/clothes/*/*.svg', { eager: true, query: '?raw', import: 'default' });
+  expect(Object.keys(sources).map((f) => f.slice('/public/art/clothes/'.length, -'.svg'.length)).sort()).toEqual(
+    slots.flatMap((slot) => clothes[slot].map((id) => `${slot}/${id}`)).sort(),
+  );
+  for (const [file, svg] of Object.entries(sources)) {
+    expect(svg, file).toContain('viewBox="0 0 400 800"');
+    expect(svg, file).not.toContain('<text');
+  }
+  for (const slot of slots) expect(Object.keys(clothesArt[slot])).toEqual([...clothes[slot]]);
+});
+
+it('crops the thumbnails inside the doll canvas', () => {
+  for (const slot of slots) {
+    for (const { x, y, w, h } of Object.values(clothesCrop[slot])) {
+      expect(Math.min(x, y, 400 - x - w, 800 - y - h), slot).toBeGreaterThanOrEqual(0);
+    }
+  }
 });
 
 it('draws every tree picture on the canvas of its group, without text', () => {

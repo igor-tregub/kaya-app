@@ -1,5 +1,5 @@
 import type { ThemeId } from '../../design-system/tokens/tokens';
-import { garlands, type GarlandId, type OrnamentId, ornaments, type Slot, type StarId, stars, type TinselId, tinsels } from '../../shared/catalog';
+import { clothes, type ClothesId, garlands, type GarlandId, type OrnamentId, ornaments, type Slot, type StarId, stars, type TinselId, tinsels } from '../../shared/catalog';
 
 /** One picture file on a fixed canvas. `anchor` is the point of the canvas that is put on a slot. */
 export type ArtRef = { src: string; width: number; height: number; anchor: { x: number; y: number } };
@@ -24,7 +24,6 @@ export type SceneArt = {
 };
 
 export type { Slot } from '../../shared/catalog';
-export type ClothesRef = ArtRef & { label: string };
 
 const PLACEHOLDER_SRC = '/art/placeholder.svg';
 
@@ -44,11 +43,6 @@ const art = (on: Canvas, file: string): ArtRef => ({ ...on, src: `/art/${file}` 
 
 /** For a catalog item that has no picture yet. `missingArt()` lists every use. */
 export const placeholderArt = (on: Canvas): ArtRef => ({ ...on, src: PLACEHOLDER_SRC });
-
-const clothes = (slot: Slot, id: string, label: string): ClothesRef => ({
-  ...art(canvas.doll, `clothes/${slot}/${id}.svg`),
-  label,
-});
 
 const forEach = <Id extends string, T>(ids: readonly Id[], make: (id: Id) => T) =>
   Object.fromEntries(ids.map((id) => [id, make(id)])) as Record<Id, T>;
@@ -78,22 +72,22 @@ export const dollArt: { base: ArtRef; eyesClosed: ArtRef } = {
   eyesClosed: art(canvas.doll, 'doll/eyes-closed.svg'),
 };
 
-export const clothesArt: Record<Slot, Record<string, ClothesRef>> = {
-  hat: {
-    'santa-hat': clothes('hat', 'santa-hat', 'Santa hat'),
-    crown: clothes('hat', 'crown', 'Crown'),
-  },
-  glasses: {
-    heart: clothes('glasses', 'heart', 'Heart glasses'),
-  },
-  dress: {
-    'winter-coat': clothes('dress', 'winter-coat', 'Winter coat'),
-    'party-dress': clothes('dress', 'party-dress', 'Party dress'),
-  },
-  shoes: {
-    'fluffy-boots': clothes('shoes', 'fluffy-boots', 'Fluffy boots'),
-    'ballet-shoes': clothes('shoes', 'ballet-shoes', 'Ballet shoes'),
-  },
+const clothesOf = <S extends Slot>(slot: S) =>
+  forEach<ClothesId<S>, ArtRef>(clothes[slot], (id) => art(canvas.doll, `clothes/${slot}/${id}.svg`));
+
+export const clothesArt: { [S in Slot]: Record<ClothesId<S>, ArtRef> } = {
+  hat: clothesOf('hat'),
+  glasses: clothesOf('glasses'),
+  dress: clothesOf('dress'),
+  shoes: clothesOf('shoes'),
+};
+
+/** The parts of the doll canvas shown in the wardrobe: around a thing, and the doll without one ("no hat"). */
+export const clothesCrop: Record<Slot, { item: Rect; none: Rect }> = {
+  hat: { item: { x: 36, y: 0, w: 340, h: 240 }, none: { x: 36, y: 40, w: 328, h: 328 } },
+  glasses: { item: { x: 44, y: 142, w: 312, h: 186 }, none: { x: 66, y: 100, w: 268, h: 268 } },
+  dress: { item: { x: 36, y: 346, w: 328, h: 350 }, none: { x: 70, y: 346, w: 260, h: 260 } },
+  shoes: { item: { x: 98, y: 664, w: 204, h: 136 }, none: { x: 110, y: 614, w: 180, h: 180 } },
 };
 
 export const treeArt: {

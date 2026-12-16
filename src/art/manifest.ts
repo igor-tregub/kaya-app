@@ -19,8 +19,16 @@ export type SceneArt = {
   keepOut: Rect[];
   /** Top of the chimney, where the smoke starts. */
   smoke: Point | null;
-  /** Cabin room for dress-up; its files arrive with the character editor. */
-  room: ArtRef[];
+  /** The cabin room of the dress-up game, on a canvas of the same size. */
+  room: {
+    /** Drawn in order, all behind the doll. */
+    layers: ArtRef[];
+    dollSlot: SlotPlace;
+    /** The panes of the window: snow falls in them. */
+    window: Rect[];
+    /** Scene x that stays in the middle: in landscape the window is in the picture, too. */
+    focusX: { landscape: number; portrait: number };
+  };
 };
 
 export type { Slot } from '../../shared/catalog';
@@ -63,7 +71,17 @@ export const sceneArt: Record<ThemeId, SceneArt> = {
       { x: 1310, y: 434, w: 120, h: 120 },
     ],
     smoke: { x: 775, y: 500 },
-    room: [],
+    room: {
+      layers: ['wall', 'window', 'mirror'].map((name) => art(canvas.scene, `themes/winter/room/${name}.svg`)),
+      dollSlot: { x: 1150, y: 1200, height: 960 },
+      window: [
+        { x: 450, y: 330, w: 142, h: 199 },
+        { x: 618, y: 330, w: 142, h: 199 },
+        { x: 450, y: 555, w: 142, h: 160 },
+        { x: 618, y: 555, w: 142, h: 160 },
+      ],
+      focusX: { landscape: 1045, portrait: 1150 },
+    },
   },
 };
 
@@ -82,13 +100,39 @@ export const clothesArt: { [S in Slot]: Record<ClothesId<S>, ArtRef> } = {
   shoes: clothesOf('shoes'),
 };
 
-/** The parts of the doll canvas shown in the wardrobe: around a thing, and the doll without one ("no hat"). */
-export const clothesCrop: Record<Slot, { item: Rect; none: Rect }> = {
-  hat: { item: { x: 36, y: 0, w: 340, h: 240 }, none: { x: 36, y: 40, w: 328, h: 328 } },
-  glasses: { item: { x: 44, y: 142, w: 312, h: 186 }, none: { x: 66, y: 100, w: 268, h: 268 } },
-  dress: { item: { x: 36, y: 346, w: 328, h: 350 }, none: { x: 70, y: 346, w: 260, h: 260 } },
-  shoes: { item: { x: 98, y: 664, w: 204, h: 136 }, none: { x: 110, y: 614, w: 180, h: 180 } },
+/** The doll without a thing, for taking it off ("no hat"): the part of her canvas to show. */
+export const bareCrop: Record<Slot, Rect> = {
+  hat: { x: 36, y: 40, w: 328, h: 328 },
+  glasses: { x: 66, y: 100, w: 268, h: 268 },
+  dress: { x: 70, y: 346, w: 260, h: 260 },
+  shoes: { x: 110, y: 614, w: 180, h: 180 },
 };
+
+const thumbCrop: Record<Slot, Rect> = {
+  hat: { x: 30, y: 0, w: 350, h: 240 },
+  glasses: { x: 44, y: 142, w: 312, h: 186 },
+  dress: { x: 36, y: 346, w: 328, h: 350 },
+  shoes: { x: 98, y: 664, w: 204, h: 136 },
+};
+/** Things that are much smaller or reach further than the others of their kind. */
+const ownCrop: Partial<Record<ClothesId, Rect>> = {
+  earmuffs: { x: 2, y: 36, w: 396, h: 258 },
+  helmet: { x: 30, y: 0, w: 340, h: 370 },
+  'party-hat': { x: 90, y: 0, w: 220, h: 160 },
+  'funny-glasses': { x: 44, y: 142, w: 312, h: 206 },
+  monocle: { x: 152, y: 172, w: 206, h: 246 },
+};
+/** Dresses whose file paints the doll's arms or shoulders, too: on the hanger they have a file without her. */
+const withSkin: ClothesId<'dress'>[] = ['snow-dress', 'sun-dress', 'star-dress', 'swimsuit', 'leotard', 'polka-dot-dress', 'princess-dress'];
+
+/** A thing as it stands or hangs in the wardrobe: its picture and the part of it to show. */
+export function clothesThumb(slot: Slot, id: ClothesId): { art: ArtRef; crop: Rect } {
+  const bare = (withSkin as ClothesId[]).includes(id);
+  return {
+    art: bare ? art(canvas.doll, `clothes/hanger/${id}.svg`) : (clothesArt[slot] as Record<string, ArtRef>)[id]!,
+    crop: ownCrop[id] ?? thumbCrop[slot],
+  };
+}
 
 export const treeArt: {
   tree: ArtRef;

@@ -1,0 +1,4 @@
+/* In portrait the wardrobe stands on the floor below the picture. */
+.room {
+  background: var(--material-floor);
+}

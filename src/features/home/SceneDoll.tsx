@@ -5,7 +5,7 @@ import { type ArtRef, clothesArt, dollArt, type Slot } from '../../art/manifest'
 import { prefersReducedMotion } from '../../lib/motion';
 import styles from './SceneDoll.module.css';
 
-export type DollPose = 'idle' | 'hop' | 'tilt';
+export type DollPose = 'idle' | 'hop' | 'tilt' | 'wear';
 
 /** Clothes from back to front. */
 const LAYER_ORDER: Slot[] = ['dress', 'shoes', 'glasses', 'hat'];

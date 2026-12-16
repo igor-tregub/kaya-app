@@ -19,7 +19,7 @@ import { type ArtRef, treeArt } from '../../art/manifest';
 import { ChoiceChips } from '../../components/ChoiceChips';
 import { useRovingRadio } from '../../components/useRovingRadio';
 import { speak } from '../../lib/speech';
-import snow from '../home/snowcap.module.css';
+import { GameBox } from '../games/GameBox';
 import { BallShine, BubbleGloss, PlainBall } from './Bubble';
 import styles from './OrnamentBox.module.css';
 
@@ -63,8 +63,6 @@ export const OrnamentBox = memo(function OrnamentBox(props: OrnamentBoxProps) {
   const [tab, setTab] = useState<Tab>('bubbles');
   const [size, setSize] = useState<HangingSize>('large');
   const [row, setRow] = useState({ tinsel: 0, garland: 0 });
-  const panelId = useId();
-  const roving = useRovingRadio(TABS.length, TABS.findIndex((t) => t.id === tab), (index) => setTab(TABS[index]!.id));
 
   const sizes = <ChoiceChips label="Size" options={SIZES} value={size} onChange={setSize} onPress={speak} />;
   const say = (text: string) => (
@@ -74,104 +72,91 @@ export const OrnamentBox = memo(function OrnamentBox(props: OrnamentBoxProps) {
   );
 
   return (
-    <section className={`${styles.box} ${snow.snowcap}`} aria-label="Ornament box">
-      <div className={styles.tabs} role="tablist" aria-label="Decorations">
-        {TABS.map(({ id, label, art, counted }, index) => (
-          <button
-            key={id}
-            ref={roving.register(index)}
-            type="button"
-            role="tab"
-            aria-selected={id === tab}
-            aria-controls={panelId}
-            aria-label={counted && full ? `${label}, full` : label}
-            tabIndex={roving.tabIndex(index)}
-            className={styles.tab}
-            onClick={() => setTab(id)}
-            onKeyDown={(event) => roving.onKeyDown(event, index)}
-          >
-            <img src={art.src} alt="" draggable={false} />
-            <span className={styles.tabLabel}>{label}</span>
-            {counted && full && <span className={styles.full}>Full</span>}
-          </button>
-        ))}
-      </div>
-
-      <div id={panelId} className={styles.inside} role="tabpanel" aria-label={TABS.find((t) => t.id === tab)!.label}>
-        {tab === 'bubbles' && (
-          <>
-            {say('Pick a bubble to paint')}
-            {sizes}
-            <div className={styles.grid} role="group" aria-label="Patterns">
-              {patternIds.map((pattern) => (
-                <button key={pattern} type="button" className={styles.tile} aria-label={pattern} onClick={() => props.onBubble(size, pattern)}>
-                  <BallPicture pattern={pattern} />
+    <GameBox
+      label="Ornament box"
+      tabsLabel="Decorations"
+      tabs={TABS.map(({ id, label, art, counted }) => ({
+        id,
+        label,
+        picture: <img src={art.src} alt="" draggable={false} />,
+        note: counted && full ? 'Full' : undefined,
+      }))}
+      tab={tab}
+      onTab={setTab}
+    >
+      {tab === 'bubbles' && (
+        <>
+          {say('Pick a bubble to paint')}
+          {sizes}
+          <div className={styles.grid} role="group" aria-label="Patterns">
+            {patternIds.map((pattern) => (
+              <button key={pattern} type="button" className={styles.tile} aria-label={pattern} onClick={() => props.onBubble(size, pattern)}>
+                <BallPicture pattern={pattern} />
+              </button>
+            ))}
+          </div>
+        </>
+      )}
+      {tab === 'ornaments' && (
+        <>
+          {say('Drag one to the tree')}
+          {sizes}
+          <div className={styles.grid} role="group" aria-label="Ornaments">
+            {ornaments.map((ornament: OrnamentId) => {
+              const item: Ornament = { kind: 'ornament', ornament, size };
+              return (
+                <button
+                  key={ornament}
+                  type="button"
+                  className={`${styles.tile} ${styles.take}`}
+                  aria-label={labelOf(ornament)}
+                  onPointerDown={(event) => props.onPressOrnament(event, item)}
+                  // A finger's tap comes through the line above; this is Enter, or a screen reader.
+                  onClick={(event) => event.detail === 0 && props.onOrnament(item)}
+                >
+                  <img src={treeArt.ornaments[ornament].src} alt="" draggable={false} />
                 </button>
-              ))}
-            </div>
-          </>
-        )}
-        {tab === 'ornaments' && (
-          <>
-            {say('Drag one to the tree')}
-            {sizes}
-            <div className={styles.grid} role="group" aria-label="Ornaments">
-              {ornaments.map((ornament: OrnamentId) => {
-                const item: Ornament = { kind: 'ornament', ornament, size };
-                return (
-                  <button
-                    key={ornament}
-                    type="button"
-                    className={`${styles.tile} ${styles.take}`}
-                    aria-label={labelOf(ornament)}
-                    onPointerDown={(event) => props.onPressOrnament(event, item)}
-                    // A finger's tap comes through the line above; this is Enter, or a screen reader.
-                    onClick={(event) => event.detail === 0 && props.onOrnament(item)}
-                  >
-                    <img src={treeArt.ornaments[ornament].src} alt="" draggable={false} />
-                  </button>
-                );
-              })}
-            </div>
-          </>
-        )}
-        {tab === 'star' && (
-          <Tiles
-            label="Star"
-            ids={stars}
-            value={tree.star}
-            onChange={props.onStar}
-            picture={(id) => <img src={treeArt.stars[id].src} alt="" draggable={false} />}
-          />
-        )}
-        {(tab === 'tinsel' || tab === 'garland') && (
-          <>
-            <div className={styles.rowChips}>
-              <ChoiceChips
-                label="Row"
-                options={ROWS}
-                value={String(row[tab])}
-                onChange={(value) => setRow((before) => ({ ...before, [tab]: Number(value) }))}
-                onPress={(value) => speak(ROWS[Number(value)]!.label)}
-              />
-            </div>
-            <Tiles<TinselId | GarlandId>
-              key={tab}
-              label={tab === 'tinsel' ? 'Tinsel' : 'Lights'}
-              ids={tab === 'tinsel' ? tinsels : garlands}
-              value={tree[tab][row[tab]] ?? null}
-              onChange={(id) => props.onRow(tab, row[tab], id)}
-              green
-              picture={(id) => (
-                <svg viewBox={tab === 'tinsel' ? '430 360 140 110' : '410 435 180 150'}>
-                  <ArtImage art={(treeArt[tab] as Record<string, ArtRef[]>)[id]![0]!} />
-                </svg>
-              )}
+              );
+            })}
+          </div>
+        </>
+      )}
+      {tab === 'star' && (
+        <Tiles
+          label="Star"
+          ids={stars}
+          value={tree.star}
+          onChange={props.onStar}
+          picture={(id) => <img src={treeArt.stars[id].src} alt="" draggable={false} />}
+        />
+      )}
+      {(tab === 'tinsel' || tab === 'garland') && (
+        <>
+          <div className={styles.rowChips}>
+            <ChoiceChips
+              label="Row"
+              options={ROWS}
+              value={String(row[tab])}
+              onChange={(value) => setRow((before) => ({ ...before, [tab]: Number(value) }))}
+              onPress={(value) => speak(ROWS[Number(value)]!.label)}
             />
-          </>
-        )}
-      </div>
-    </section>
+          </div>
+          <Tiles<TinselId | GarlandId>
+            key={tab}
+            label={tab === 'tinsel' ? 'Tinsel' : 'Lights'}
+            ids={tab === 'tinsel' ? tinsels : garlands}
+            value={tree[tab][row[tab]] ?? null}
+            onChange={(id) => props.onRow(tab, row[tab], id)}
+            green
+            picture={(id) => (
+              <svg viewBox={tab === 'tinsel' ? '430 360 140 110' : '410 435 180 150'}>
+                <ArtImage art={(treeArt[tab] as Record<string, ArtRef[]>)[id]![0]!} />
+              </svg>
+            )}
+          />
+        </>
+      )}
+    </GameBox>
   );
 });
 

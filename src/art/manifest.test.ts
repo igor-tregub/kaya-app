@@ -1,5 +1,5 @@
 import { clothes, garlands, ornaments, slots, stars, tinsels } from '../../shared/catalog';
-import { canvas, clothesArt, clothesCrop, dollArt, missingArt, placeholderArt, sceneArt, treeArt } from './manifest';
+import { bareCrop, canvas, clothesArt, clothesThumb, dollArt, missingArt, placeholderArt, sceneArt, treeArt } from './manifest';
 
 /** Every picture in public/art, as the app requests it. */
 const files = new Set(Object.keys(import.meta.glob('/public/art/**/*.svg')).map((f) => f.replace('/public', '')));
@@ -35,6 +35,7 @@ it('draws the doll and all clothes on the same canvas', () => {
 it('points only to files that exist', () => {
   const refs = [
     ...sceneArt.winter.layers,
+    ...sceneArt.winter.room.layers,
     dollArt.base,
     dollArt.eyesClosed,
     ...Object.values(clothesArt).flatMap((items) => Object.values(items)),
@@ -66,7 +67,8 @@ it('has a picture for everything that can hang on the tree', () => {
 
 it('has a picture on the doll canvas for each of the 48 clothes, without text', () => {
   const sources = import.meta.glob<string>('/public/art/clothes/*/*.svg', { eager: true, query: '?raw', import: 'default' });
-  expect(Object.keys(sources).map((f) => f.slice('/public/art/clothes/'.length, -'.svg'.length)).sort()).toEqual(
+  const names = Object.keys(sources).map((f) => f.slice('/public/art/clothes/'.length, -'.svg'.length));
+  expect(names.filter((name) => !name.startsWith('hanger/')).sort()).toEqual(
     slots.flatMap((slot) => clothes[slot].map((id) => `${slot}/${id}`)).sort(),
   );
   for (const [file, svg] of Object.entries(sources)) {
@@ -76,11 +78,12 @@ it('has a picture on the doll canvas for each of the 48 clothes, without text', 
   for (const slot of slots) expect(Object.keys(clothesArt[slot])).toEqual([...clothes[slot]]);
 });
 
-it('crops the thumbnails inside the doll canvas', () => {
-  for (const slot of slots) {
-    for (const { x, y, w, h } of Object.values(clothesCrop[slot])) {
-      expect(Math.min(x, y, 400 - x - w, 800 - y - h), slot).toBeGreaterThanOrEqual(0);
-    }
+it('has a thumbnail inside the doll canvas for all clothes, and uses every file made for a hanger', () => {
+  const thumbs = slots.flatMap((slot) => clothes[slot].map((id) => clothesThumb(slot, id)));
+  expect(thumbs.map(({ art }) => art.src).filter((src) => !files.has(src))).toEqual([]);
+  expect(thumbs.map(({ art }) => art.src).filter((src) => src.includes('/hanger/')).sort()).toEqual([...files].filter((f) => f.includes('/hanger/')).sort());
+  for (const { x, y, w, h } of [...thumbs.map(({ crop }) => crop), ...Object.values(bareCrop)]) {
+    expect(Math.min(x, y, 400 - x - w, 800 - y - h)).toBeGreaterThanOrEqual(0);
   }
 });
 

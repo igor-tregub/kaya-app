@@ -1,0 +1,157 @@
+.inside {
+  background: var(--material-cupboard);
+}
+
+.say {
+  font-size: var(--font-size-md);
+  font-weight: var(--font-weight-bold);
+  text-align: center;
+}
+
+/* One board under each row. */
+.shelves {
+  --row: 112px;
+  --columns: 4;
+  display: grid;
+  flex-shrink: 0;
+  grid-template-columns: repeat(var(--columns), minmax(0, 1fr));
+  grid-auto-rows: var(--row);
+  background: repeating-linear-gradient(
+    transparent 0 calc(var(--row) - 13px),
+    var(--material-shelf-light) calc(var(--row) - 13px),
+    var(--material-shelf) calc(var(--row) - 3px),
+    var(--material-shelf-edge) calc(var(--row) - 3px) var(--row)
+  );
+}
+
+/* One rail above each row, with hangers on it. The four rows just fit an iPad: 260 px are around them. */
+.rail {
+  --row: min(142px, (100dvh - var(--safe-top) - var(--safe-bottom) - 260px) / 4);
+  background: repeating-linear-gradient(
+    transparent 0 8px,
+    var(--material-shelf-light) 8px,
+    var(--material-shelf) 17px,
+    var(--material-shelf-edge) 17px 19px,
+    transparent 19px var(--row)
+  );
+}
+
+.cell {
+  position: relative;
+  display: grid;
+  place-items: end center;
+  min-width: 0;
+  min-height: 0;
+  padding: 6px 4px 14px;
+  border-radius: var(--radius-sm);
+}
+
+.rail .cell {
+  padding: 30px 2px 4px;
+}
+
+.cell > svg {
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  pointer-events: none;
+}
+
+.cell[aria-checked='true'] {
+  background: var(--color-success-soft);
+  box-shadow: inset 0 0 0 4px var(--game-add);
+}
+
+.cell[aria-checked='true']::after {
+  content: '✓';
+  position: absolute;
+  top: 0;
+  right: 0;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: var(--icon-sm);
+  height: var(--icon-sm);
+  border-radius: 50%;
+  background: var(--game-add);
+  color: var(--color-text-on-accent);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-heavy);
+}
+
+.cell > .hanger {
+  position: absolute;
+  top: 4px;
+  left: calc(50% - 23px);
+  width: 46px;
+  height: 40px;
+}
+
+.hook,
+.bar {
+  fill: none;
+  stroke: var(--material-metal);
+  stroke-width: 3px;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.bar {
+  stroke: var(--material-shelf);
+  stroke-width: 4px;
+}
+
+/* Taking something off: a little round mirror showing the doll without it. */
+.mirror {
+  display: block;
+  place-self: center;
+  width: 84px;
+  aspect-ratio: 1;
+  overflow: hidden;
+  border: 4px solid var(--material-shelf-light);
+  border-radius: 50%;
+  background: var(--material-ice-strong);
+  box-shadow: 0 0 0 2px var(--material-shelf-edge);
+}
+
+.mirror svg {
+  width: 100%;
+  height: 100%;
+}
+
+/* iPad portrait: 13 things in two rows */
+@media (orientation: portrait) and (min-width: 700px) {
+  .shelves {
+    --row: 140px;
+    --columns: 7;
+  }
+
+  .rail {
+    --row: min(170px, (49dvh - var(--safe-bottom) - 224px) / 2);
+  }
+}
+
+/* Phones */
+@media (max-width: 699px), (orientation: landscape) and (max-height: 559px) {
+  .shelves {
+    --row: 84px;
+  }
+
+  .rail {
+    --row: 118px;
+  }
+
+  .mirror {
+    width: 60px;
+  }
+
+  .say {
+    display: none;
+  }
+}
+
+@media (orientation: landscape) and (max-height: 559px) {
+  .shelves {
+    --columns: 5;
+  }
+}

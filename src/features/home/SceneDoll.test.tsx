@@ -118,6 +118,15 @@ it('takes an item off at once, and waits again when it is put back on', () => {
   expect(image('santa-hat')).not.toBeVisible();
 });
 
+it('strikes a pose without loading anything again', () => {
+  const ui = (pose: 'idle' | 'wear') => <svg><SceneDoll character={{ ...naked, hat: 'crown' }} pose={pose} /></svg>;
+  const view = render(ui('idle'));
+  const images = [...view.container.querySelectorAll('image')];
+  view.rerender(ui('wear'));
+  expect(view.getByTestId('scene-doll').getAttribute('class')).toContain('wear');
+  expect([...view.container.querySelectorAll('image')]).toEqual(images);
+});
+
 it('appears without an item whose file fails to load', () => {
   const { doll, load, fail } = setup({ ...naked, hat: 'santa-hat' });
   load('base');

@@ -12,9 +12,11 @@ import { createQueryClient } from './lib/queryClient';
 import { ToastProvider } from './components/Toast';
 import { AppRoutes } from './routes';
 import { ErrorBoundary } from './features/shell/ErrorBoundary';
+import { AppUpdater } from './pwa/AppUpdater';
+import type { Updates } from './pwa/updates';
 import { StateRefresher } from './state/StateRefresher';
 
-function AppContent() {
+function AppContent({ updates }: { updates?: Updates }) {
   const [client] = useState(createQueryClient);
   const signInRequired = useSyncExternalStore(subscribeSignInRequired, getSignInRequired);
 
@@ -34,6 +36,7 @@ function AppContent() {
           <QuizProvider>
             <BrowserRouter>
               <FatherProvider>
+                {updates && <AppUpdater updates={updates} />}
                 <AppRoutes />
               </FatherProvider>
             </BrowserRouter>
@@ -45,10 +48,10 @@ function AppContent() {
 }
 
 /** The error boundary is outside every provider, so it works even when one of them is what failed. */
-export function App() {
+export function App({ updates }: { updates?: Updates }) {
   return (
     <ErrorBoundary>
-      <AppContent />
+      <AppContent updates={updates} />
     </ErrorBoundary>
   );
 }

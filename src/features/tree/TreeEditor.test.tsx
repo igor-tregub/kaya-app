@@ -26,6 +26,8 @@ async function open(tree: Tree = EMPTY_TREE, prepare: (server: TestServer) => vo
   });
   app.open('/game/tree');
   await screen.findByRole('region', { name: 'Ornament box' });
+  // Its effects run just after it appears; a press before them would be dropped.
+  await act(async () => {});
 
   const fit = () => treeFit({ width: window.innerWidth, height: window.innerHeight }, sceneArt.winter);
   const canvas = () => screen.getByTestId('tree-canvas');

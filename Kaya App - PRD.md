@@ -198,7 +198,7 @@ Visual language, tokens, components and patterns: [design-system/README.md](desi
 3. Database: Cloudflare D1 (SQLite), schema and migrations managed with Drizzle;  
 4. Data is synced across devices through the backend;  
 5. Access: the whole app is behind Cloudflare Access (Zero Trust login); father mode additionally needs the PIN (Req 15). A login lasts one month; when it expires, the app shows "Ask Dad to sign in";  
-6. Offline: the app shell and quiz content are cached so the app opens offline; saving needs a connection and shows a clear "try again" message when offline. No offline save queue.
+6. Offline: the whole app with all its pictures is stored on the iPad, so it opens offline and shows the home screen as last seen; both games and the quiz work. Saving needs a connection and shows a clear "try again" message when offline. No offline save queue.
 
 ## Architecture for future extensions
 

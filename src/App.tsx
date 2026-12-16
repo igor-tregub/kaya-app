@@ -11,13 +11,21 @@ import { getSignInRequired, subscribeSignInRequired } from './lib/api';
 import { createQueryClient } from './lib/queryClient';
 import { ToastProvider } from './components/Toast';
 import { AppRoutes } from './routes';
-import { ErrorBoundary } from './features/shell/ErrorBoundary';
+import { ErrorBoundary, loadHome } from './features/shell/ErrorBoundary';
 import { AppUpdater } from './pwa/AppUpdater';
 import type { Updates } from './pwa/updates';
+import { keepLastState } from './state/lastState';
 import { StateRefresher } from './state/StateRefresher';
 
+/** It starts with home as last seen, so the app also opens without internet. */
+function createClient() {
+  const client = createQueryClient();
+  keepLastState(client);
+  return client;
+}
+
 function AppContent({ updates }: { updates?: Updates }) {
-  const [client] = useState(createQueryClient);
+  const [client] = useState(createClient);
   const signInRequired = useSyncExternalStore(subscribeSignInRequired, getSignInRequired);
 
   // Guarantee the theme even when App is rendered without main.tsx.
@@ -49,8 +57,13 @@ function AppContent({ updates }: { updates?: Updates }) {
 
 /** The error boundary is outside every provider, so it works even when one of them is what failed. */
 export function App({ updates }: { updates?: Updates }) {
+  const startAgain = () => {
+    // A new version that waits may be the one that mends it.
+    updates?.start();
+    loadHome();
+  };
   return (
-    <ErrorBoundary>
+    <ErrorBoundary reload={startAgain}>
       <AppContent updates={updates} />
     </ErrorBoundary>
   );

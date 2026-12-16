@@ -1,3 +1,4 @@
+import { useQueryClient } from '@tanstack/react-query';
 import { type PointerEvent, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { defaultTheme } from '../../../design-system/tokens/tokens';
@@ -17,7 +18,7 @@ import {
 } from '../../../shared/tree';
 import { type Point, sceneArt, treeArt } from '../../art/manifest';
 import { useToast } from '../../components/toast-context';
-import { OfflineError } from '../../lib/api';
+import { ApiError, OfflineError } from '../../lib/api';
 import { prefersReducedMotion } from '../../lib/motion';
 import { speak } from '../../lib/speech';
 import { useViewport } from '../../lib/useViewport';
@@ -25,6 +26,7 @@ import { useSaveTree } from '../../state/useAppState';
 import { RoundButton } from '../home/RoundButton';
 import snow from '../home/snowcap.module.css';
 import { useQuizGate } from '../quiz/QuizProvider';
+import { usePendingSave } from '../record/PendingSaveProvider';
 import { TRY_AGAIN } from '../record/pendingSave';
 import { LoadGate } from '../shell/LoadGate';
 import { AskDialog } from './AskDialog';
@@ -37,6 +39,7 @@ import { type Spark, SPARKLE_MS } from './Sparkles';
 import { itemAt, middleOf, TreeCanvas } from './TreeCanvas';
 import { clearDraft, readDraft, sameTree, writeDraft } from './treeDraft';
 import styles from './TreeEditor.module.css';
+import { clearRestore, readRestore, writeRestore } from './TreeRestorer';
 import { toScreen, toTree, treeFit } from './treeFit';
 import { HangingArt, type TreeViewProps } from './TreeView';
 import { type DragPoint, useDrag } from './useDrag';
@@ -50,6 +53,8 @@ const scene = sceneArt[defaultTheme];
 /** On touch the item is drawn this far above the finger, so that she can see it; there it also lands. */
 const LIFT_PX = 36;
 const FLY_BACK_MS = 350;
+/** More saves in a row without an answer are not told apart. */
+const MAX_SENT = 3;
 /** Where the sparkles of a row begin, in tree units. */
 const ROW_Y = { tinsel: [430, 650, 880], garland: [520, 750, 980] } as const;
 
@@ -65,6 +70,8 @@ type Hung = { popping: NonNullable<TreeViewProps['popping']>; sparks: Spark[] };
 function TreeGame({ saved }: { saved: Tree }) {
   const navigate = useNavigate();
   const toast = useToast();
+  const client = useQueryClient();
+  const { store: activitySaves } = usePendingSave();
   const { afterSave } = useQuizGate();
   const { mutateAsync: sendTree } = useSaveTree();
   const viewport = useViewport();
@@ -73,11 +80,14 @@ function TreeGame({ saved }: { saved: Tree }) {
   // The tree as it was when she came in; a later answer from the server doesn't touch her work.
   const [base] = useState(saved);
   const [start] = useState(() => knownTree(saved));
-  const [tree, setTree] = useState(() => readDraft(base) ?? start);
+  const [draft] = useState(() => readDraft(base));
+  const [tree, setTree] = useState(draft?.tree ?? start);
+  // Trees that may or may not have reached the server: a save without an answer, now or before.
+  const sent = useRef<Tree[]>(draft?.sent ?? readRestore()?.sent ?? []);
   const changed = !sameTree(tree, start);
   const full = tree.hanging.length >= TREE_LIMITS.hanging;
   useEffect(() => {
-    if (changed) writeDraft(base, tree);
+    if (changed || sent.current.length > 0) writeDraft({ base, sent: sent.current, tree });
     else clearDraft();
   }, [base, tree, changed]);
 
@@ -228,26 +238,40 @@ function TreeGame({ saved }: { saved: Tree }) {
       here.current = false;
     };
   }, []);
-  // "Try again" belongs to this screen.
-  useEffect(() => () => toast.dismiss(), [toast]);
+  // The game takes away its own warning only. An activity that isn't saved yet may have one, too: it comes back.
+  const warning = useRef<number | null>(null);
+  const dropWarning = useCallback(() => {
+    if (warning.current === null) return;
+    toast.dismiss(warning.current);
+    warning.current = null;
+    activitySaves.remind();
+  }, [toast, activitySaves]);
+  useEffect(() => dropWarning, [dropWarning]);
 
   const save = async () => {
     if (busy.current) return;
     busy.current = true;
     setSaving(true);
     setMenuUid(null);
-    toast.dismiss();
+    dropWarning();
+    // Written down before it is sent: the app may be closed while it waits.
+    const before = sent.current;
+    sent.current = [...before, tree].slice(-MAX_SENT);
+    writeDraft({ base, sent: sent.current, tree });
+    clearRestore();
     try {
       await sendTree(tree);
       clearDraft();
       if (here.current) void navigate('/');
-      toast.success('Saved! 🎄');
+      toast.success('Saved! 🎄', { keepAttention: true });
       afterSave();
     } catch (error) {
       busy.current = false;
+      // Our own API said no: that one is certainly not stored.
+      if (error instanceof ApiError && error.status < 500) sent.current = before;
       if (!here.current) return;
       setSaving(false);
-      toast.attention(error instanceof OfflineError ? 'No internet.' : 'Something went wrong.', {
+      warning.current = toast.attention(error instanceof OfflineError ? 'No internet.' : 'Something went wrong.', {
         label: TRY_AGAIN,
         onClick: () => void latestSave.current(),
       });
@@ -259,10 +283,14 @@ function TreeGame({ saved }: { saved: Tree }) {
 
   const goHome = () => {
     if (changed) setAsking('home');
-    else void navigate('/');
+    else leaveWithoutSaving();
   };
   const leaveWithoutSaving = () => {
     clearDraft();
+    if (sent.current.length > 0) {
+      writeRestore(start, sent.current);
+      void client.invalidateQueries({ queryKey: ['state'] });
+    }
     void navigate('/');
   };
 
@@ -295,7 +323,7 @@ function TreeGame({ saved }: { saved: Tree }) {
     setStudio(null);
     if (uid !== null) return change(uid, (old) => ({ ...old, paint }) as HangingItem);
     hang({ ...item, paint }, freeSpot(tree));
-    if (!hinted.current) toast.success('Drag it wherever you like!');
+    if (!hinted.current) toast.success('Drag it wherever you like!', { keepAttention: true });
     hinted.current = true;
   };
 

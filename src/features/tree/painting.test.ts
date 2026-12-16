@@ -1,6 +1,7 @@
 import { patternIds, patterns } from '../../../shared/catalog';
 import { PAINT_SIZE } from '../../../shared/paint';
-import { colorsIn, Painting, type Part, partAt, partAtPoint, stroke } from './painting';
+import { vi } from 'vitest';
+import { colorsIn, Painting, type Part, partAt, partAtPoint, stroke, type Surface } from './painting';
 
 const RED = 0;
 const BLUE = 7;
@@ -102,4 +103,30 @@ it('goes on from a stored painting; all white is stored as nothing', () => {
   expect(new Painting('swirl', paint).isWhite).toBe(true);
   expect(colorsIn('stars', paint)).toEqual(['white', 'blue']);
   expect(colorsIn('stars', null)).toEqual(['white']);
+});
+
+it('gives every picture kept for Undo back, so that at most 13 exist', () => {
+  let kept = 0;
+  let most = 0;
+  const give = () => void kept--;
+  const surface: Surface = {
+    dab: vi.fn(), fill: vi.fn(), clear: vi.fn(),
+    save: () => {
+      most = Math.max(most, ++kept);
+      return {};
+    },
+    restore: vi.fn(give),
+    release: vi.fn(give),
+  };
+  const p = new Painting('solid', null);
+  p.surface = surface;
+  for (let i = 0; i < 40; i++) {
+    // Every other touch misses the bubble.
+    p.begin(i % 2 ? at(0, 0) : at(-2, -2), RED);
+    p.end();
+  }
+  expect(kept).toBe(12);
+  expect(most).toBe(13);
+  while (p.canUndo) p.undo();
+  expect(kept).toBe(0);
 });

@@ -52,7 +52,7 @@
 
 /* Smaller than the 18 px of other labels: five of them share the box, and the icons carry the meaning. */
 .tabLabel {
-  font-size: 0.875rem;
+  font-size: var(--font-size-2xs);
   letter-spacing: -0.2px;
 }
 
@@ -64,7 +64,7 @@
   border-radius: var(--radius-pill);
   background: var(--color-reward);
   color: var(--color-text);
-  font-size: 0.875rem;
+  font-size: var(--font-size-2xs);
 }
 
 .inside {
@@ -168,7 +168,7 @@
   border-radius: 50%;
   background: var(--game-add);
   color: var(--color-text-on-accent);
-  font-size: 1rem;
+  font-size: var(--font-size-xs);
   font-weight: var(--font-weight-heavy);
 }
 

@@ -8,6 +8,7 @@
   /* Typography */
   --font-family: ui-rounded, "SF Pro Rounded", "Nunito", system-ui, -apple-system, sans-serif;
 
+  --font-size-2xs: 0.875rem; /* 14px — badges and labels under icons that speak for themselves */
   --font-size-xs: 1rem;      /* 16px — father-mode fine print only */
   --font-size-sm: 1.125rem;  /* 18px — dates, captions */
   --font-size-md: 1.25rem;   /* 20px — body (child minimum) */

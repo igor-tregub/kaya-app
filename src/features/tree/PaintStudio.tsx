@@ -11,7 +11,7 @@ import { speak } from '../../lib/speech';
 import snow from '../home/snowcap.module.css';
 import { AskDialog } from './AskDialog';
 import { BallCap, BallShine, BubbleGloss, PlainBall } from './Bubble';
-import { createSurface, drawLayers, forgetMasks } from './paintPicture';
+import { createSurface, drawLayers } from './paintPicture';
 import { Painting, type Part } from './painting';
 import styles from './PaintStudio.module.css';
 
@@ -50,15 +50,16 @@ export function PaintStudio({ item, onDone, onClose }: PaintStudioProps) {
     if (!g) return;
     g.clearRect(0, 0, CANVAS_SIZE, CANVAS_SIZE);
     drawLayers(g, pattern, painting.layers);
-    painting.surface = createSurface(g, pattern);
+    const surface = createSurface(g, pattern);
+    painting.surface = surface;
     return () => {
       painting.surface = null;
-      forgetMasks(CANVAS_SIZE);
+      surface?.close();
     };
   }, [painting, pattern]);
   useEffect(() => speak(TITLE), []);
 
-  const close = () => (painting.canUndo ? setAsking(true) : onClose());
+  const close = () => (painting.canUndo || painting.isPainting ? setAsking(true) : onClose());
   const panelRef = useRef<HTMLElement>(null);
   useModal(true, panelRef, close);
 

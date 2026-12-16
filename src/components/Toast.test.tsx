@@ -38,6 +38,19 @@ it('attention is an alert, stays, shows its action, and is dismissed by it', asy
   expect(screen.queryByText('No internet.')).not.toBeInTheDocument();
 });
 
+it('only the named attention toast is dismissed, and a success can leave it on screen', () => {
+  setup();
+  let mine = 0;
+  act(() => void (mine = toast.attention('Mine')));
+  act(() => void toast.attention('Not saved yet.'));
+  act(() => toast.dismiss(mine));
+  act(() => toast.success('Drag it!', { keepAttention: true }));
+  expect(screen.getByText('Not saved yet.')).toBeInTheDocument();
+  expect(screen.getByText('Drag it!')).toBeInTheDocument();
+  act(() => toast.dismiss());
+  expect(screen.queryByText('Not saved yet.')).not.toBeInTheDocument();
+});
+
 it('attention can be dismissed without an action', async () => {
   setup();
   act(() => toast.attention('Something went wrong.'));

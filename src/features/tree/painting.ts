@@ -73,12 +73,15 @@ export interface Surface {
   dab(part: Part, from: Point, to: Point, color: number): void;
   fill(part: Part, color: number): void;
   clear(): void;
-  /** For Undo. */
-  save(): unknown;
-  restore(saved: never): void;
+  /** For Undo: a copy of the picture, or null when there is no memory for one. */
+  save(): object | null;
+  /** Shows a copy again and takes it back. Without one the layers are drawn. */
+  restore(saved: object | null, layers: Uint8Array[]): void;
+  /** Takes back a copy that is no longer needed. */
+  release(saved: object | null): void;
 }
 
-type Step = { layers: Uint8Array[]; picture: unknown };
+type Step = { layers: Uint8Array[]; picture: object | null };
 
 /** One bubble being painted: its layers, the stroke under the finger, and what Undo brings back. */
 export class Painting {
@@ -94,10 +97,12 @@ export class Painting {
   }
 
   private blank = () => Array.from({ length: patterns[this.pattern] }, () => new Uint8Array(PAINT_PIXELS));
-  private copy = (): Step => ({ layers: this.layers.map((layer) => layer.slice()), picture: this.surface?.save() });
+  private copy = (): Step => ({ layers: this.layers.map((layer) => layer.slice()), picture: this.surface?.save() ?? null });
   private remember(before: Step) {
     this.history.push(before);
-    if (this.history.length > UNDO_STEPS) this.history.shift();
+    if (this.history.length <= UNDO_STEPS) return;
+    const oldest = this.history.shift()!;
+    this.surface?.release(oldest.picture);
   }
 
   get isWhite() {
@@ -144,7 +149,9 @@ export class Painting {
   end(): void {
     const now = this.current;
     this.current = null;
-    if (now && now.part !== null) this.remember(now.before);
+    if (!now) return;
+    if (now.part !== null) this.remember(now.before);
+    else this.surface?.release(now.before.picture);
   }
 
   /** The whole part in one colour. */
@@ -166,7 +173,7 @@ export class Painting {
     const before = this.history.pop();
     if (!before) return;
     this.layers = before.layers;
-    this.surface?.restore(before.picture as never);
+    this.surface?.restore(before.picture, before.layers);
   }
 
   toPaint(): string | null {

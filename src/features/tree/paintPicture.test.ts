@@ -34,3 +34,14 @@ it('makes a slanted edge smooth: no steps of the 5 px that one stored pixel take
   };
   for (let x = 150; x < 480; x++) expect(Math.abs(top(x + 1) - top(x))).toBeLessThanOrEqual(2);
 });
+
+it('is quick enough for a full tree: 30 bubbles must not hold up the home screen', () => {
+  const layer = new Uint8Array(PAINT_PIXELS);
+  for (let i = 0; i < 12; i++) stroke(layer, { x: Math.sin(i * 5), y: Math.cos(i * 3) }, { x: Math.cos(i * 7), y: Math.sin(i * 2) }, 0.15, i + 1);
+  const out = new Uint8ClampedArray(160 * 160 * 4);
+  for (let i = 0; i < 10; i++) enlarge(layer, 160, out);
+  const start = performance.now();
+  for (let i = 0; i < 10; i++) enlarge(layer, 160, out);
+  // About 1 ms each on a Mac; the first version took 14. The limit is wide, so that a busy machine doesn't fail it.
+  expect((performance.now() - start) / 10).toBeLessThan(10);
+});

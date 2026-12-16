@@ -380,7 +380,7 @@ describe('leaving', () => {
   });
 
   it('unsaved work is there again after the app was closed, unless the saved tree is another one', async () => {
-    const draft = JSON.stringify({ base: EMPTY_TREE, tree: treeWith(bell('draft')) });
+    const draft = JSON.stringify({ base: EMPTY_TREE, sent: [], tree: treeWith(bell('draft')) });
     const first = setupTestApp();
     localStorage.setItem('kaya.treeDraft', draft);
     first.open('/game/tree');
@@ -393,5 +393,104 @@ describe('leaving', () => {
     second.open('/game/tree');
     await screen.findByRole('region', { name: 'Ornament box' });
     expect(screen.queryByRole('button', { name: 'large bell' })).not.toBeInTheDocument();
+  });
+});
+
+describe('a save whose answer is lost', () => {
+  const lost = (app: Awaited<ReturnType<typeof open>>) => waitFor(() => expect(app.toast()).toHaveTextContent('No internet.'));
+
+  it('what she adds afterwards survives closing the app', async () => {
+    const app = await open(EMPTY_TREE, (server) => (server.script[PUT] = ['lost answer']));
+    await app.tab('Ornaments');
+    await app.user.click(app.tile('bell'));
+    await app.user.click(app.save());
+    await lost(app);
+    await app.user.click(app.tile('angel'));
+    const stored = app.server.tree;
+    const draft = localStorage.getItem('kaya.treeDraft')!;
+    expect(stored.hanging).toHaveLength(1);
+    tearDownTestApp();
+
+    const again = setupTestApp((server) => (server.tree = stored));
+    localStorage.setItem('kaya.treeDraft', draft);
+    again.open('/game/tree');
+    expect(await screen.findByRole('button', { name: 'large angel' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'large bell' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Save' })).toBeEnabled();
+  });
+
+  it('"Don\'t save" brings the old tree back on the server', async () => {
+    const before = treeWith(bell('a'));
+    const app = await open(before, (server) => (server.script[PUT] = ['lost answer']));
+    await app.tab('Star');
+    await app.choose('Star', 'red star');
+    await app.user.click(app.save());
+    await lost(app);
+    expect(app.server.tree.star).toBe('red-star');
+    await app.tap('Home');
+    await app.tapIn('Keep your changes?', "Don't save");
+    await waitFor(() => expect(app.server.tree).toEqual(before));
+    await waitFor(() => expect(localStorage.getItem('kaya.treeRestore')).toBeNull());
+    expect(document.querySelector('image[href$="/red-star.svg"]')).not.toBeInTheDocument();
+    expect(localStorage.getItem('kaya.bonusQuiz')).toBeNull();
+  });
+
+  it('brings it back later when there is no internet at that moment', async () => {
+    const app = await open(EMPTY_TREE, (server) => (server.script[PUT] = ['lost answer', offline()]));
+    await app.tab('Star');
+    await app.choose('Star', 'red star');
+    await app.user.click(app.save());
+    await lost(app);
+    await app.tap('Home');
+    await app.tapIn('Keep your changes?', "Don't save");
+    await waitFor(() => expect(app.server.callsTo(PUT)).toHaveLength(2));
+    expect(app.server.tree.star).toBe('red-star');
+    act(() => void window.dispatchEvent(new Event('online')));
+    await waitFor(() => expect(app.server.tree).toEqual(EMPTY_TREE));
+  });
+
+  it('a save that never arrived needs nothing sent back', async () => {
+    const app = await open(EMPTY_TREE, (server) => (server.script[PUT] = [offline()]));
+    await app.tab('Star');
+    await app.choose('Star', 'red star');
+    await app.user.click(app.save());
+    await lost(app);
+    await app.tap('Home');
+    await app.tapIn('Keep your changes?', "Don't save");
+    await waitFor(() => expect(localStorage.getItem('kaya.treeRestore')).toBeNull());
+    expect(app.server.callsTo(PUT)).toHaveLength(1);
+  });
+});
+
+describe('the reminder of an activity that is not saved yet', () => {
+  const pending = { clientId: 'c', activityTypeId: 'at-english', date: '2026-12-11', balanceBefore: 0, title: '📚 English' };
+  async function openPending(script: TestServer['script'] = {}) {
+    const app = setupTestApp((server) => Object.assign(server.script, script));
+    localStorage.setItem('kaya.pendingSave', JSON.stringify(pending));
+    app.open('/game/tree');
+    await screen.findByRole('region', { name: 'Ornament box' });
+    expect(app.toast()).toHaveTextContent('Not saved yet.');
+    return app;
+  }
+
+  it('stays through hanging a bubble, saving the tree and going home', async () => {
+    const app = await openPending();
+    await app.user.click(screen.getByRole('button', { name: 'dots' }));
+    await app.tap('Done');
+    expect(app.toast()).toHaveTextContent('Not saved yet.');
+    await app.user.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(path()).toBe('/'));
+    expect(app.toast()).toHaveTextContent('Not saved yet.');
+  });
+
+  it('comes back after a message of the game has taken its place', async () => {
+    const app = await openPending({ [PUT]: [offline()] });
+    await app.user.click(screen.getByRole('button', { name: 'dots' }));
+    await app.tap('Done');
+    await app.user.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(app.toast()).toHaveTextContent('No internet.'));
+    await app.tap('Home');
+    await app.tapIn('Keep your changes?', "Don't save");
+    await waitFor(() => expect(app.toast()).toHaveTextContent('Not saved yet.'));
   });
 });

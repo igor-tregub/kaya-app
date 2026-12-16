@@ -113,3 +113,11 @@ it('the touch taken away by the system ends the stroke and keeps it', async () =
   await studio.press('Done');
   expect(studio.result()).toEqual([true, false, true]);
 });
+
+it('asks also while the first stroke is still being made', async () => {
+  const studio = open();
+  studio.send('pointerdown', 100, 20);
+  await userEvent.keyboard('{Escape}');
+  expect(studio.onClose).not.toHaveBeenCalled();
+  expect(screen.getByRole('dialog', { name: 'Throw this bubble away?' })).toBeInTheDocument();
+});

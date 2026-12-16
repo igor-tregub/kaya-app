@@ -129,6 +129,7 @@ Font stack: `ui-rounded, "SF Pro Rounded", "Nunito", system-ui, sans-serif`. On 
 
 | Token | Size | Weight | Line height | Use |
 |---|---|---|---|---|
+| `--font-size-2xs` | 14 px | 800 | 1.1 | Only the type buttons of the ornament box, whose icons speak for themselves |
 | `--font-size-xs` | 16 px | 500 | 1.3 | Father-mode fine print only |
 | `--font-size-sm` | 18 px | 500 | 1.3 | Dates, captions |
 | `--font-size-md` | 20 px | 500 | 1.3 | Body, list rows (the child minimum) |

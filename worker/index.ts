@@ -9,6 +9,7 @@ import { goalRoute } from './routes/goal';
 import { quizRoute } from './routes/quiz';
 import { activityTypesRoute, routeTypesRoute } from './routes/rules';
 import { stateRoute } from './routes/state';
+import { treeRoute } from './routes/tree';
 
 export const app = new Hono<AppEnv>();
 
@@ -26,6 +27,7 @@ app.get('/api/signin', (c) => c.redirect('/', 302));
 app.route('/api/state', stateRoute);
 app.route('/api/activities', activitiesRoute);
 app.route('/api/quiz', quizRoute);
+app.route('/api/tree', treeRoute);
 app.route('/api/father', fatherSession);
 app.route('/api/father/activities', fatherActivities);
 app.route('/api/father/goal', goalRoute);

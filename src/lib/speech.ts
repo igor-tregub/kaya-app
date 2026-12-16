@@ -31,5 +31,10 @@ export function speak(text: string): void {
   synth.speak(utterance);
 }
 
+/** Falls silent, e.g. when the screen that was speaking is gone. */
+export function stopSpeaking(): void {
+  if (typeof speechSynthesis !== 'undefined') speechSynthesis.cancel();
+}
+
 // Request voices once when the module loads so they are ready for the first tap.
 if (typeof speechSynthesis !== 'undefined') speechSynthesis.getVoices();

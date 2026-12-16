@@ -38,3 +38,7 @@ export const pinSchema = z.object({ pin: z.string().regex(/^\d{4}$/) });
 
 /** Body for creating or editing a route type; an edit may not move it to another activity type. */
 export const routeTypeBodySchema = routeTypeSchema.extend({ activityTypeId: z.string().min(1) });
+
+export const quizAnswerSchema = z.object({ wordId: z.string().min(1), correct: z.boolean() });
+
+export const dailyCompleteSchema = z.object({ date: z.string() });

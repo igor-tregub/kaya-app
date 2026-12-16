@@ -1,0 +1,205 @@
+/* Like the home screen, fixed: nothing scrolls and a drag can't rubber-band it. */
+.quiz {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  overscroll-behavior: none;
+  touch-action: pinch-zoom;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  animation: appear var(--duration-slow) var(--ease-standard);
+}
+
+@keyframes appear {
+  from {
+    opacity: 0;
+    transform: translateY(24px);
+  }
+}
+
+/* The home scene, blurred. It never changes, so it is painted once. */
+.backdrop {
+  position: absolute;
+  inset: -24px;
+  filter: blur(7px) saturate(0.9);
+}
+
+.wash {
+  position: absolute;
+  inset: 0;
+  background: var(--color-bg);
+  opacity: 0.35;
+}
+
+/* Landscape: sign and lights on top, doll left, cards right, Dad in the corner. */
+.layout {
+  --doll: min(58vh, 34vw);
+  --gutter: var(--space-5);
+  --dad: 88px;
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template: 'space sign dad' auto 'lights lights lights' auto 'main main main' minmax(0, 1fr) / var(--dad) minmax(0, 1fr) var(--dad);
+  gap: var(--space-3) var(--space-3);
+  padding: calc(var(--safe-top) + var(--space-5)) calc(var(--safe-right) + var(--gutter))
+    calc(var(--safe-bottom) + var(--gutter)) calc(var(--safe-left) + var(--gutter));
+}
+
+.sign {
+  grid-area: sign;
+  justify-self: center;
+}
+
+.dad {
+  grid-area: dad;
+  align-self: start;
+  justify-self: end;
+}
+
+.lights {
+  grid-area: lights;
+  justify-self: center;
+  display: grid;
+  justify-items: center;
+  width: 100%;
+}
+
+.doll {
+  grid-area: main;
+  align-self: end;
+  justify-self: start;
+  height: var(--doll);
+  aspect-ratio: 1 / 2;
+  margin-left: max(0px, 18vw - var(--doll) / 4);
+}
+
+.doll svg {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.finished .doll svg > g {
+  animation-iteration-count: 3;
+}
+
+.cards {
+  grid-area: main;
+  place-self: center start;
+  display: grid;
+  grid-template-columns: repeat(2, var(--quiz-card-size));
+  gap: 34px var(--space-5);
+  margin-left: 38vw;
+  padding-top: var(--space-4);
+}
+
+.go {
+  grid-area: main;
+  place-self: end;
+  min-height: 84px;
+  padding: 0 var(--space-6);
+  border: var(--game-outline-width) solid var(--game-add-edge);
+  border-radius: var(--radius-lg);
+  background: var(--game-highlight), linear-gradient(180deg, var(--game-add-light), var(--game-add));
+  box-shadow: 0 var(--press-depth) 0 var(--game-add-edge), var(--shadow-2);
+  color: var(--color-text-on-accent);
+  font-size: var(--font-size-xl);
+  font-weight: var(--font-weight-heavy);
+  white-space: nowrap;
+}
+
+.go:active {
+  box-shadow: none;
+  transform: translateY(var(--press-depth));
+}
+
+.waiting {
+  display: inline-block;
+  animation: turn 2s linear infinite;
+}
+
+@keyframes turn {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.start .go,
+.finished .go {
+  place-self: center;
+}
+
+/* Phones on their side */
+@media (orientation: landscape) and (max-height: 559px) {
+  .layout {
+    --gutter: var(--space-4);
+    --dad: 72px;
+    row-gap: var(--space-1);
+    padding-top: calc(var(--safe-top) + var(--space-3));
+  }
+
+  .lights > * {
+    width: min(420px, 100%);
+  }
+
+  .cards {
+    grid-template-columns: repeat(4, var(--quiz-card-size));
+    place-self: center end;
+    gap: var(--space-4);
+    margin-left: 0;
+  }
+
+  .go {
+    min-height: var(--tap-comfort);
+    padding: 0 var(--space-5);
+    font-size: var(--font-size-lg);
+  }
+}
+
+/* Portrait: sign, lights, cards, then the doll in the left corner and the button in the right one. */
+@media (orientation: portrait) {
+  .layout {
+    --doll: min(24vh, 60vw);
+    --gutter: var(--space-5);
+    grid-template: 'sign dad' auto 'lights lights' auto 'cards cards' auto 'main main' minmax(0, 1fr) / minmax(0, 1fr) var(--dad);
+    row-gap: var(--space-5);
+  }
+
+  .cards {
+    grid-area: cards;
+    justify-self: center;
+    margin-left: 0;
+  }
+
+  .doll {
+    margin-left: 6vw;
+  }
+
+  .start .go,
+  .finished .go {
+    grid-row: cards / main;
+    grid-column: 1 / -1;
+  }
+}
+
+@media (orientation: portrait) and (max-width: 699px) {
+  .layout {
+    --gutter: var(--space-4);
+    --dad: 68px;
+    row-gap: var(--space-4);
+  }
+
+  .go {
+    min-height: var(--tap-comfort);
+    padding: 0 var(--space-5);
+    font-size: var(--font-size-lg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .quiz,
+  .waiting {
+    animation: none;
+  }
+}

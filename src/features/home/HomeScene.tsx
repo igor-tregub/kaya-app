@@ -1,5 +1,5 @@
 import { type KeyboardEvent, type ReactNode, useEffect, useId, useRef, useState } from 'react';
-import type { AppState, Character } from '../../../shared/types';
+import type { AppState } from '../../../shared/types';
 import { defaultTheme } from '../../../design-system/tokens/tokens';
 import { ArtImage, slotTransform } from '../../art/ArtImage';
 import { type ArtRef, canvas, dollArt, sceneArt, treeArt } from '../../art/manifest';
@@ -9,22 +9,11 @@ import styles from './HomeScene.module.css';
 import { SceneDoll } from './SceneDoll';
 import { fitActors, type OverlayEdges } from './sceneFit';
 import { SceneTree } from './SceneTree';
+import { withStarterOutfit } from './starterOutfit';
 
 const scene = sceneArt[defaultTheme];
 /** The hop and the jiggle play this long before the game opens. */
 const TAP_ANIMATION_MS = 600;
-
-/**
- * What the home doll wears while the saved character has no items at all. Display only, never saved.
- * Dress-up does not exist yet, so she could not be dressed otherwise: remove this once the
- * character game is registered in features/registry.ts (Task 20).
- */
-const STARTER_OUTFIT = { hat: 'santa-hat', glasses: null, dress: 'winter-coat', shoes: 'fluffy-boots' };
-
-function withStarterOutfit(character: Character): Character {
-  const undressed = !character.hat && !character.glasses && !character.dress && !character.shoes;
-  return undressed ? { ...character, ...STARTER_OUTFIT } : character;
-}
 
 /** One full-screen sheet of the scene canvas. Sheets lie on top of each other, so only the moving one is repainted. */
 function SceneSheet({ className = '', children }: { className?: string; children: ReactNode }) {

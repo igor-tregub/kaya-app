@@ -1,0 +1,24 @@
+.confetti {
+  position: absolute;
+  top: calc(-1 * var(--space-5));
+  width: var(--space-3);
+  height: var(--space-4);
+  border-radius: var(--space-1);
+  /* White and silver pieces would vanish on a light background; the outline keeps them visible. */
+  box-shadow: 0 0 0 1px var(--color-border-strong);
+  pointer-events: none;
+  animation: fall var(--duration-celebrate) var(--ease-exit) both;
+}
+
+.flake {
+  height: var(--space-3);
+  border-radius: 50%;
+  background: var(--theme-snow-color);
+  box-shadow: var(--shadow-1);
+}
+
+@keyframes fall {
+  to {
+    transform: translateY(110vh) rotate(540deg);
+  }
+}

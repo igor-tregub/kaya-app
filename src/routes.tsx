@@ -11,7 +11,7 @@ export function AppRoutes() {
   const navigate = useNavigate();
   const { pathname } = useLocation();
   const { sheetRequested } = usePendingSave();
-  const { active, requirePin } = useFather();
+  const { active, asking, requirePin } = useFather();
 
   const openFatherMode = () => {
     const open = () => void navigate('/dad');
@@ -27,7 +27,7 @@ export function AppRoutes() {
 
   return (
     <Routes>
-      <Route path="/" element={<LoadGate>{(state) => <HomeScreen state={state} onDad={openFatherMode} />}</LoadGate>} />
+      <Route path="/" element={<LoadGate>{(state) => <HomeScreen state={state} onDad={openFatherMode} dadAsking={asking} />}</LoadGate>} />
       <Route path="/game/:id" element={<GameRoute />} />
       <Route path="/dad/*" element={<FatherRoutes />} />
       <Route path="*" element={<Navigate to="/" replace />} />

@@ -6,6 +6,7 @@ import { activitiesRoute } from './routes/activities';
 import { fatherActivities } from './routes/father-activities';
 import { fatherSession } from './routes/father-session';
 import { goalRoute } from './routes/goal';
+import { quizRoute } from './routes/quiz';
 import { activityTypesRoute, routeTypesRoute } from './routes/rules';
 import { stateRoute } from './routes/state';
 
@@ -24,6 +25,7 @@ app.get('/api/signin', (c) => c.redirect('/', 302));
 
 app.route('/api/state', stateRoute);
 app.route('/api/activities', activitiesRoute);
+app.route('/api/quiz', quizRoute);
 app.route('/api/father', fatherSession);
 app.route('/api/father/activities', fatherActivities);
 app.route('/api/father/goal', goalRoute);

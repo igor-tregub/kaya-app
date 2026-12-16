@@ -1,0 +1,84 @@
+.lights {
+  width: min(720px, 100%);
+}
+
+.lights svg {
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+
+.wire {
+  fill: none;
+  stroke: var(--color-text-secondary);
+  stroke-width: 4;
+}
+
+.cap {
+  fill: var(--color-text);
+}
+
+.bulb {
+  fill: var(--color-border);
+  stroke: var(--color-border-strong);
+  stroke-width: 2.5;
+  transform-box: fill-box;
+  transform-origin: 50% 0;
+  transition: transform var(--duration-slow) var(--ease-bounce);
+}
+
+.glowCore {
+  stop-color: var(--bulb);
+}
+
+.glowEdge {
+  stop-color: var(--bulb);
+  stop-opacity: 0;
+}
+
+.halo {
+  opacity: 0;
+  transition: opacity var(--duration-slow);
+}
+
+.shine {
+  fill: var(--color-surface);
+  opacity: 0;
+}
+
+.light[data-lit='true'] .bulb {
+  fill: var(--bulb);
+  stroke: var(--color-surface);
+  transform: scale(1.3);
+}
+
+.light[data-lit='true'] .halo {
+  opacity: 0.75;
+}
+
+.light[data-lit='true'] .shine {
+  opacity: 0.8;
+}
+
+.twinkling .light .halo {
+  animation: twinkle 700ms ease-in-out infinite alternate;
+}
+
+.twinkling .light:nth-child(even) .halo {
+  animation-delay: -350ms;
+}
+
+@keyframes twinkle {
+  from {
+    opacity: 0.3;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .twinkling .light .halo {
+    animation: none;
+  }
+}

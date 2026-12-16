@@ -18,5 +18,5 @@
     "skipLibCheck": true,
     "types": ["vitest/globals", "@testing-library/jest-dom"]
   },
-  "include": ["src", "shared", "design-system/tokens/tokens.ts"]
+  "include": ["src", "shared", "shared/*.json", "design-system/tokens/tokens.ts"]
 }

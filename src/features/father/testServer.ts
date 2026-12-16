@@ -38,6 +38,7 @@ export function createTestServer() {
     activities: [] as ActivityDto[],
     types: [{ ...english }, climbing],
     wordsMastered: 0,
+    needsDailyQuiz: false,
     calls: [] as Call[],
     /** Answers to give instead of the normal ones, by "METHOD /path"; each is used once. */
     script: {} as Record<string, Answer[]>,
@@ -58,6 +59,7 @@ export function createTestServer() {
           recent: server.activities.slice(0, 15),
           activityTypes: server.types,
           wordsMastered: server.wordsMastered,
+          needsDailyQuiz: server.needsDailyQuiz,
           pinIsSet: server.pin !== null,
         }));
       }
@@ -81,6 +83,12 @@ export function createTestServer() {
         const activity = makeActivity({ id: `a-${server.activities.length + 1}` });
         server.activities.unshift(activity);
         return json(201, activity);
+      }
+      if (route === '/api/quiz/progress') return json(200, []);
+      if (route === '/api/quiz/answers') return json(200, {});
+      if (route === '/api/quiz/daily-complete') {
+        server.needsDailyQuiz = false;
+        return noContent();
       }
       if (!token || !server.tokens.has(token)) return errorAnswer(401, 'father_required');
 

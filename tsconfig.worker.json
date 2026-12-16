@@ -17,5 +17,5 @@
     "skipLibCheck": true,
     "types": ["@cloudflare/workers-types", "@cloudflare/vitest-plugin/types", "vitest/globals"]
   },
-  "include": ["worker", "shared"]
+  "include": ["worker", "shared", "shared/*.json"]
 }

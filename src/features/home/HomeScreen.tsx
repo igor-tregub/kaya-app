@@ -1,7 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router';
 import type { AppState } from '../../../shared/types';
+import { Celebration } from '../../components/Celebration';
 import { usePageHidden } from '../../lib/usePageHidden';
+import { DueQuiz } from '../quiz/DueQuiz';
+import { useQuizGate } from '../quiz/QuizProvider';
 import { usePendingSave } from '../record/PendingSaveProvider';
 import { RecordActivitySheet } from '../record/RecordActivitySheet';
 import { AddActivityPlank } from './AddActivityPlank';
@@ -19,21 +22,46 @@ export interface HomeScreenProps {
   state: AppState;
   /** Opens father mode. */
   onDad?: () => void;
+  /** The PinPad is open over this screen. */
+  dadAsking?: boolean;
 }
 
-/** The main screen: the illustrated scene with the goal, recent activities and big buttons over it. */
-export function HomeScreen({ state, onDad = nothingYet }: HomeScreenProps) {
+/** The main screen, or the quiz in its place while one is due. An open record sheet and the celebration come first. */
+export function HomeScreen({ state, onDad = nothingYet, dadAsking = false }: HomeScreenProps) {
+  const [adding, setAdding] = useState(false);
+  const { sheetRequested } = usePendingSave();
+  useEffect(() => {
+    if (sheetRequested) setAdding(true);
+  }, [sheetRequested]);
+
+  const { due, round, showing, holding, goalReached, celebrated } = useQuizGate();
+  const free = !adding && !holding;
+  const quizNow = due !== null && !adding && (showing || (free && !goalReached));
+  if (quizNow) return <DueQuiz key={`${due}-${round}`} character={state.character} paused={dadAsking} onDad={onDad} />;
+
+  return (
+    <>
+      <HomeView state={state} onDad={onDad} onAdd={() => setAdding(true)} />
+      <RecordActivitySheet
+        open={adding}
+        activityTypes={state.activityTypes}
+        balance={state.balance}
+        onClose={() => setAdding(false)}
+        onSaved={() => setAdding(false)}
+      />
+      <Celebration open={goalReached && free} title="Goal reached!" emoji="🎁" onClose={celebrated} />
+    </>
+  );
+}
+
+/** The illustrated scene with the goal, recent activities and big buttons over it. */
+function HomeView({ state, onDad, onAdd }: { state: AppState; onDad: () => void; onAdd: () => void }) {
   const navigate = useNavigate();
   const hidden = usePageHidden();
   const signRef = useRef<HTMLDivElement>(null);
   const addRef = useRef<HTMLDivElement>(null);
   const cardRef = useRef<HTMLDivElement>(null);
   const overlays = useOverlayEdges(signRef, addRef, cardRef);
-  const [adding, setAdding] = useState(false);
-  const { sheetRequested } = usePendingSave();
-  useEffect(() => {
-    if (sheetRequested) setAdding(true);
-  }, [sheetRequested]);
   const dressUp = () => void navigate('/game/character');
   const decorateTree = () => void navigate('/game/tree');
 
@@ -46,7 +74,7 @@ export function HomeScreen({ state, onDad = nothingYet }: HomeScreenProps) {
           <GoalSign balance={state.balance} goal={state.goal} />
         </div>
         <div ref={addRef} className={styles.add}>
-          <AddActivityPlank onClick={() => setAdding(true)} />
+          <AddActivityPlank onClick={onAdd} />
         </div>
         <div ref={cardRef} className={styles.card}>
           <FrostCard activities={state.recent} />
@@ -59,14 +87,6 @@ export function HomeScreen({ state, onDad = nothingYet }: HomeScreenProps) {
           <RoundButton variant="menu" emoji="🎄" label="Tree" onClick={decorateTree} />
         </nav>
       </div>
-      <RecordActivitySheet
-        open={adding}
-        activityTypes={state.activityTypes}
-        balance={state.balance}
-        onClose={() => setAdding(false)}
-        // Task 16 starts the bonus quiz here.
-        onSaved={() => setAdding(false)}
-      />
     </main>
   );
 }

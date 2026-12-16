@@ -9,6 +9,8 @@ import { useAutoExit } from './useAutoExit';
 
 export interface FatherApi extends Pick<FatherSession, 'enter' | 'setupPin' | 'exit' | 'requirePin' | 'cancelPin' | 'call'> {
   active: boolean;
+  /** The PinPad is open. */
+  asking: boolean;
   token: string | null;
 }
 
@@ -36,8 +38,8 @@ export function FatherProvider({ children }: { children: ReactNode }) {
 
   const api = useMemo<FatherApi>(() => {
     const { enter, setupPin, exit, requirePin, cancelPin, call } = session;
-    return { active: token !== null, token, enter, setupPin, exit, requirePin, cancelPin, call };
-  }, [session, token]);
+    return { active: token !== null, asking, token, enter, setupPin, exit, requirePin, cancelPin, call };
+  }, [session, token, asking]);
 
   const done = () => {
     session.exit();

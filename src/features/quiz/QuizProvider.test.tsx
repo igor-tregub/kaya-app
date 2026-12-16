@@ -206,6 +206,36 @@ describe('the bonus quiz', () => {
   });
 });
 
+it('a save from the toast does not interrupt a quiz on the screen; its celebration comes afterwards', async () => {
+  const app = setupTestApp((s) => {
+    s.needsDailyQuiz = true;
+    s.goal = { name: 'Lego', cost: 2 };
+  });
+  localStorage.setItem(
+    STORAGE_KEY,
+    JSON.stringify({ clientId: 'c-1', activityTypeId: 'at-english', date: '2026-12-10', balanceBefore: 0, title: '📚 English' }),
+  );
+  app.open();
+  await quiz();
+  await play(app, 2);
+  const question = signText();
+  await app.user.click(within(app.toast()).getByRole('button', { name: 'Try again 🔄' }));
+  await app.saved('Saved! ⭐ +2');
+  expect(signText()).toBe(question);
+  await wait(1300);
+  expect(signText()).toBe(question);
+  expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  for (let i = 0; i < 8; i++) {
+    tapRight();
+    await wait(1500);
+  }
+  await app.tap(/continue/i);
+  await app.tapIn('Goal reached!', /continue/i);
+  await home();
+  await wait(2000);
+  noQuiz();
+});
+
 describe('Dad', () => {
   const card = () => screen.findByRole('region', { name: 'English quiz: not finished yet' });
 

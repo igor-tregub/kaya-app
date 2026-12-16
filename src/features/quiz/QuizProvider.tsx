@@ -16,6 +16,9 @@ export interface QuizGate {
   due: 'daily' | 'bonus' | null;
   /** Bulbs already lit in the due quiz. */
   lit: number;
+  /** A quiz is on the screen: nothing but the record sheet or Dad interrupts it. */
+  showing: boolean;
+  setShowing(showing: boolean): void;
   /** True for a moment after a save: hold back the celebration and the quiz. */
   holding: boolean;
   /** The last save reached the goal, and she hasn't seen the celebration yet. */
@@ -55,6 +58,7 @@ export function QuizProvider({ children }: { children: ReactNode }) {
   const [failed, setFailed] = useState(false);
   const [goalReached, setGoalReached] = useState(false);
   const [holding, setHolding] = useState(false);
+  const [showing, setShowing] = useState(false);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   useEffect(() => () => clearTimeout(timer.current), []);
 
@@ -76,14 +80,13 @@ export function QuizProvider({ children }: { children: ReactNode }) {
       void client.invalidateQueries({ queryKey: ['state'] });
     };
     return {
+      setShowing,
       celebrated: () => setGoalReached(false),
       afterSave() {
-        // The daily quiz replaces the bonus. A quiz already on the screen is not interrupted.
-        if (latest.current.due !== 'bonus') {
-          setHolding(true);
-          clearTimeout(timer.current);
-          timer.current = setTimeout(() => setHolding(false), AFTER_SAVE_MS);
-        }
+        setHolding(true);
+        clearTimeout(timer.current);
+        timer.current = setTimeout(() => setHolding(false), AFTER_SAVE_MS);
+        // The daily quiz replaces the bonus, and several saves before a bonus quiz give one.
         if (latest.current.due === null) setBonus({ lit: 0 });
       },
       setLit(lit: number) {
@@ -108,8 +111,8 @@ export function QuizProvider({ children }: { children: ReactNode }) {
 
   const lit = due === 'daily' ? daily.lit(today) : (bonus?.lit ?? 0);
   const gate = useMemo<QuizGate>(
-    () => ({ due, lit, holding, goalReached, ...actions }),
-    [due, lit, holding, goalReached, actions],
+    () => ({ due, lit, showing, holding, goalReached, ...actions }),
+    [due, lit, showing, holding, goalReached, actions],
   );
   return <QuizContext.Provider value={gate}>{children}</QuizContext.Provider>;
 }

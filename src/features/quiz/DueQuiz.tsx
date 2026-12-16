@@ -1,4 +1,4 @@
-import { Component, lazy, type ReactNode, Suspense } from 'react';
+import { Component, lazy, type ReactNode, Suspense, useEffect } from 'react';
 import type { Character } from '../../../shared/types';
 import { QUIZ_TARGET_AFTER_SAVE, QUIZ_TARGET_DAILY } from '../registry';
 import { LoadingView } from '../shell/LoadGate';
@@ -16,7 +16,12 @@ const QuizScreen = lazy(() =>
 
 /** The quiz that is due now. Whatever goes wrong in it, Kaya gets her home screen. */
 export function DueQuiz({ character, onDad }: { character: Character; onDad: () => void }) {
-  const { due, lit, setLit, finish, fail } = useQuizGate();
+  const { due, lit, setLit, finish, fail, setShowing } = useQuizGate();
+  useEffect(() => {
+    setShowing(true);
+    return () => setShowing(false);
+  }, [setShowing]);
+
   return (
     <QuizBoundary onFail={fail}>
       <Suspense fallback={<LoadingView />}>

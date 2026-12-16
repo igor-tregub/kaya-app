@@ -32,9 +32,10 @@ export function HomeScreen({ state, onDad = nothingYet }: HomeScreenProps) {
     if (sheetRequested) setAdding(true);
   }, [sheetRequested]);
 
-  const { due, holding, goalReached, celebrated } = useQuizGate();
+  const { due, showing, holding, goalReached, celebrated } = useQuizGate();
   const free = !adding && !holding;
-  if (due && free && !goalReached) return <DueQuiz key={due} character={state.character} onDad={onDad} />;
+  const quizNow = due !== null && !adding && (showing || (free && !goalReached));
+  if (quizNow) return <DueQuiz key={due} character={state.character} onDad={onDad} />;
 
   return (
     <>

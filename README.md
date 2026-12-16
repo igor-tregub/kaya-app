@@ -44,3 +44,5 @@ npm run build
 ## Licence
 
 [MIT](LICENSE)
+
+The quiz pictures include Microsoft Fluent Emoji (MIT), see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).

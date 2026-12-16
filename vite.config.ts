@@ -6,7 +6,8 @@ import { VitePWA } from 'vite-plugin-pwa';
 export default defineConfig({
   plugins: [
     react(),
-    cloudflare(),
+    // The end-to-end tests bring an empty database.
+    cloudflare({ persistState: process.env.KAYA_E2E_STATE ? { path: process.env.KAYA_E2E_STATE } : true }),
     VitePWA({
       // src/pwa decides when a new version takes over.
       registerType: 'prompt',

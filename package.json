@@ -11,7 +11,7 @@
     "test": "vitest run",
     "test:worker": "vitest run --project worker",
     "test:web": "vitest run --project web",
-    "e2e": "playwright test",
+    "e2e": "npm run build && playwright test",
     "db:generate": "drizzle-kit generate",
     "db:migrate:local": "wrangler d1 migrations apply kaya --local",
     "deploy": "npm run build && wrangler deploy"
@@ -30,6 +30,7 @@
     "@cloudflare/vite-plugin": "^1.72.2",
     "@cloudflare/vitest-plugin": "^1.11.3",
     "@cloudflare/workers-types": "^5.20261211.1",
+    "@playwright/test": "^1.66.0",
     "@resvg/resvg-js": "^2.6.2",
     "@testing-library/dom": "^10.4.2",
     "@testing-library/jest-dom": "^6.9.1",

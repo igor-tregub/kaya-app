@@ -41,12 +41,17 @@
   background: var(--color-secondary);
 }
 
-.tile svg,
-.tile img {
+.tile > svg,
+.tile > img {
   width: 84%;
   height: 84%;
   object-fit: contain;
   pointer-events: none;
+}
+
+/* The mirror for "nothing" */
+.tile > span {
+  width: 88%;
 }
 
 .take {
@@ -91,7 +96,7 @@
     grid-template-columns: repeat(6, minmax(0, 1fr));
   }
 
-  /* "None" and 12 strands in two lines, under the row chips. */
+  /* "Nothing" and 12 strands in two lines, under the row chips. */
   .rows {
     grid-template-columns: repeat(7, minmax(0, 1fr));
   }

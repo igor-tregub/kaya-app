@@ -101,24 +101,6 @@
   stroke-width: 4px;
 }
 
-/* Taking something off: a little round mirror showing the doll without it. */
-.mirror {
-  display: block;
-  place-self: center;
-  width: 84px;
-  aspect-ratio: 1;
-  overflow: hidden;
-  border: 4px solid var(--material-shelf-light);
-  border-radius: 50%;
-  background: var(--material-ice-strong);
-  box-shadow: 0 0 0 2px var(--material-shelf-edge);
-}
-
-.mirror svg {
-  width: 100%;
-  height: 100%;
-}
-
 /* iPad portrait: 13 things in two rows */
 @media (orientation: portrait) and (min-width: 700px) {
   .shelves {
@@ -139,10 +121,6 @@
 
   .rail {
     --row: 118px;
-  }
-
-  .mirror {
-    width: 60px;
   }
 
   .say {

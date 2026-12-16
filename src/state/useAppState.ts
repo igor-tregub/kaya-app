@@ -32,7 +32,7 @@ export function useRecordActivity() {
 }
 
 /** Saves what a game has made and shows it at once, without waiting for the next state. */
-function useSaveInState<K extends 'tree' | 'character'>(key: K) {
+export function useSaveGame<K extends 'tree' | 'character'>(key: K) {
   const client = useQueryClient();
   return useStateMutation(async (value: AppState[K]) => {
     const saved = await api<AppState[K]>(`/api/${key}`, { method: 'PUT', body: value });
@@ -42,6 +42,3 @@ function useSaveInState<K extends 'tree' | 'character'>(key: K) {
     return saved;
   });
 }
-
-export const useSaveCharacter = () => useSaveInState('character');
-export const useSaveTree = () => useSaveInState('tree');

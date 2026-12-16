@@ -1,6 +1,4 @@
-import { useQueryClient } from '@tanstack/react-query';
 import { type PointerEvent, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { useNavigate } from 'react-router';
 import { defaultTheme } from '../../../design-system/tokens/tokens';
 import { type GarlandId, labelOf, type PatternId, type StarId, type TinselId } from '../../../shared/catalog';
 import {
@@ -18,29 +16,24 @@ import {
 } from '../../../shared/tree';
 import { type Point, sceneArt, treeArt } from '../../art/manifest';
 import { useToast } from '../../components/toast-context';
-import { ApiError, OfflineError } from '../../lib/api';
 import { prefersReducedMotion } from '../../lib/motion';
 import { speak } from '../../lib/speech';
 import { useViewport } from '../../lib/useViewport';
-import { useSaveTree } from '../../state/useAppState';
+import { AskDialog } from '../games/AskDialog';
+import { same } from '../games/gameDraft';
+import { GameShell } from '../games/GameShell';
+import { type Spark, SPARKLE_MS } from '../games/Sparkles';
+import { useGameSave } from '../games/useGameSave';
 import { RoundButton } from '../home/RoundButton';
-import snow from '../home/snowcap.module.css';
-import { useQuizGate } from '../quiz/QuizProvider';
-import { usePendingSave } from '../record/PendingSaveProvider';
-import { TRY_AGAIN } from '../record/pendingSave';
 import { LoadGate } from '../shell/LoadGate';
-import { AskDialog } from './AskDialog';
 import { BubbleGloss } from './Bubble';
 import { describeItem } from './describeItem';
 import { OrnamentBox, type RowGroup } from './OrnamentBox';
 import { PaintStudio } from './PaintStudio';
 import { PlacedItemMenu } from './PlacedItemMenu';
-import { type Spark, SPARKLE_MS } from './Sparkles';
 import { itemAt, middleOf, TreeCanvas } from './TreeCanvas';
-import { clearDraft, readDraft, sameTree, writeDraft } from './treeDraft';
 import styles from './TreeEditor.module.css';
-import { clearRestore, readRestore, writeRestore } from './TreeRestorer';
-import { toScreen, toTree, treeFit } from './treeFit';
+import { BOX_TOP, toScreen, toTree, treeFit } from './treeFit';
 import { HangingArt, type TreeViewProps } from './TreeView';
 import { type DragPoint, useDrag } from './useDrag';
 
@@ -53,8 +46,6 @@ const scene = sceneArt[defaultTheme];
 /** On touch the item is drawn this far above the finger, so that she can see it; there it also lands. */
 const LIFT_PX = 36;
 const FLY_BACK_MS = 350;
-/** More saves in a row without an answer are not told apart. */
-const MAX_SENT = 3;
 /** Where the sparkles of a row begin, in tree units. */
 const ROW_Y = { tinsel: [430, 650, 880], garland: [520, 750, 980] } as const;
 
@@ -68,34 +59,18 @@ type Held = {
 type Hung = { popping: NonNullable<TreeViewProps['popping']>; sparks: Spark[] };
 
 function TreeGame({ saved }: { saved: Tree }) {
-  const navigate = useNavigate();
   const toast = useToast();
-  const client = useQueryClient();
-  const { store: activitySaves } = usePendingSave();
-  const { afterSave } = useQuizGate();
-  const { mutateAsync: sendTree } = useSaveTree();
   const viewport = useViewport();
   const fit = useMemo(() => treeFit(viewport, scene), [viewport]);
-
-  // The tree as it was when she came in; a later answer from the server doesn't touch her work.
-  const [base] = useState(saved);
-  const [start] = useState(() => knownTree(saved));
-  const [draft] = useState(() => readDraft(base));
-  const [tree, setTree] = useState(draft?.tree ?? start);
-  // Trees that may or may not have reached the server: a save without an answer, now or before.
-  const sent = useRef<Tree[]>(draft?.sent ?? readRestore()?.sent ?? []);
-  const changed = !sameTree(tree, start);
+  const game = useGameSave({ game: 'tree', saved, known: knownTree, savedMessage: 'Saved! 🎄' });
+  const { value: tree, setValue: setTree, saving } = game;
   const full = tree.hanging.length >= TREE_LIMITS.hanging;
-  useEffect(() => {
-    if (changed || sent.current.length > 0) writeDraft({ base, sent: sent.current, tree });
-    else clearDraft();
-  }, [base, tree, changed]);
 
   const [studio, setStudio] = useState<{ item: Bubble; uid: string | null } | null>(null);
   const [menuUid, setMenuUid] = useState<string | null>(null);
-  const [asking, setAsking] = useState<'clear' | 'home' | null>(null);
+  const [clearing, setClearing] = useState(false);
   const menuItem = tree.hanging.find((item) => item.uid === menuUid);
-  useEffect(() => setMenuUid(null), [viewport]);
+  useEffect(() => setMenuUid(null), [viewport, saving]);
 
   // ---------- Hanging things up ----------
 
@@ -227,73 +202,6 @@ function TreeGame({ saved }: { saved: Tree }) {
     });
   };
 
-  // ---------- Saving and leaving ----------
-
-  const [saving, setSaving] = useState(false);
-  const busy = useRef(false);
-  const here = useRef(true);
-  useEffect(() => {
-    here.current = true;
-    return () => {
-      here.current = false;
-    };
-  }, []);
-  // The game takes away its own warning only. An activity that isn't saved yet may have one, too: it comes back.
-  const warning = useRef<number | null>(null);
-  const dropWarning = useCallback(() => {
-    if (warning.current === null) return;
-    toast.dismiss(warning.current);
-    warning.current = null;
-    activitySaves.remind();
-  }, [toast, activitySaves]);
-  useEffect(() => dropWarning, [dropWarning]);
-
-  const save = async () => {
-    if (busy.current) return;
-    busy.current = true;
-    setSaving(true);
-    setMenuUid(null);
-    dropWarning();
-    // Written down before it is sent: the app may be closed while it waits.
-    const before = sent.current;
-    sent.current = [...before, tree].slice(-MAX_SENT);
-    writeDraft({ base, sent: sent.current, tree });
-    clearRestore();
-    try {
-      await sendTree(tree);
-      clearDraft();
-      if (here.current) void navigate('/');
-      toast.success('Saved! 🎄', { keepAttention: true });
-      afterSave();
-    } catch (error) {
-      busy.current = false;
-      // Our own API said no: that one is certainly not stored.
-      if (error instanceof ApiError && error.status < 500) sent.current = before;
-      if (!here.current) return;
-      setSaving(false);
-      warning.current = toast.attention(error instanceof OfflineError ? 'No internet.' : 'Something went wrong.', {
-        label: TRY_AGAIN,
-        onClick: () => void latestSave.current(),
-      });
-    }
-  };
-  // She can go on decorating before she tries again.
-  const latestSave = useRef(save);
-  latestSave.current = save;
-
-  const goHome = () => {
-    if (changed) setAsking('home');
-    else leaveWithoutSaving();
-  };
-  const leaveWithoutSaving = () => {
-    clearDraft();
-    if (sent.current.length > 0) {
-      writeRestore(start, sent.current);
-      void client.invalidateQueries({ queryKey: ['state'] });
-    }
-    void navigate('/');
-  };
-
   // ---------- The box ----------
 
   // The box is drawn again only when the tree changes, so its callbacks keep their identity and read the latest.
@@ -327,33 +235,28 @@ function TreeGame({ saved }: { saved: Tree }) {
     hinted.current = true;
   };
 
-  const isEmpty = sameTree(tree, EMPTY_TREE);
+  const isEmpty = same(tree, EMPTY_TREE);
 
   return (
-    <main className={styles.game} inert={saving}>
-      <h1 className={styles.title}>Christmas tree</h1>
-      <TreeCanvas
-        tree={tree}
-        fit={fit}
-        scene={scene}
-        hiddenUid={held?.uid ?? null}
-        popping={hung?.popping ?? null}
-        sparks={sparks ?? NO_SPARKS}
-        onPress={onPressTree}
-        onItem={onItem}
-      />
-
-      <div className={styles.bar}>
-        <div className={styles.tools}>
-          <RoundButton variant="tool" emoji="🏠" label="Home" onClick={goHome} />
-          <RoundButton variant="tool" emoji="🧹" label="Clear" onClick={() => !isEmpty && setAsking('clear')} />
-        </div>
-        <button type="button" className={`${styles.save} ${snow.snowcap}`} disabled={!changed} aria-busy={saving} onClick={() => void save()}>
-          <span aria-hidden="true">{saving ? '❄️' : '✔'}</span> Save
-        </button>
-      </div>
-
-      <div ref={boxRef} className={styles.box}>
+    <GameShell
+      title="Christmas tree"
+      game={game}
+      boxTop={BOX_TOP}
+      boxRef={boxRef}
+      stage={
+        <TreeCanvas
+          tree={tree}
+          fit={fit}
+          scene={scene}
+          hiddenUid={held?.uid ?? null}
+          popping={hung?.popping ?? null}
+          sparks={sparks ?? NO_SPARKS}
+          onPress={onPressTree}
+          onItem={onItem}
+        />
+      }
+      tools={<RoundButton variant="tool" emoji="🧹" label="Clear" onClick={() => !isEmpty && setClearing(true)} />}
+      box={
         <OrnamentBox
           tree={tree}
           full={full}
@@ -363,8 +266,8 @@ function TreeGame({ saved }: { saved: Tree }) {
           onStar={onStar}
           onRow={onRow}
         />
-      </div>
-
+      }
+    >
       {held && (
         <svg className={styles.ghost} data-testid="dragged" aria-hidden="true">
           <BubbleGloss id="ghost-gloss" />
@@ -397,37 +300,22 @@ function TreeGame({ saved }: { saved: Tree }) {
 
       {studio && <PaintStudio item={studio.item} onDone={paintDone} onClose={() => setStudio(null)} />}
 
-      {asking === 'clear' && (
+      {clearing && (
         <AskDialog
           question="Take everything off the tree?"
           yes={{
             label: 'Yes, clear it',
             icon: '🧹',
             onClick: () => {
-              setAsking(null);
+              setClearing(false);
               setTree(EMPTY_TREE);
             },
           }}
-          no={{ label: 'No', onClick: () => setAsking(null) }}
-          onClose={() => setAsking(null)}
+          no={{ label: 'No', onClick: () => setClearing(false) }}
+          onClose={() => setClearing(false)}
         />
       )}
-      {asking === 'home' && (
-        <AskDialog
-          question="Keep your changes?"
-          yes={{
-            label: 'Save',
-            icon: '✔',
-            onClick: () => {
-              setAsking(null);
-              void save();
-            },
-          }}
-          no={{ label: "Don't save", onClick: leaveWithoutSaving }}
-          onClose={() => setAsking(null)}
-        />
-      )}
-    </main>
+    </GameShell>
   );
 }
 

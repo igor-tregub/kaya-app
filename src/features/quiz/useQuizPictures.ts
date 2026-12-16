@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { pickQuestion, playableWords, type QuizWord, type Theme, type WordEntry, type WordProgress } from '../../../shared/quiz';
+import { pickQuestion, playableWords, practiceGroup, type Question, type QuizWord, type Theme, type WordEntry, type WordProgress } from '../../../shared/quiz';
 import wordsJson from '../../../shared/words.json';
 import { isPictureLoaded, loadPicture } from '../../lib/loadPicture';
 import { useWordProgress } from '../../state/useQuiz';
@@ -33,8 +33,8 @@ function loadedWords(): { list: QuizWord[]; wholeThemes: boolean } {
  */
 export function useQuizPictures(): {
   status: 'loading' | 'ready' | 'failed';
-  /** The words that can be asked right now. */
-  available: () => QuizWord[];
+  /** The next question, from the words whose pictures are here. `asked`: the word ids so far, oldest first. */
+  nextQuestion: (asked: string[]) => Question;
   /** Her progress, kept up to date by the caller during the quiz. */
   progress: Map<string, WordProgress>;
 } {
@@ -58,8 +58,9 @@ export function useQuizPictures(): {
 
     const chosen = new Set<string>();
     const asked: string[] = [];
+    const practice = practiceGroup(words, progress);
     for (let i = 0; i < QUESTIONS_AHEAD; i++) {
-      const { answer, options } = pickQuestion(words, progress, asked, Math.random);
+      const { answer, options } = pickQuestion(words, practice, progress, asked, Math.random);
       asked.push(answer.id);
       options.forEach((w) => chosen.add(w.image));
     }
@@ -81,5 +82,9 @@ export function useQuizPictures(): {
     };
   }, [progressSettled, progress]);
 
-  return { status, available: () => loadedWords().list, progress };
+  // The practice group is taken from all words: one whose picture is missing here must not let in another.
+  const nextQuestion = (asked: string[]) =>
+    pickQuestion(loadedWords().list, practiceGroup(words, progress), progress, asked, Math.random);
+
+  return { status, nextQuestion, progress };
 }

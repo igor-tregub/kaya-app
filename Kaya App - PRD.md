@@ -147,7 +147,7 @@ Father:
     5. If answered correctly, it adds one to the quiz score (counts toward the 10 or 3 target);  
     6. If answered wrongly, the correct card lights up, a full sentence is shown and spoken (e.g. "This is a cat"), and the child taps Next for a new question. Progress is never taken away;  
     7. Word list: about 400 concrete nouns in themed sets (animals, food, clothes, Christmas, sport, …);  
-    8. Word selection favours words answered wrongly or not yet mastered;  
+    8. The child practises about 30 words at a time, starting with the easier words of every theme. When a word is mastered, a new one takes its place. Words answered wrongly come up more often, and about 1 question in 6 repeats a mastered word;  
     9. Wrong answer cards come from the same theme as the correct word;  
     10. Look: the quiz is part of the winter world. The home scene is softly blurred behind it, the question is on a snow-capped wooden sign, answers are chunky ice tiles with a plain white middle, and the dressed character stands beside them and hops on a right answer. Progress is a string of Christmas lights: each right answer lights one bulb. Approved on 2026-12-14: [design-system/quiz-sample.html](design-system/quiz-sample.html).  
 14. English learning exercise in the app doesn't give goal points. The quiz score stays inside the quiz.  

@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState } from 'react';
-import { applyAnswer, pickQuestion, type Question, revealFor } from '../../../shared/quiz';
+import { applyAnswer, type Question, revealFor } from '../../../shared/quiz';
 import type { Character } from '../../../shared/types';
 import { Confetti } from '../../components/Confetti';
 import { speak, stopSpeaking } from '../../lib/speech';
@@ -38,7 +38,7 @@ export interface QuizScreenProps {
  */
 export default function QuizScreen({ target, startLit = 0, character, paused = false, onLit, onDone, onDad }: QuizScreenProps) {
   const signId = useId();
-  const { status, available, progress } = useQuizPictures();
+  const { status, nextQuestion, progress } = useQuizPictures();
   const [phase, setPhase] = useState<'start' | 'question' | 'finished'>(startLit >= target ? 'finished' : 'start');
   const [lit, setLit] = useState(Math.min(startLit, target));
   const [question, setQuestion] = useState<Question | null>(null);
@@ -54,7 +54,7 @@ export default function QuizScreen({ target, startLit = 0, character, paused = f
   const right = question !== null && pickedId === question.answer.id;
 
   function ask() {
-    const next = pickQuestion(available(), progress, asked.current, Math.random);
+    const next = nextQuestion(asked.current);
     asked.current.push(next.answer.id);
     setQuestion(next);
     setPickedId(null);

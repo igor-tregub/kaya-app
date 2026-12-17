@@ -143,7 +143,7 @@
   {"id":"handbag","word":"handbag","theme":"clothes","fluent":"Handbag","source":"fluent","image":"/quiz/handbag.svg"},
   {"id":"umbrella","word":"umbrella","theme":"clothes","fluent":"Umbrella","source":"fluent","image":"/quiz/umbrella.svg"},
   {"id":"christmas-tree","word":"Christmas tree","theme":"christmas","fluent":"Christmas tree","source":"fluent","image":"/quiz/christmas-tree.svg"},
-  {"id":"father-christmas","word":"Father Christmas","theme":"christmas","fluent":"Santa claus","source":"fluent","prompt":"Pick Father Christmas","reveal":"This is Father Christmas","image":"/quiz/father-christmas.svg"},
+  {"id":"father-christmas","word":"Santa Claus","theme":"christmas","fluent":"Santa claus","source":"fluent","prompt":"Pick Santa Claus","reveal":"This is Santa Claus","image":"/quiz/father-christmas.svg"},
   {"id":"angel","word":"angel","theme":"christmas","fluent":"Baby angel","source":"fluent","image":"/quiz/angel.svg"},
   {"id":"reindeer","word":"reindeer","theme":"christmas","fluent":"Deer","source":"fluent","image":"/quiz/reindeer.svg"},
   {"id":"present","word":"present","theme":"christmas","fluent":"Wrapped gift","source":"fluent","image":"/quiz/present.svg"},

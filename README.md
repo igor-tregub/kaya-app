@@ -6,7 +6,7 @@ points and records behind a PIN. She learns English words in a picture quiz,
 decorates a Christmas tree and dresses up a doll. It opens and plays without
 internet; only saving needs a connection.
 
-**Status:** all five milestones are built. The test on a real iPad is still to come.
+**Status:** released in December 2026 and tested on a real iPad.
 
 ## Tech stack
 

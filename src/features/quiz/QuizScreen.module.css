@@ -174,7 +174,8 @@
   .layout {
     --doll: min(24vh, 60vw);
     --gutter: var(--space-5);
-    grid-template: 'sign dad' auto 'lights lights' auto 'cards cards' auto 'main main' minmax(0, 1fr) / minmax(0, 1fr) var(--dad);
+    /* The sign is in the middle, over the bulbs; a long text takes the room on its left first. */
+    grid-template: 'space sign dad' auto 'lights lights lights' auto 'cards cards cards' auto 'main main main' minmax(0, 1fr) / minmax(0, 1fr) auto minmax(var(--dad), 1fr);
     row-gap: var(--space-5);
   }
 

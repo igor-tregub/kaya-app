@@ -17,6 +17,7 @@ export function FatherMenu({ state }: { state: AppState }) {
   const { balance } = state; // Dad sees the real number, even below zero
   const items = [
     { to: 'goal', emoji: '🎁', label: 'Goal', detail: goal ? `${goal.name}: ${balance} of ${goal.cost} ⭐` : `No goal yet. Kaya has ${balance} ⭐` },
+    { to: 'points', emoji: '🧮', label: 'Points', detail: 'Change how many Kaya has' },
     { to: 'rules', emoji: '⭐', label: 'Point rules', detail: 'English and climbing routes' },
     { to: 'history', emoji: '📋', label: 'Full history', detail: 'Change or delete activities' },
     { to: 'pin', emoji: '🔑', label: 'Change PIN', detail: 'For Dad mode' },

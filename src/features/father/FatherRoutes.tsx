@@ -5,6 +5,7 @@ import { FatherMenu } from './FatherMenu';
 import { useFather } from './FatherProvider';
 import { ChangePinScreen } from './screens/ChangePinScreen';
 import { GoalScreen } from './screens/GoalScreen';
+import { PointsScreen } from './screens/PointsScreen';
 import { HistoryScreen } from './screens/HistoryScreen';
 import { RulesScreen } from './screens/RulesScreen';
 
@@ -17,6 +18,7 @@ export function FatherRoutes() {
           <Routes>
             <Route index element={<FatherMenu state={state} />} />
             <Route path="goal" element={<GoalScreen state={state} />} />
+            <Route path="points" element={<PointsScreen balance={state.balance} />} />
             <Route path="rules" element={<RulesScreen activityTypes={state.activityTypes} />} />
             <Route path="history" element={<HistoryScreen activityTypes={state.activityTypes} />} />
             <Route path="pin" element={<ChangePinScreen />} />

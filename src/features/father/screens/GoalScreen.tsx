@@ -12,13 +12,7 @@ import { FatherScreen, fatherStyles as styles } from '../FatherScreen';
 import { ApiError } from '../../../lib/api';
 import { PinCancelledError } from '../fatherSession';
 import { useFatherAction } from '../useFatherAction';
-
-/** Shows a change at once; the refetch that follows every father action confirms it. */
-function usePatchState() {
-  const client = useQueryClient();
-  return (change: Partial<AppState>) =>
-    client.setQueryData<AppState>(['state'], (state) => (state ? { ...state, ...change } : state));
-}
+import { usePatchState } from '../usePatchState';
 
 export function GoalScreen({ state }: { state: AppState }) {
   const { goal, balance } = state;

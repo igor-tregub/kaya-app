@@ -21,9 +21,18 @@ export const updateActivitySchema = z.object({
   routes: routes.optional(),
 });
 
+/** The most points a goal can cost and Dad can give. */
+export const MAX_POINTS = 10_000;
+
+/** Dad sets her points: from the number he was shown (it can be below zero) to a new one. */
+export const setPointsSchema = z.object({
+  from: z.number().int(),
+  to: z.number().int().min(0).max(MAX_POINTS),
+});
+
 export const goalSchema = z.object({
   name: z.string().trim().min(1).max(60),
-  cost: z.number().int().min(1).max(10000),
+  cost: z.number().int().min(1).max(MAX_POINTS),
 });
 
 export const routeTypeSchema = z.object({

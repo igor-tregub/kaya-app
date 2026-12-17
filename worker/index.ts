@@ -7,6 +7,7 @@ import { characterRoute } from './routes/character';
 import { fatherActivities } from './routes/father-activities';
 import { fatherSession } from './routes/father-session';
 import { goalRoute } from './routes/goal';
+import { pointsRoute } from './routes/points';
 import { quizRoute } from './routes/quiz';
 import { activityTypesRoute, routeTypesRoute } from './routes/rules';
 import { stateRoute } from './routes/state';
@@ -33,6 +34,7 @@ app.route('/api/character', characterRoute);
 app.route('/api/father', fatherSession);
 app.route('/api/father/activities', fatherActivities);
 app.route('/api/father/goal', goalRoute);
+app.route('/api/father/points', pointsRoute);
 app.route('/api/father/activity-types', activityTypesRoute);
 app.route('/api/father/route-types', routeTypesRoute);
 

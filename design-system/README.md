@@ -517,7 +517,7 @@ Both editors are game screens with their own illustrated setting; tabs, Save (pr
 
 ### 5.5 Father mode
 
-Entered via PinPad. Shows FatherModeBar; ActivityRows become editable; a "Dad" menu appears with: Goal, Point rules, Route types, Change PIN, Full history. Delete always opens a confirm dialog: "Delete this activity? Kaya will lose 3 ⭐." with danger + secondary buttons.
+Entered via PinPad. Shows FatherModeBar; ActivityRows become editable; a "Dad" menu appears with: Goal, Points, Point rules, Route types, Change PIN, Full history. Delete always opens a confirm dialog: "Delete this activity? Kaya will lose 3 ⭐." with danger + secondary buttons.
 
 The menu also shows an activity that is still not saved ("Not saved yet: …") with "Try again 🔄" and "Throw away" (confirm). It is the only place to drop an entry the server never accepts.
 

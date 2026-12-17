@@ -26,7 +26,7 @@ it('lists the father screens and the words mastered', async () => {
   });
   await app.openAsFather();
   expect(await screen.findByText('Words mastered: 7')).toBeInTheDocument();
-  expect(screen.getAllByRole('link').map((l) => l.getAttribute('href'))).toEqual(['/dad/goal', '/dad/rules', '/dad/history', '/dad/pin']);
+  expect(screen.getAllByRole('link').map((l) => l.getAttribute('href'))).toEqual(['/dad/goal', '/dad/points', '/dad/rules', '/dad/history', '/dad/pin']);
   expect(screen.queryByText(/Not saved yet/)).not.toBeInTheDocument();
 });
 

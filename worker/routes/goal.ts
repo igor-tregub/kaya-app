@@ -3,11 +3,12 @@ import { Hono } from 'hono';
 import { goalSchema } from '../../shared/schemas';
 import type { GoalDto } from '../../shared/types';
 import { getDb } from '../db/client';
-import { activities, children, goals } from '../db/schema';
+import { children, goals } from '../db/schema';
 import type { AppEnv } from '../env';
 import { parseBody } from '../lib/body';
 import { requireFather } from '../middleware/father';
 import { CHILD_ID } from '../services/context';
+import { earnedPoints } from '../services/earned';
 
 export const goalRoute = new Hono<AppEnv>();
 goalRoute.use('*', requireFather);
@@ -39,7 +40,7 @@ goalRoute.post('/redeem', async (c) => {
   const db = getDb(env);
   const ownGoal = and(eq(goals.familyId, env.FAMILY_ID), eq(goals.childId, CHILD_ID));
   const shownGoal = and(ownGoal, eq(goals.name, shown.name), eq(goals.cost, shown.cost));
-  const earned = sql`(select coalesce(sum(${activities.points}), 0) from ${activities} where ${activities.familyId} = ${env.FAMILY_ID} and ${activities.childId} = ${CHILD_ID})`;
+  const earned = earnedPoints(env.FAMILY_ID);
   const cost = sql`(select ${goals.cost} from ${goals} where ${shownGoal})`;
 
   // The UPDATE and the DELETE that reads changes() must stay adjacent in the batch:

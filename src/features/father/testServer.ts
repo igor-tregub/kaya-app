@@ -114,6 +114,12 @@ export function createTestServer() {
         server.goal = { name: b.name, cost: b.cost };
         return json(200, server.goal);
       }
+      if (route === '/api/father/points') {
+        const { from, to } = body as { from: number; to: number };
+        if (server.balance() !== from && server.balance() !== to) return errorAnswer(409, 'points_changed');
+        server.spent += server.balance() - to;
+        return json(200, { balance: to });
+      }
       if (route === '/api/father/goal/redeem') {
         if (server.goal && (server.goal.name !== b.name || server.goal.cost !== b.cost)) return errorAnswer(409, 'goal_changed');
         if (!server.goal || server.balance() < server.goal.cost) return errorAnswer(409, 'goal_not_ready');

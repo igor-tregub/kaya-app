@@ -45,7 +45,8 @@ Father:
 3. Mark a present as given;  
 4. Edit and delete past activities;  
 5. Edit point values and climbing route types;  
-6. Change the father mode PIN.
+6. Change the number of points Kaya has;  
+7. Change the father mode PIN.
 
 ## Requirements
 
@@ -89,6 +90,7 @@ Father:
       3. 4a \- 1 point;  
       4. 4b \- 2 points.  
    3. \[Father\] Ability to edit point values and add climbing route types (e.g. 4c). Changes apply to new records only; past records keep their points.  
+   4. \[Father\] Ability to set the number of points Kaya has (0 to 10000). Activities keep their own points, and the change is not shown in the activity list.  
 8. \[Father\] Ability to define a goal:  
    1. Name of a goal;  
    2. Cost of a goal.  
@@ -154,7 +156,7 @@ Father:
 14. English learning exercise in the app doesn't give goal points. The quiz score stays inside the quiz.  
 15. Father mode:  
     1. Triggered by pressing a dedicated button and entering a PIN code;  
-    2. The initial PIN is set during first setup (or from a Cloudflare secret at deploy time) and is never stored in the repository. The PIN is stored hashed in the database and checked by the server; father actions (edit/delete activities, goals, point rules, "Present given") are rejected by the API without it;  
+    2. The initial PIN is set during first setup (or from a Cloudflare secret at deploy time) and is never stored in the repository. The PIN is stored hashed in the database and checked by the server; father actions (edit/delete activities, goals, points, point rules, "Present given") are rejected by the API without it;  
     3. The father can change the PIN in father mode;  
     4. After 5 wrong PIN attempts, PIN entry is locked for 30 seconds (enforced by the server);  
     5. Father mode exits automatically after 5 minutes of inactivity or when the app goes to the background.  

@@ -3,7 +3,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { useToast } from '../../components/toast-context';
 import { ApiError, OfflineError } from '../../lib/api';
-import { useSaveGame } from '../../state/useAppState';
+import { fetchAppState, useSaveGame } from '../../state/useAppState';
 import { useQuizGate } from '../quiz/QuizProvider';
 import { usePendingSave } from '../record/PendingSaveProvider';
 import { TRY_AGAIN } from '../record/pendingSave';
@@ -19,10 +19,15 @@ export interface GameSaveOptions<G extends SavedGame> {
   /** Leaves out what this version of the app doesn't know. */
   known: (value: Saved<G>) => Saved<G>;
   savedMessage: string;
+  /**
+   * Joins her work with what another device has saved since the game opened. Without it her save replaces that: fine
+   * for an outfit, which is one choice, but not for a tree with many things on it.
+   */
+  merge?: (base: Saved<G>, theirs: Saved<G>, mine: Saved<G>) => Saved<G>;
 }
 
 /** What a game works on, and all about keeping it: the draft on the device, saving, trying again, leaving. */
-export function useGameSave<G extends SavedGame>({ game, saved, known, savedMessage }: GameSaveOptions<G>) {
+export function useGameSave<G extends SavedGame>({ game, saved, known, savedMessage, merge }: GameSaveOptions<G>) {
   type T = Saved<G>;
   const navigate = useNavigate();
   const toast = useToast();
@@ -85,13 +90,25 @@ export function useGameSave<G extends SavedGame>({ game, saved, known, savedMess
     busy.current = true;
     setSaving(true);
     dropWarning();
-    // Written down before it is sent: the app may be closed while it waits.
     const before = sent.current;
-    sent.current = [...before, value].slice(-MAX_SENT);
-    draft.write({ base, sent: sent.current, value });
-    draft.clearRestore();
     try {
-      await send(value);
+      let mine = value;
+      let from = base;
+      if (merge) {
+        const theirs = (await fetchAppState())[game];
+        if (!same(theirs, base) && !before.some((one) => same(one, theirs))) {
+          mine = merge(start, known(theirs), value);
+          from = theirs;
+          // From here on she works on both, also if this save fails; "Don't save" goes back to theirs.
+          setOpened({ base: theirs, start: known(theirs), value: opened.value, sent: before });
+          setValue(mine);
+        }
+      }
+      // Written down before it is sent: the app may be closed while it waits.
+      sent.current = [...before, mine].slice(-MAX_SENT);
+      draft.write({ base: from, sent: sent.current, value: mine });
+      draft.clearRestore();
+      await send(mine);
       draft.clear();
       if (here.current) void navigate('/');
       toast.success(savedMessage, { keepAttention: true, low: true });

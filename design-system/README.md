@@ -296,7 +296,7 @@ Shows the active goal (PRD Req 2). On the main screen it sits inside the GoalSig
 | State | Visual |
 |---|---|
 | In progress | As above |
-| Points added | Fill animates to the new value with `--ease-bounce`; "+3" floats up from the bar |
+| Points added | Fill animates to the new value with `--ease-bounce`; "+3" pops up on the bar, never over the goal's name |
 | Ready | Full bar, gift wiggles, label "Ready! Ask Dad 🎉" |
 | No goal | EmptyState: points balance + "Ask Dad for a new goal!" |
 
@@ -485,7 +485,7 @@ The Scene (4.19) fills the screen; overlays respect safe areas.
 
 ### 5.2 Record activity
 
-Sheet (game look, Back in the header on step 2) → step 1 choose type (two large IconTiles: 📚 English, 🧗 Climbing) → step 2 details (English: date chips only; Climbing: date chips + one Stepper per route type, with a live "= 3 ⭐" total) → primary "Save" → Toast "Saved! ⭐ +3" at the lower edge + points pop on GoalProgress → bonus quiz (3 correct).
+Sheet (game look, Back in the header on step 2) → step 1 choose type (two large IconTiles: 📚 English, 🧗 Climbing) → step 2 details (English: date chips only; Climbing: date chips + one Stepper per route type, its worth drawn to be counted (three small squirrels = ⭐; above five the number is written, "10 × 🐿️"), with a live "= 3 ⭐" total) → primary "Save" → Toast "Saved! ⭐ +3" at the lower edge + points pop on GoalProgress → bonus quiz (3 correct).
 
 **Date:** chips show only "Today", "Yesterday" and "📅 Another day", which opens the rest of the last 8 days; an older chosen day stays as the selected chip with its label. The chosen calendar date never changes by itself (at midnight only the labels do). Arrow keys move through the open list; a tap or Enter chooses and closes it.
 

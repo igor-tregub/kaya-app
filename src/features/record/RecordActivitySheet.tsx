@@ -13,6 +13,7 @@ import { useNow } from '../../lib/useNow';
 import styles from './RecordActivitySheet.module.css';
 import { usePendingSave } from './PendingSaveProvider';
 import { type ActivityEntry, type CountedRoute, TRY_AGAIN } from './pendingSave';
+import { RouteWorth } from './RouteWorth';
 import { RoutePicture } from './RoutePicture';
 
 export interface RecordActivitySheetProps {
@@ -198,9 +199,7 @@ function OpenSheet({ activityTypes, balance, onClose, onSaved }: RecordActivityS
                     <button type="button" className={styles.routeName} aria-label={`Say ${r.name}`} onClick={() => speak(spoken(r.name))}>
                       <RoutePicture name={r.name} index={index} />
                       <span className={styles.name}>{r.name}</span>
-                      <span className={styles.value}>
-                        {r.perRoutes} = {r.points} ⭐
-                      </span>
+                      <RouteWorth route={r} index={index} />
                     </button>
                     <Stepper
                       label={`${r.name} routes`}

@@ -473,6 +473,63 @@ describe('a save whose answer is lost', () => {
   });
 });
 
+describe('a tree that was saved on another device meanwhile', () => {
+  const a = bell('a', 0.4, 0.6);
+  const phone: HangingItem = { ...bell('phone', 0.6, 0.6), ornament: 'pizza' } as HangingItem;
+  const begin = async (script: TestServer['script'] = {}) => {
+    const app = await open(treeWith(a), (server) => Object.assign(server.script, script));
+    await app.tab('Star');
+    await app.choose('Star', 'red star');
+    app.server.tree = treeWith(a, phone);
+    return app;
+  };
+
+  it('is not overwritten: both are kept', async () => {
+    const app = await begin();
+    await app.user.click(app.save());
+    await waitFor(() => expect(path()).toBe('/'));
+    expect(app.server.callsTo(PUT).map((c) => c.body)).toEqual([{ ...treeWith(a, phone), star: 'red-star' }]);
+  });
+
+  it('a lost answer does not count as another device', async () => {
+    const app = await open(treeWith(a), (server) => (server.script[PUT] = ['lost answer']));
+    await app.tab('Ornaments');
+    await app.user.click(app.tile('pizza'));
+    await app.user.click(app.save());
+    await waitFor(() => expect(app.toast()).toHaveTextContent('No internet.'));
+    expect(app.server.tree.hanging).toHaveLength(2);
+    // Taken off again before she tries once more: it must not come back from the server.
+    fireEvent.keyDown(screen.getByRole('button', { name: 'large pizza' }), { key: 'Enter' });
+    await app.tap('Remove');
+    await app.tab('Star');
+    await app.choose('Star', 'red star');
+    await app.tap(/Try again/);
+    await waitFor(() => expect(path()).toBe('/'));
+    expect(app.server.tree).toEqual({ ...treeWith(a), star: 'red-star' });
+  });
+
+  it('"Don\'t save" after a failed save leaves the other device\'s tree', async () => {
+    const app = await begin({ [PUT]: ['lost answer'] });
+    await app.user.click(app.save());
+    await waitFor(() => expect(app.toast()).toHaveTextContent('No internet.'));
+    expect(app.hanging()).toEqual(['large bell', 'large pizza']);
+    await app.tap('Home');
+    await app.tapIn('Keep your changes?', "Don't save");
+    await waitFor(() => expect(app.server.tree).toEqual(treeWith(a, phone)));
+  });
+
+  it('nothing is sent when it cannot be looked up', async () => {
+    const app = await begin();
+    app.server.script['GET /api/state'] = [offline()];
+    await app.user.click(app.save());
+    await waitFor(() => expect(app.toast()).toHaveTextContent('No internet.'));
+    expect(app.server.callsTo(PUT)).toEqual([]);
+    await app.tap(/Try again/);
+    await waitFor(() => expect(path()).toBe('/'));
+    expect(app.server.tree).toEqual({ ...treeWith(a, phone), star: 'red-star' });
+  });
+});
+
 describe('the reminder of an activity that is not saved yet', () => {
   const pending = { clientId: 'c', activityTypeId: 'at-english', date: '2026-12-11', balanceBefore: 0, title: '📚 English' };
   async function openPending(script: TestServer['script'] = {}) {

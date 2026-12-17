@@ -7,16 +7,17 @@ const HOLD_COLOURS = ['orange', 'purple', 'teal', 'pink', 'blue', 'yellow'].map(
 );
 
 /** The animal of the route's name, or else a climbing hold; `index` gives neighbours different colours. Decorative. */
-export function RoutePicture({ name, index }: { name: string; index: number }) {
+export function RoutePicture({ name, index, mini = false }: { name: string; index: number; mini?: boolean }) {
+  const look = { className: mini ? styles.mini : styles.picture, 'data-testid': mini ? 'route-mini' : 'route-picture' };
   const animal = name
     .toLowerCase()
     .split(/[^a-z]+/)
     .find((word) => Object.hasOwn(routeAnimals, word));
   if (animal) {
-    return <img data-testid="route-picture" className={styles.picture} src={routeAnimals[animal]} alt="" draggable={false} />;
+    return <img {...look} src={routeAnimals[animal]} alt="" draggable={false} />;
   }
   return (
-    <svg data-testid="route-picture" className={styles.picture} viewBox="0 0 32 32" aria-hidden="true">
+    <svg {...look} viewBox="0 0 32 32" aria-hidden="true">
       <path
         d="M9 5C14 1.5 22 2.5 26 7C30.5 12 30 19 27 24C24 29 15 31 9 28C3 25 1.5 19 3 14C4 10.5 5.5 7.5 9 5Z"
         fill={HOLD_COLOURS[index % HOLD_COLOURS.length]}

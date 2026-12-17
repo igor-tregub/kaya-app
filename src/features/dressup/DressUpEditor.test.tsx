@@ -217,7 +217,9 @@ describe('leaving', () => {
     await act(() => vi.advanceTimersByTimeAsync(5000));
     await app.tab('Star');
     await app.user.click(app.choice('red star'));
-    app.server.script['GET /api/state'] = ['hold'];
+    // The tree game looks up the newest tree before it saves; the state after that is the one that takes long.
+    const lookedUp = app.server.handle({ method: 'GET', path: '/api/state', body: undefined, token: null });
+    app.server.script['GET /api/state'] = [lookedUp, 'hold'];
     await app.user.click(app.save());
     await waitFor(() => expect(app.server.tree.star).toBe('red-star'));
     await act(() => vi.advanceTimersByTimeAsync(500));

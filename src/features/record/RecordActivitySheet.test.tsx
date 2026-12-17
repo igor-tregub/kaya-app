@@ -42,6 +42,12 @@ const posts = () =>
   fetchMock.mock.calls.filter((c) => c[0] === '/api/activities').map((c) => JSON.parse(c[1].body as string));
 const echo = () => Promise.resolve(json(201, activityFor(JSON.parse(fetchMock.mock.calls.at(-1)![1].body as string))));
 
+/** What a route is worth, as drawn under its name. */
+function worth(name: string) {
+  const box = within(screen.getByRole('button', { name: `Say ${name}` })).getByTestId('route-worth');
+  return { routes: box.querySelectorAll('[data-testid="route-mini"]').length, text: box.textContent };
+}
+
 function setup(props: { activityTypes?: ActivityTypeDto[]; onSaved?: () => void; onClose?: () => void } = {}) {
   const onSaved = props.onSaved ?? vi.fn();
   const onClose = props.onClose ?? vi.fn();
@@ -125,8 +131,9 @@ it('Climbing: names are visible, values derived from the rules, archived types h
   const { user } = setup();
   await user.click(screen.getByRole('button', { name: 'Climbing' }));
   expect(screen.getByText('Squirrel')).toBeInTheDocument();
-  expect(screen.getByText('3 = 1 ⭐')).toBeInTheDocument();
-  expect(screen.getByText('1 = 2 ⭐')).toBeInTheDocument();
+  // Counted in pictures: three squirrels = one star, one 4b = two stars.
+  expect(worth('Squirrel')).toEqual({ routes: 3, text: '=⭐' });
+  expect(worth('4b')).toEqual({ routes: 1, text: '=⭐⭐' });
   expect(screen.queryByText('Old')).not.toBeInTheDocument();
   // There from the start: if the row came with the first tap, the sheet would grow and the next tap hit another route.
   expect(save()).toBeDisabled();
@@ -158,6 +165,13 @@ it('says the name of a route when its picture is tapped, and with the first one 
   expect(speak).toHaveBeenLastCalledWith('Frog');
   await user.click(plus('Frog routes'));
   expect(speak).toHaveBeenCalledTimes(2);
+});
+
+it('writes the number where there are too many to count', async () => {
+  const many = { ...climbing, routes: [route('rt-long', 'Long', 6, 10)] };
+  const { user } = setup({ activityTypes: [english, many] });
+  await user.click(screen.getByRole('button', { name: /Climbing/ }));
+  expect(worth('Long')).toEqual({ routes: 1, text: '10 ×=6 ×⭐' });
 });
 
 it('Save posts the counted routes; toast "Saved! ⭐ +1" and onSaved(activity, balanceBefore)', async () => {

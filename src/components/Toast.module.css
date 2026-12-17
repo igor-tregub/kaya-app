@@ -25,7 +25,9 @@
   right: var(--space-4);
 }
 
+/* Only a message: the card of the quiz under it takes the tap. */
 .low .toast {
+  pointer-events: none;
   animation-name: rise;
 }
 

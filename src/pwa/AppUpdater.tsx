@@ -10,9 +10,9 @@ import type { Updates } from './updates';
 export function AppUpdater({ updates }: { updates: Updates }) {
   const { pathname } = useLocation();
   const { active, asking } = useFather();
-  const { showing, holding } = useQuizGate();
+  const { showing, straight } = useQuizGate();
   const { sending } = usePendingSave();
-  const quiet = pathname === '/' && !active && !asking && !showing && !holding && !sending;
+  const quiet = pathname === '/' && !active && !asking && !showing && !straight && !sending;
 
   useEffect(() => {
     const startIfQuiet = () => {

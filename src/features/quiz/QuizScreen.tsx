@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState } from 'react';
+import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { applyAnswer, type Question, revealFor } from '../../../shared/quiz';
 import type { Character } from '../../../shared/types';
 import { Confetti } from '../../components/Confetti';
@@ -24,6 +24,8 @@ export interface QuizScreenProps {
   character: Character;
   /** Holds back the next question, while Dad enters his PIN. */
   paused?: boolean;
+  /** The first question comes by itself: she has just tapped Save. */
+  autoStart?: boolean;
   /** After each right answer, with the number of bulbs now lit. */
   onLit: (lit: number) => void;
   /** "Continue", after the last right answer. */
@@ -35,7 +37,7 @@ export interface QuizScreenProps {
  * The English quiz (design-system 4.10, 4.11, 5.3). It has no way out for Kaya but finishing it: that is
  * the rule. Throws when there is nothing to ask; whoever shows it falls back to the home screen.
  */
-export default function QuizScreen({ target, startLit = 0, character, paused = false, onLit, onDone, onDad }: QuizScreenProps) {
+export default function QuizScreen({ target, startLit = 0, character, paused = false, autoStart = false, onLit, onDone, onDad }: QuizScreenProps) {
   const signId = useId();
   const { status, nextQuestion, progress } = useQuizPictures();
   const [phase, setPhase] = useState<'start' | 'question' | 'finished'>(startLit >= target ? 'finished' : 'start');
@@ -60,6 +62,11 @@ export default function QuizScreen({ target, startLit = 0, character, paused = f
     setPhase('question');
     speak(next.prompt);
   }
+
+  const starting = autoStart && phase === 'start' && status === 'ready' && !paused;
+  useLayoutEffect(() => {
+    if (starting && asked.current.length === 0) ask();
+  }, [starting]);
 
   function finish() {
     setPhase('finished');
@@ -138,7 +145,12 @@ export default function QuizScreen({ target, startLit = 0, character, paused = f
             ))}
           </div>
         )}
-        {phase === 'start' && <GoButton label="Start" loading={status !== 'ready'} onClick={ask} />}
+        {phase === 'start' && autoStart && (
+          <span className={`${styles.soon} ${styles.waiting}`} aria-hidden="true">
+            ❄️
+          </span>
+        )}
+        {phase === 'start' && !autoStart && <GoButton label="Start" loading={status !== 'ready'} onClick={ask} />}
         {phase === 'question' && answered && !right && <GoButton label="Next" onClick={ask} />}
         {phase === 'finished' && <GoButton label="Continue" onClick={onDone} />}
       </div>

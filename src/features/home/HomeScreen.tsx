@@ -34,14 +34,14 @@ export function HomeScreen({ state, onDad = nothingYet, dadAsking = false }: Hom
     if (sheetRequested) setAdding(true);
   }, [sheetRequested]);
 
-  const { due, round, showing, holding, goalReached, celebrated } = useQuizGate();
-  const free = !adding && !holding;
-  const quizNow = due !== null && !adding && (showing || (free && !goalReached));
+  const { due, round, showing, goalReached, celebrated } = useQuizGate();
+  const quizNow = due !== null && !adding && (showing || !goalReached);
+  const balance = usePointsArriving(state.balance, !adding && !quizNow && !goalReached);
   if (quizNow) return <DueQuiz key={`${due}-${round}`} character={state.character} paused={dadAsking} onDad={onDad} />;
 
   return (
     <>
-      <HomeView state={state} onDad={onDad} onAdd={() => setAdding(true)} />
+      <HomeView state={state} balance={balance} onDad={onDad} onAdd={() => setAdding(true)} />
       <RecordActivitySheet
         open={adding}
         activityTypes={state.activityTypes}
@@ -49,13 +49,29 @@ export function HomeScreen({ state, onDad = nothingYet, dadAsking = false }: Hom
         onClose={() => setAdding(false)}
         onSaved={() => setAdding(false)}
       />
-      <Celebration open={goalReached && free} title="Goal reached!" name={state.goal?.name} emoji="🎁" onClose={celebrated} />
+      <Celebration open={goalReached && !adding} title="Goal reached!" name={state.goal?.name} emoji="🎁" onClose={celebrated} />
     </>
   );
 }
 
+/** She sees the old number first; then the points of her activity go up before her eyes. */
+const POINTS_GO_UP_MS = 600;
+
+/** The points to show on the sign. Those of a new activity wait until she is at home and `free`, after the quiz. */
+function usePointsArriving(balance: number, free: boolean): number {
+  const { pointsBefore, pointsSeen } = useQuizGate();
+  const waiting = pointsBefore !== null;
+  useEffect(() => {
+    if (!waiting || !free) return;
+    const timer = setTimeout(pointsSeen, POINTS_GO_UP_MS);
+    return () => clearTimeout(timer);
+  }, [waiting, free, pointsSeen]);
+  // Dad may have given the present meanwhile: never more than she has.
+  return waiting ? Math.min(pointsBefore, balance) : balance;
+}
+
 /** The illustrated scene with the goal, recent activities and big buttons over it. */
-function HomeView({ state, onDad, onAdd }: { state: AppState; onDad: () => void; onAdd: () => void }) {
+function HomeView({ state, balance, onDad, onAdd }: { state: AppState; balance: number; onDad: () => void; onAdd: () => void }) {
   const navigate = useNavigate();
   const hidden = usePageHidden();
   const signRef = useRef<HTMLDivElement>(null);
@@ -71,7 +87,7 @@ function HomeView({ state, onDad, onAdd }: { state: AppState; onDad: () => void;
       <Snowfall />
       <div className={styles.overlay}>
         <div ref={signRef} className={styles.sign}>
-          <GoalSign balance={state.balance} goal={state.goal} />
+          <GoalSign balance={balance} goal={state.goal} />
         </div>
         <div ref={addRef} className={styles.add}>
           <AddActivityPlank onClick={onAdd} />

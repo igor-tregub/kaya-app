@@ -3,6 +3,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { useToast } from '../../components/toast-context';
 import { ApiError, OfflineError } from '../../lib/api';
+import { prepareToSpeak } from '../../lib/speech';
 import { fetchAppState, useSaveGame } from '../../state/useAppState';
 import { useQuizGate } from '../quiz/QuizProvider';
 import { usePendingSave } from '../record/PendingSaveProvider';
@@ -87,6 +88,8 @@ export function useGameSave<G extends SavedGame>({ game, saved, known, savedMess
 
   const save = async () => {
     if (busy.current) return;
+    // Still inside her tap; the quiz that follows begins without one.
+    prepareToSpeak();
     busy.current = true;
     setSaving(true);
     dropWarning();
@@ -110,9 +113,10 @@ export function useGameSave<G extends SavedGame>({ game, saved, known, savedMess
       draft.clearRestore();
       await send(mine);
       draft.clear();
+      // Before the way home, so that the quiz is there at once.
+      afterSave();
       if (here.current) void navigate('/');
       toast.success(savedMessage, { keepAttention: true, low: true });
-      afterSave();
     } catch (error) {
       busy.current = false;
       // Our own API said no: that one is certainly not stored.

@@ -1,5 +1,6 @@
 import { type ReactNode, useEffect, useState } from 'react';
 import { Navigate, Route, Routes, useNavigate } from 'react-router';
+import { useQuizGate } from '../quiz/QuizProvider';
 import { LoadGate } from '../shell/LoadGate';
 import { FatherMenu } from './FatherMenu';
 import { useFather } from './FatherProvider';
@@ -11,6 +12,12 @@ import { RulesScreen } from './screens/RulesScreen';
 
 /** Everything under /dad. */
 export function FatherRoutes() {
+  // A quiz that became due here, or before, waits for "Start" when he leaves: Kaya may not be looking yet.
+  const { straight, setStraight } = useQuizGate();
+  useEffect(() => {
+    if (straight) setStraight(false);
+  }, [straight, setStraight]);
+
   return (
     <LoadGate>
       {(state) => (

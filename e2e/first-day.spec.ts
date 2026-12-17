@@ -39,20 +39,20 @@ test('a first day with Kaya', async ({ page }) => {
 
   await recordEnglish(page);
   await expect(page.getByText('Saved! ⭐ +2')).toBeVisible();
-  await playQuiz(page, 3);
+  await playQuiz(page, 3, { afterSave: true });
   await expect(page.getByText('2 / 3 ⭐')).toBeVisible();
 
   await openGame(page, 'Dress up');
   await page.getByRole('radio', { name: 'crown', exact: true }).tap();
   await button(page, /Save/).tap();
-  await playQuiz(page, 3);
+  await playQuiz(page, 3, { afterSave: true });
   await expect(art(page, 'crown')).toBeVisible();
 
   await openGame(page, 'Tree');
   await page.getByRole('tab', { name: 'Ornaments' }).tap();
   await button(page, 'pizza').tap();
   await button(page, /Save/).tap();
-  await playQuiz(page, 3);
+  await playQuiz(page, 3, { afterSave: true });
   await expect(art(page, 'pizza')).toBeVisible();
 
   await page.reload();

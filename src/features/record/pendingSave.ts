@@ -2,6 +2,7 @@ import { isRealDate, toIsoDate } from '../../../shared/dates';
 import type { ActivityDto } from '../../../shared/types';
 import type { ToastApi } from '../../components/toast-context';
 import { ApiError, OfflineError, SignInError } from '../../lib/api';
+import { prepareToSpeak } from '../../lib/speech';
 import type { CreateActivityInput } from '../../state/useAppState';
 
 export type CountedRoute = { routeTypeId: string; count: number };
@@ -127,6 +128,8 @@ export function createPendingSaveStore({
   async function retry() {
     const entry = state.pending;
     if (!entry || state.sending) return;
+    // Still inside her tap; the quiz that follows begins without one.
+    prepareToSpeak();
     set({ sending: true });
     toast.dismiss();
     let activity: unknown;

@@ -293,7 +293,7 @@ describe('bubbles', () => {
 });
 
 describe('saving', () => {
-  it('sends the tree once, shows it at home, then comes the bonus quiz', async () => {
+  it('sends the tree once, then comes the bonus quiz', async () => {
     const app = await open(EMPTY_TREE, (server) => (server.script[PUT] = ['hold']));
     expect(app.save()).toBeDisabled();
     await app.tab('Star');
@@ -305,8 +305,8 @@ describe('saving', () => {
     act(() => app.server.release());
     await waitFor(() => expect(path()).toBe('/'));
     expect(app.server.callsTo(PUT).map((c) => c.body)).toEqual([{ ...EMPTY_TREE, star: 'red-star' }]);
-    expect(document.querySelector('image[href$="/red-star.svg"]')).toBeInTheDocument();
-    expect(screen.getByRole('status')).toHaveTextContent('Saved! 🎄');
+    await app.saved('Saved! 🎄');
+    expect(screen.queryByRole('button', { name: 'Add activity' })).not.toBeInTheDocument();
     expect(localStorage.getItem('kaya.treeDraft')).toBeNull();
     expect(JSON.parse(localStorage.getItem('kaya.bonusQuiz')!)).toMatchObject({ lit: 0 });
   });

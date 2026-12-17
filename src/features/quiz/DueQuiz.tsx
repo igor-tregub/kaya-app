@@ -20,11 +20,14 @@ let currentQuizScreen = loadQuizScreen();
 /** The quiz that is due now. Whatever goes wrong in it, Kaya gets her home screen. */
 export function DueQuiz({ character, paused, onDad }: { character: Character; paused: boolean; onDad: () => void }) {
   const [QuizScreen] = useState(() => currentQuizScreen);
-  const { due, lit, setLit, finish, fail, setShowing } = useQuizGate();
+  const { due, lit, straight, setLit, finish, fail, setShowing, setStraight } = useQuizGate();
+  // For this quiz only: when it comes back after Dad mode, "Start" is there.
+  const [autoStart] = useState(straight);
   useEffect(() => {
     setShowing(true);
+    setStraight(false);
     return () => setShowing(false);
-  }, [setShowing]);
+  }, [setShowing, setStraight]);
 
   const failed = () => {
     currentQuizScreen = loadQuizScreen();
@@ -39,6 +42,7 @@ export function DueQuiz({ character, paused, onDad }: { character: Character; pa
           startLit={lit}
           character={character}
           paused={paused}
+          autoStart={autoStart}
           onLit={setLit}
           onDone={finish}
           onDad={onDad}

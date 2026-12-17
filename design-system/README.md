@@ -496,9 +496,9 @@ Sheet (game look, Back in the header on step 2) → step 1 choose type (two larg
 ### 5.3 Save → quiz flow (PRD Req 12)
 
 1. Save completes on the server first.
-2. Success feedback (Toast + points animation) for 1.2 s. If the save reached the goal, the Celebration "Goal reached! 🎁" comes next.
-3. Quiz screen slides in with a "Start ▶" button (needed on iPad: speech can only start after a tap).
-4. After the last right answer the cards leave, the sign says "Great job!", all bulbs twinkle, snow and confetti fall, and the doll hops. "Continue ▶" returns to where Kaya was.
+2. The quiz opens with its first question at once, without home and without "Start ▶"; "Saved!" shows over it for a moment. A silent word spoken inside the tap on Save lets the iPad read the question aloud. If the save reached the goal, the Celebration "Goal reached! 🎁" comes first, and closing it opens the question. While pictures are still loading, a snowflake turns in place of the cards.
+3. "Start ▶" comes first when the quiz doesn't follow her Save: the daily quiz, a quiz left when the app was closed, and after Dad mode (the iPad speaks only after a tap, and she may not be looking yet).
+4. After the last right answer the cards leave, the sign says "Great job!", all bulbs twinkle, snow and confetti fall, and the doll hops. "Continue ▶" leads home. After an activity the sign shows the old number for 0.6 s, then "+2" pops up and the bar grows.
 
 Daily first-open quiz uses the same screen with a target of 10. It never opens over the "Add activity" window, in Dad mode or in a game.
 

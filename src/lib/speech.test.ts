@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { speak } from './speech';
+import { prepareToSpeak, speak } from './speech';
 
 class FakeUtterance {
   voice: unknown = null;
@@ -66,4 +66,11 @@ it('asks for voices at startup; speaks with lang en-GB while none have loaded, t
   voices.push(gb);
   fresh('two');
   expect((synth.speak.mock.calls[1][0] as FakeUtterance).voice).toBe(gb);
+});
+
+it('says a silent word inside her tap, so that the iPad lets a later question speak', () => {
+  const synth = stubSynth([]);
+  prepareToSpeak();
+  expect((synth.speak.mock.calls[0][0] as FakeUtterance).text.trim()).toBe('');
+  expect(synth.cancel).not.toHaveBeenCalled();
 });

@@ -19,9 +19,9 @@ export async function answerRight(page: Page): Promise<void> {
   await cards.nth(right).tap();
 }
 
-/** The quiz from "Start" to "Continue". */
-export async function playQuiz(page: Page, questions: number): Promise<void> {
-  await button(page, /^Start/).tap();
+/** The quiz to "Continue". After a save it asks at once; otherwise "Start" comes first. */
+export async function playQuiz(page: Page, questions: number, { afterSave = false } = {}): Promise<void> {
+  if (!afterSave) await button(page, /^Start/).tap();
   const lit = page.locator('[data-lit="true"]');
   for (let i = 1; i <= questions; i++) {
     // The next question comes by itself: wait until nothing is answered yet.

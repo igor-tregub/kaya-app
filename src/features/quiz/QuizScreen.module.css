@@ -125,6 +125,13 @@
   }
 }
 
+/* The pictures are still on their way, and no tap is needed. */
+.soon {
+  grid-area: main;
+  place-self: center;
+  font-size: var(--icon-lg);
+}
+
 .start .go,
 .finished .go {
   place-self: center;
@@ -181,6 +188,7 @@
     margin-left: 6vw;
   }
 
+  .soon,
   .start .go,
   .finished .go {
     grid-row: cards / main;

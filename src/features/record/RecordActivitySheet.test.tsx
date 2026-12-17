@@ -9,7 +9,7 @@ import { PendingSaveProvider } from './PendingSaveProvider';
 import { RecordActivitySheet } from './RecordActivitySheet';
 import { speak } from '../../lib/speech';
 
-vi.mock('../../lib/speech', () => ({ speak: vi.fn(), stopSpeaking: vi.fn() }));
+vi.mock('../../lib/speech', () => ({ speak: vi.fn(), stopSpeaking: vi.fn(), prepareToSpeak: vi.fn() }));
 
 const english: ActivityTypeDto = {
   id: 'at-english', key: 'english', name: 'English', emoji: '📚', kind: 'flat', points: 2, routes: [],

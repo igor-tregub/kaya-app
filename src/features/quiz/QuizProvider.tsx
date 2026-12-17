@@ -10,9 +10,6 @@ import { usePendingSave } from '../record/PendingSaveProvider';
 import { type BonusQuiz, readBonus, writeBonus } from './bonusQuizStorage';
 import { createDailyQuizStore } from './dailyQuizStore';
 
-/** After a save: time to see "Saved!" and the points before anything else comes. */
-const AFTER_SAVE_MS = 1200;
-
 export interface QuizGate {
   /** The quiz Kaya has to do now. Only the home screen shows it. */
   due: 'daily' | 'bonus' | null;
@@ -23,11 +20,15 @@ export interface QuizGate {
   /** A quiz is on the screen: nothing but the record sheet or Dad interrupts it. */
   showing: boolean;
   setShowing(showing: boolean): void;
-  /** True for a moment after a save: hold back the celebration and the quiz. */
-  holding: boolean;
+  /** She has just saved: the next quiz asks at once, without "Start". Not after Dad mode or a fresh start of the app. */
+  straight: boolean;
+  setStraight(straight: boolean): void;
   /** The last save reached the goal, and she hasn't seen the celebration yet. */
   goalReached: boolean;
   celebrated(): void;
+  /** Her points before the activities whose points she hasn't seen go up at home yet. */
+  pointsBefore: number | null;
+  pointsSeen(): void;
   /** Call after every save, also of a tree or a character: it earns a bonus quiz. */
   afterSave(): void;
   setLit(lit: number): void;
@@ -75,10 +76,9 @@ export function QuizProvider({ children }: { children: ReactNode }) {
   if (reached && state && !sameGoal(reached, state.goal)) setReached(null);
   const goalReached = reached !== null;
 
-  const [holding, setHolding] = useState(false);
+  const [straight, setStraight] = useState(false);
   const [showing, setShowing] = useState(false);
-  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
-  useEffect(() => () => clearTimeout(timer.current), []);
+  const [pointsBefore, setPointsBefore] = useState<number | null>(null);
 
   // The remembered state may be out of date (the quiz was done on another device), so the server is asked first. If it
   // can't be reached and the state is from another day, a new daily quiz is due, whatever that state says.
@@ -93,8 +93,9 @@ export function QuizProvider({ children }: { children: ReactNode }) {
   }
 
   // The actions stay the same for as long as the app runs, and read what is true when they are called.
-  const latest = useRef({ due, showing, goal: state?.goal ?? null });
-  latest.current = { due, showing, goal: state?.goal ?? null };
+  const now = { due, showing, goal: state?.goal ?? null, balance: state?.balance ?? null };
+  const latest = useRef(now);
+  latest.current = now;
 
   const actions = useMemo(() => {
     const end = () => {
@@ -105,14 +106,14 @@ export function QuizProvider({ children }: { children: ReactNode }) {
     };
     return {
       setShowing,
+      setStraight,
+      pointsSeen: () => setPointsBefore(null),
       celebrated: () => setReached(null),
       afterSave() {
-        setHolding(true);
-        clearTimeout(timer.current);
-        timer.current = setTimeout(() => setHolding(false), AFTER_SAVE_MS);
         setFailedOn(null);
         // The daily quiz replaces the bonus. Several saves before a bonus quiz starts give one; a save during it, another.
         const { due, showing } = latest.current;
+        if (!(showing && due === 'daily')) setStraight(true);
         if (due !== 'daily') setBonus((before) => (before ? { ...before, again: before.again || showing } : { lit: 0, again: false }));
       },
       setLit(lit: number) {
@@ -135,8 +136,9 @@ export function QuizProvider({ children }: { children: ReactNode }) {
   useEffect(
     () =>
       saves.subscribeSaved((activity, balanceBefore) => {
-        const { goal } = latest.current;
+        const { goal, balance } = latest.current;
         if (!isGoalReady(balanceBefore, goal) && isGoalReady(balanceBefore + activity.points, goal)) setReached(goal);
+        if (activity.points > 0) setPointsBefore((before) => before ?? balance);
         actions.afterSave();
       }),
     [saves, actions],
@@ -144,8 +146,8 @@ export function QuizProvider({ children }: { children: ReactNode }) {
 
   const lit = due === 'daily' ? daily.lit(today) : (bonus?.lit ?? 0);
   const gate = useMemo<QuizGate>(
-    () => ({ due, lit, round, showing, holding, goalReached, ...actions }),
-    [due, lit, round, showing, holding, goalReached, actions],
+    () => ({ due, lit, round, showing, straight, goalReached, pointsBefore, ...actions }),
+    [due, lit, round, showing, straight, goalReached, pointsBefore, actions],
   );
   return <QuizContext.Provider value={gate}>{children}</QuizContext.Provider>;
 }

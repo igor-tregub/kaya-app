@@ -11,7 +11,7 @@ function pickVoice(voices: SpeechSynthesisVoice[]): SpeechSynthesisVoice | undef
 }
 
 /**
- * Say `text` out loud in English, slowed a little. Call only from a user tap (Safari blocks speech otherwise).
+ * Say `text` out loud in English, slowed a little. Call from a user tap, or after `prepareToSpeak` in one (Safari blocks speech otherwise).
  * Safari loads its voices late: asking for them once at startup (below) starts the load, so they are normally
  * ready by the first tap. Until they arrive the utterance only carries `lang`.
  */
@@ -29,6 +29,17 @@ export function speak(text: string): void {
   }
   synth.cancel();
   synth.speak(utterance);
+}
+
+/**
+ * Call inside a tap when something is to be said a little later without one (the first question after a save). Safari
+ * lets a page speak by itself only once it has spoken in a tap, so this says a silent word.
+ */
+export function prepareToSpeak(): void {
+  if (typeof speechSynthesis === 'undefined' || typeof SpeechSynthesisUtterance === 'undefined') return;
+  const silence = new SpeechSynthesisUtterance(' ');
+  silence.volume = 0;
+  speechSynthesis.speak(silence);
 }
 
 /** Falls silent, e.g. when the screen that was speaking is gone. */

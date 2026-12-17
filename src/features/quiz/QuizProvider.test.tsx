@@ -1,6 +1,7 @@
 import { act, cleanup, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, vi } from 'vitest';
 import { resetSignInRequired } from '../../lib/api';
+import { speak } from '../../lib/speech';
 import { path, setupTestApp, tearDownTestApp } from '../father/testApp';
 import { offline, type TestServer } from '../father/testServer';
 import { STORAGE_KEY } from '../record/pendingSave';
@@ -11,7 +12,7 @@ import { bulbCount, litBulbs, signText, tapRight } from './quizTestKit';
 // The whole app against a test server: when a quiz opens, and when it must not.
 
 const crash = vi.hoisted(() => ({ now: false }));
-vi.mock('../../lib/speech', () => ({ speak: vi.fn(), stopSpeaking: vi.fn() }));
+vi.mock('../../lib/speech', () => ({ speak: vi.fn(), stopSpeaking: vi.fn(), prepareToSpeak: vi.fn() }));
 vi.mock('../../lib/loadPicture', () => ({
   loadPicture: () => Promise.resolve(!crash.now),
   isPictureLoaded: () => !crash.now,
@@ -38,11 +39,20 @@ type App = ReturnType<typeof setupTestApp>;
 async function play(app: App, rightAnswers: number) {
   await waitFor(() => expect(screen.getByRole('button', { name: /^start/i })).not.toHaveAttribute('aria-busy'));
   await app.tap(/^start/i);
+  await answer(rightAnswers);
+}
+async function answer(rightAnswers: number) {
   for (let i = 0; i < rightAnswers; i++) {
     tapRight();
     await wait(1500);
   }
 }
+/** The first question is here without a tap on Start. */
+async function asksAtOnce() {
+  await waitFor(() => expect(signText()).toMatch(/^Pick /));
+  expect(screen.queryByRole('button', { name: /^start/i })).not.toBeInTheDocument();
+}
+const start = () => screen.findByRole('button', { name: /^start/i });
 async function saveEnglish(app: App) {
   await app.tap('Add activity');
   await app.tapIn('Add activity', 'English');
@@ -143,9 +153,9 @@ describe('the daily quiz', () => {
     await app.tapIn('Add activity', 'English');
     await app.tapIn(/English/, 'Save');
     await app.saved('Saved! ⭐ +2');
-    await wait(1200);
+    await asksAtOnce();
     expect(bulbCount()).toBe(10);
-    await play(app, 10);
+    await answer(10);
     await app.tap(/continue/i);
     await home();
     await wait(2000);
@@ -154,17 +164,17 @@ describe('the daily quiz', () => {
 });
 
 describe('the bonus quiz', () => {
-  it('comes 1200 ms after a save, with 3 bulbs, and does not touch the daily one', async () => {
+  it('asks at once after a save, with 3 bulbs, and does not touch the daily one', async () => {
     const app = setupTestApp();
     app.open();
     await saveEnglish(app);
     await app.saved('Saved! ⭐ +2');
-    noQuiz();
-    await home();
-    await wait(1200);
-    await quiz();
+    // Not a moment of home in between.
+    expect(screen.queryByRole('button', { name: 'Add activity' })).not.toBeInTheDocument();
+    await asksAtOnce();
+    expect(vi.mocked(speak)).toHaveBeenLastCalledWith(signText());
     expect(bulbCount()).toBe(3);
-    await play(app, 3);
+    await answer(3);
     await app.tap(/continue/i);
     await home();
     await wait(2000);
@@ -183,8 +193,7 @@ describe('the bonus quiz', () => {
     noQuiz();
     await app.user.click(within(app.toast()).getByRole('button', { name: 'Try again 🔄' }));
     await app.saved('Saved! ⭐ +2');
-    await wait(1200);
-    await quiz();
+    await asksAtOnce();
     expect(bulbCount()).toBe(3);
   });
 
@@ -202,8 +211,72 @@ describe('the bonus quiz', () => {
     noQuiz();
     expect(path()).toBe('/dad');
     await app.tap('Done');
-    await quiz();
+    await start();
     expect(bulbCount()).toBe(3);
+  });
+
+  it.each([
+    ['character', 'Wardrobe', 'crown'],
+    ['tree', 'Ornament box', null],
+  ])('asks at once after the %s is saved', async (game, box, choice) => {
+    const app = setupTestApp();
+    app.open(`/game/${game}`);
+    await screen.findByRole('region', { name: box });
+    await act(async () => {});
+    if (choice) await app.user.click(await screen.findByRole('radio', { name: choice }));
+    else {
+      await app.user.click(screen.getByRole('tab', { name: 'Ornaments' }));
+      await app.tap('pizza');
+    }
+    await app.tap('Save');
+    await app.saved('Saved!');
+    await asksAtOnce();
+    expect(path()).toBe('/');
+    await answer(3);
+    await app.tap(/continue/i);
+    await home();
+    noQuiz();
+  });
+
+  it('has Start again after Dad was there or the app was closed', async () => {
+    const app = setupTestApp();
+    app.open();
+    await saveEnglish(app);
+    await asksAtOnce();
+    await app.tap('Dad');
+    await app.typePin('1234');
+    await app.tap('Done');
+    await start();
+    reload(app);
+    await start();
+  });
+});
+
+describe('the points of an activity', () => {
+  const points = () => screen.getByText(/ \/ 30 ⭐/).textContent;
+
+  it('go up at home after the quiz, where she can see it', async () => {
+    const app = setupTestApp((s) => {
+      s.goal = { name: 'Lego', cost: 30 };
+      s.spent = -5;
+    });
+    app.open();
+    await saveEnglish(app);
+    await asksAtOnce();
+    await answer(3);
+    await app.tap(/continue/i);
+    await home();
+    expect(points()).toBe('5 / 30 ⭐');
+    expect(screen.getByTestId('goal-sign')).not.toHaveTextContent('+2');
+    await wait(700);
+    expect(points()).toBe('7 / 30 ⭐');
+    expect(screen.getByTestId('goal-sign')).toHaveTextContent('+2');
+    // Once: not again after a game.
+    await app.user.click(within(screen.getByRole('navigation', { name: 'Games' })).getByRole('button', { name: 'Dress up' }));
+    await screen.findByRole('region', { name: 'Wardrobe' });
+    await app.tap('Home');
+    await home();
+    expect(points()).toBe('7 / 30 ⭐');
   });
 });
 
@@ -235,6 +308,7 @@ it('a save from the toast does not interrupt a quiz on the screen; its celebrati
   await home();
   await wait(2000);
   noQuiz();
+  expect(screen.getByText('2 / 2 ⭐')).toBeInTheDocument();
 });
 
 describe('after the quiz could not load', () => {
@@ -259,9 +333,7 @@ describe('after the quiz could not load', () => {
   it('it is tried again after the next save', async () => {
     const app = await failOnce();
     await saveEnglish(app);
-    await app.saved('Saved! ⭐ +2');
-    await wait(1200);
-    await quiz();
+    await asksAtOnce();
   });
 
   it('it is tried again the next day', async () => {
@@ -278,9 +350,8 @@ describe('a bonus quiz she has not finished', () => {
     app.open();
     await saveEnglish(app);
     await app.saved('Saved! ⭐ +2');
-    await wait(1200);
-    await quiz();
-    await play(app, rightAnswers);
+    await asksAtOnce();
+    await answer(rightAnswers);
   }
 
   it('is still there, with its lights, after the app was closed', async () => {
@@ -328,10 +399,9 @@ describe('a bonus quiz she has not finished', () => {
     tapRight();
     await wait(1500);
     await app.tap(/continue/i);
-    await wait(1300);
-    expect(signText()).toBe('Word time!');
+    await asksAtOnce();
     expect([litBulbs(), bulbCount()]).toEqual([0, 3]);
-    await play(app, 3);
+    await answer(3);
     await app.tap(/continue/i);
     await home();
     await wait(2000);
@@ -402,11 +472,10 @@ describe('goal celebration', () => {
     app.open();
     await saveEnglish(app);
     await app.saved('Saved! ⭐ +2');
-    await wait(1200);
     await celebration();
     noQuiz();
     await app.tapIn('Goal reached!', /continue/i);
-    await quiz();
+    await asksAtOnce();
     expect(bulbCount()).toBe(3);
   });
 
@@ -446,8 +515,7 @@ describe('goal celebration', () => {
     app.open();
     await saveEnglish(app);
     await app.saved('Saved! ⭐ +2');
-    await wait(1200);
-    await quiz();
+    await asksAtOnce();
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 });
@@ -481,7 +549,6 @@ it('works without localStorage for as long as the app is open', async () => {
   await app.tap(/continue/i);
   await home();
   await saveEnglish(app);
-  await wait(1200);
-  await quiz();
+  await asksAtOnce();
   expect(bulbCount()).toBe(3);
 });

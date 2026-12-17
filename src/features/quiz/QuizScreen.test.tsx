@@ -10,7 +10,7 @@ import dollStyles from '../home/SceneDoll.module.css';
 import QuizScreen, { type QuizScreenProps } from './QuizScreen';
 import { askedWord, bulbCount, cards, litBulbs, rightCard, signText, tapRight, visibleWords, wrongCard } from './quizTestKit';
 
-vi.mock('../../lib/speech', () => ({ speak: vi.fn(), stopSpeaking: vi.fn() }));
+vi.mock('../../lib/speech', () => ({ speak: vi.fn(), stopSpeaking: vi.fn(), prepareToSpeak: vi.fn() }));
 vi.mock('../../lib/loadPicture', () => ({ loadPicture: vi.fn(), isPictureLoaded: vi.fn() }));
 
 const fetchMock = vi.fn();
@@ -66,6 +66,28 @@ it('waits for a tap before it speaks, then asks with four cards', async () => {
   expect(signText()).toMatch(/^Pick /);
   fireEvent.click(button(/say it again/i));
   expect(speak).toHaveBeenCalledTimes(2);
+});
+
+it('asks by itself when she comes from Save, as soon as the pictures are here and Dad is not asking for his PIN', async () => {
+  vi.mocked(isPictureLoaded).mockReturnValue(false);
+  let arrive = () => {};
+  const arrived = new Promise<boolean>((resolve) => (arrive = () => resolve(true)));
+  vi.mocked(loadPicture).mockReturnValue(arrived);
+  const { view } = await open({ autoStart: true, paused: true });
+  expect(signText()).toBe('Word time!');
+  expect(screen.queryByRole('button', { name: /start/i })).not.toBeInTheDocument();
+  vi.mocked(isPictureLoaded).mockReturnValue(true);
+  arrive();
+  await wait(10);
+  expect(signText()).toBe('Word time!');
+  view.rerender(
+    <QueryClientProvider client={createQueryClient()}>
+      <QuizScreen target={3} character={makeState().character} onLit={vi.fn()} onDone={vi.fn()} onDad={vi.fn()} autoStart />
+    </QueryClientProvider>,
+  );
+  await wait(10);
+  expect(cards()).toHaveLength(4);
+  expect(speak).toHaveBeenCalledExactlyOnceWith(signText());
 });
 
 it('ends after the target number of right answers', async () => {

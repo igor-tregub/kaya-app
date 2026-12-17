@@ -6,7 +6,7 @@ import { speak } from '../../lib/speech';
 import { path, setupTestApp, tearDownTestApp } from '../father/testApp';
 import { offline, type TestServer } from '../father/testServer';
 
-vi.mock('../../lib/speech', () => ({ speak: vi.fn(), stopSpeaking: vi.fn() }));
+vi.mock('../../lib/speech', () => ({ speak: vi.fn(), stopSpeaking: vi.fn(), prepareToSpeak: vi.fn() }));
 afterEach(tearDownTestApp);
 
 const PUT = 'PUT /api/character';

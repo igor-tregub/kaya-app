@@ -137,7 +137,7 @@ Father:
     3. Saving a character \- short bonus round (3 correct answers);  
     4. Saving a tree \- short bonus round (3 correct answers);  
     5. The save always completes before the quiz starts, so a record is never lost because of the quiz.  
-    6. Every saved activity gives a bonus round, also one that was saved later with "Try again". It starts when the child is on the main screen;  
+    6. Every saved activity gives a bonus round, also one that was saved later with "Try again". After a save (activity, character or tree) the first question comes at once, without the main screen or a Start button; if the goal was reached, the celebration comes first. The points go up on the main screen after the quiz. The daily quiz, an unfinished quiz after the app was closed and a quiz after father mode begin with Start;  
     7. When the daily quiz is due, it replaces the bonus round. Several saves before a bonus round starts give one round; a save during a bonus round gives another one after it;  
     8. The child can't close a quiz before it is finished. Only the father can skip it, in father mode (behind his PIN). Skipping the daily quiz counts for that day;  
     9. An unfinished quiz and its lights are kept when the app is closed or the father steps in (the daily quiz until the end of the day);  

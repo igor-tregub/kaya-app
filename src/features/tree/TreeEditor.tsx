@@ -28,7 +28,6 @@ import { RoundButton } from '../home/RoundButton';
 import { LoadGate } from '../shell/LoadGate';
 import { BubbleGloss } from './Bubble';
 import { describeItem } from './describeItem';
-import { mergeTree } from './mergeTree';
 import { OrnamentBox, type RowGroup } from './OrnamentBox';
 import { PaintStudio } from './PaintStudio';
 import { PlacedItemMenu } from './PlacedItemMenu';
@@ -63,7 +62,7 @@ function TreeGame({ saved }: { saved: Tree }) {
   const toast = useToast();
   const viewport = useViewport();
   const fit = useMemo(() => treeFit(viewport, scene), [viewport]);
-  const game = useGameSave({ game: 'tree', saved, known: knownTree, savedMessage: 'Saved! 🎄', merge: mergeTree });
+  const game = useGameSave({ game: 'tree', saved, known: knownTree, savedMessage: 'Saved! 🎄' });
   const { value: tree, setValue: setTree, saving } = game;
   const full = tree.hanging.length >= TREE_LIMITS.hanging;
 

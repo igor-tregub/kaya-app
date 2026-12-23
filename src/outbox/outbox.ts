@@ -3,6 +3,8 @@ import { type Tree, validateTree } from '../../shared/tree';
 import { ApiError } from '../lib/api';
 
 export const OUTBOX_KEY = 'kaya.outbox';
+/** Older trees of hers than these are not told apart from another device's. */
+const MAX_TRIED = 3;
 
 export type AnswerEntry = {
   id: string;
@@ -13,7 +15,8 @@ export type AnswerEntry = {
 };
 export type OutboxEntry =
   | { id: string; kind: 'character'; value: Character }
-  | { id: string; kind: 'tree'; base: Tree; value: Tree }
+  /** `tried`: trees of hers it replaced, which may have arrived although no answer said so. */
+  | { id: string; kind: 'tree'; base: Tree; value: Tree; tried?: Tree[] }
   | AnswerEntry;
 /** What a screen adds: the id is the outbox's business. */
 type WithoutId<E> = E extends unknown ? Omit<E, 'id'> : never;
@@ -43,7 +46,8 @@ function readEntry(value: unknown): OutboxEntry | null {
   if (value.kind === 'tree') {
     const base = tree(value.base);
     const mine = tree(value.value);
-    return base && mine && { id, kind: 'tree', base, value: mine };
+    const tried = Array.isArray(value.tried) ? value.tried.map(tree).filter((one) => one !== null) : [];
+    return base && mine && { id, kind: 'tree', base, value: mine, tried };
   }
   if (value.kind === 'answer') {
     const { wordId, correct, at } = value;
@@ -128,7 +132,8 @@ export function createOutbox({ send }: { send: (entry: OutboxEntry) => Promise<u
       // so the newer one is sent after it.
       const before = entry.kind === 'answer' ? undefined : entries.find((one) => one.kind === entry.kind);
       if (before?.kind === 'tree' && entry.kind === 'tree') {
-        set(entries.map((one) => (one === before ? { ...entry, id, base: before.base } : one)));
+        const tried = [...(before.tried ?? []), before.value].slice(-MAX_TRIED);
+        set(entries.map((one) => (one === before ? { ...entry, id, base: before.base, tried } : one)));
       } else if (before) {
         set(entries.map((one) => (one === before ? ({ ...entry, id } as OutboxEntry) : one)));
       } else {

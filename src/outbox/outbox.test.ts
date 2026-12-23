@@ -55,7 +55,7 @@ it('keeps the first base when a newer tree replaces a waiting one', async () => 
   });
   const online = setup();
   await online.outbox.flush();
-  expect(online.sent).toEqual([{ kind: 'tree', base: tree(null), value: tree('snowflake-star') }]);
+  expect(online.sent).toEqual([{ kind: 'tree', base: tree(null), value: tree('snowflake-star'), tried: [tree('comet-star')] }]);
 });
 
 it('sends in order and is empty afterwards', async () => {

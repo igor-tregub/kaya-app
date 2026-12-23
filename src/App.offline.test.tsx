@@ -60,7 +60,7 @@ it('shows home as last seen', async () => {
 it.each([
   ['/game/tree', 'tree', 'Ornament box'],
   ['/game/character', 'character', 'Wardrobe'],
-] as const)('plays %s; only saving waits', async (path, game, box) => {
+] as const)('plays %s and saves it; it arrives when the internet is back', async (path, game, box) => {
   stubNoCanvas();
   const app = openOffline({ path });
   await screen.findByRole('region', { name: box });
@@ -70,11 +70,12 @@ it.each([
     await app.tap('pizza');
   } else await app.user.click(await screen.findByRole('radio', { name: 'crown' }));
   await app.tap('Save');
-  expect(await screen.findByText('No internet.')).toBeInTheDocument();
-  expect(gameDraft(game).read(seen[game])).not.toBeNull();
+  await waitFor(() => expect(screen.queryByRole('region', { name: box })).not.toBeInTheDocument());
+  expect(screen.queryByText('No internet.')).not.toBeInTheDocument();
+  expect(gameDraft(game).read(seen[game])).toBeNull();
+  expect(app.server.callsTo(`PUT /api/${game}`)).toHaveLength(0);
 
   app.goOnline((server) => (server.tree = treeWithBell));
-  await app.tap(/try again/i);
   await waitFor(() => expect(app.server.callsTo(`PUT /api/${game}`)).toHaveLength(1));
 });
 
@@ -127,25 +128,6 @@ it('an expired login asks Dad to sign in, also over a remembered home', async ()
   expect(await screen.findByText('Ask Dad to sign in')).toBeInTheDocument();
 });
 
-it('what she gave up with "Don\'t save" is not settled by the remembered home', async () => {
-  const draft = gameDraft('tree');
-  const app = setupTestApp((server) => {
-    server.tree = treeWithBell;
-    server.script['GET /api/state'] = ['hold'];
-  });
-  rememberState({ ...seen, tree: EMPTY_TREE }, NOON - 3_600_000);
-  vi.setSystemTime(NOON - 1000);
-  draft.writeRestore(EMPTY_TREE, [treeWithBell]);
-  vi.setSystemTime(NOON);
-  app.open();
-  await screen.findByText('Lego');
-  expect(draft.readRestore()).not.toBeNull();
-  // The server did store it: now the old one is put back.
-  act(() => app.server.release());
-  await waitFor(() => expect(app.server.callsTo('PUT /api/tree').map((c) => c.body)).toEqual([EMPTY_TREE]));
-  await waitFor(() => expect(draft.readRestore()).toBeNull());
-});
-
 /** Lets the fresh state arrive, and the screen follow. */
 async function arrival(server: TestServer) {
   act(() => server.release());
@@ -186,19 +168,6 @@ describe('a game opened before the fresh state is here', () => {
     await app.tap('angel');
     await app.arrives();
     expect(hangs()).toEqual(['large bell', 'large angel']);
-  });
-
-  it('does not bring back what she gave up with "Don\'t save"', async () => {
-    stubNoCanvas();
-    const given = { ...EMPTY_TREE, hanging: [bell, pizza] };
-    const app = openSlowly('/game/tree', (server) => {
-      server.tree = given;
-      // Taking it back takes a while.
-      server.script['PUT /api/tree'] = ['hold', 'hold'];
-    }, () => gameDraft('tree').writeRestore(treeWithBell, [given]));
-    await screen.findByRole('region', { name: 'Ornament box' });
-    await app.arrives();
-    expect(hangs()).toEqual(['large bell']);
   });
 });
 

@@ -207,12 +207,6 @@ export function createPendingSaveStore({
     retry,
     requestSheet,
 
-    /** Shows the reminder again after another message has taken its place. */
-    remind() {
-      if (state.pending && !state.sending) offerRetry('Not saved yet.');
-      else if (state.refused) toast.attention('Something went wrong.', { label: TRY_AGAIN, onClick: requestSheet });
-    },
-
     /** For Dad: forgets the entry, whatever the server thinks of it. Not while a request is under way. */
     discard() {
       const entry = state.pending ?? state.refused;

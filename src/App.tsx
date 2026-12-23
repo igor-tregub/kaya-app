@@ -3,7 +3,6 @@ import { useEffect, useState, useSyncExternalStore } from 'react';
 import { BrowserRouter } from 'react-router';
 import { applyTheme } from '../design-system/tokens/tokens';
 import { FatherProvider } from './features/father/FatherProvider';
-import { GameRestorer } from './features/games/GameRestorer';
 import { QuizProvider } from './features/quiz/QuizProvider';
 import { PendingSaveProvider } from './features/record/PendingSaveProvider';
 import { SignInScreen } from './features/signin/SignInScreen';
@@ -40,7 +39,6 @@ function AppContent({ updates }: { updates?: Updates }) {
     <QueryClientProvider client={client}>
       <ToastProvider>
         <StateRefresher />
-        <GameRestorer />
         <OutboxProvider>
           <PendingSaveProvider>
             <QuizProvider>

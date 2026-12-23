@@ -22,17 +22,14 @@ const check: { [G in SavedGame]: (value: unknown) => Saved<G> | null } = {
 export type Draft<T> = {
   /** The saved one it started from. */
   base: T;
-  /** Those sent to the server without a clear answer: any of them may be the saved one now. */
-  sent: T[];
   value: T;
 };
-export type Restore<T> = { value: T; sent: T[]; at: number };
 
 function write(key: string, value: unknown) {
   try {
     localStorage.setItem(key, JSON.stringify(value));
   } catch {
-    // Storage full or off: the work lives as long as the screen. After "Don't save" she may find what she gave up.
+    // Storage full or off: the work lives as long as the screen.
   }
 }
 function clear(key: string) {
@@ -42,11 +39,10 @@ function clear(key: string) {
     // As above.
   }
 }
-/** What lies there, with the list of what was sent; null if it is missing or broken. */
-function read(key: string): (Record<string, unknown> & { sent: unknown[] }) | null {
+function read(key: string): Record<string, unknown> | null {
   try {
-    const stored = JSON.parse(localStorage.getItem(key) ?? 'null') as { sent?: unknown } | null;
-    return Array.isArray(stored?.sent) ? (stored as Record<string, unknown> & { sent: unknown[] }) : null;
+    const stored = JSON.parse(localStorage.getItem(key) ?? 'null') as unknown;
+    return typeof stored === 'object' && stored !== null && !Array.isArray(stored) ? (stored as Record<string, unknown>) : null;
   } catch {
     return null;
   }
@@ -56,30 +52,19 @@ function read(key: string): (Record<string, unknown> & { sent: unknown[] }) | nu
 export function gameDraft<G extends SavedGame>(game: G) {
   type T = Saved<G>;
   const draftKey = `kaya.${game}Draft`;
-  const restoreKey = `kaya.${game}Restore`;
   return {
-    write: ({ base, sent, value }: Draft<T>) => write(draftKey, { base, sent, [game]: value }),
+    write: ({ base, value }: Draft<T>) => write(draftKey, { base, [game]: value }),
     clear: () => clear(draftKey),
     /** The unsaved work, unless the saved one has become something else since. */
-    read(saved: T): Omit<Draft<T>, 'base'> | null {
+    read(saved: T): { value: T } | null {
+      // Kept by the version before, for "Don't save" after a save without an answer. Saves go through the outbox now.
+      clear(`kaya.${game}Restore`);
       const draft = read(draftKey);
       const value = draft && check[game](draft[game]);
       if (!value) return null;
-      // One of them has arrived, so that question is settled.
-      if (draft.sent.some((one) => same(one, saved))) return { value, sent: [] };
-      return same(draft.base, saved) ? { value, sent: draft.sent as T[] } : null;
-    },
-
-    /**
-     * "Don't save" after a save without an answer: the server may have stored what she has just given up. This is kept
-     * on the device until the next fresh state tells, and then the old one is sent back if it is needed (GameRestorer).
-     */
-    writeRestore: (value: T, sent: T[]) => write(restoreKey, { [game]: value, sent, at: Date.now() }),
-    clearRestore: () => clear(restoreKey),
-    readRestore(): Restore<T> | null {
-      const restore = read(restoreKey);
-      const value = restore && check[game](restore[game]);
-      return value ? { value, sent: restore.sent as T[], at: Number(restore.at) } : null;
+      // The version before also kept those it had sent without an answer: any of them may be the saved one now.
+      const sent = Array.isArray(draft.sent) ? draft.sent : [];
+      return same(draft.base, saved) || sent.some((one) => same(one, saved)) ? { value } : null;
     },
   };
 }

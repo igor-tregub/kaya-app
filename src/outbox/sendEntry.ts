@@ -27,9 +27,11 @@ export async function sendEntry(client: QueryClient, entry: OutboxEntry): Promis
       return putSaved(client, 'character', saved);
     }
     case 'tree': {
-      // Another device may have saved its tree since she started from `base`: both are kept.
+      // Another device may have saved its tree since she started from `base`: both are kept. A tree of hers that
+      // arrived without an answer is no other device's.
       const theirs = (await fetchAppState()).tree;
-      const mine = same(theirs, entry.base) ? entry.value : mergeTree(entry.base, knownTree(theirs), entry.value);
+      const hers = [entry.base, entry.value, ...(entry.tried ?? [])].some((one) => same(one, theirs));
+      const mine = hers ? entry.value : mergeTree(entry.base, knownTree(theirs), entry.value);
       const saved = await api<AppState['tree']>('/api/tree', {
         method: 'PUT',
         body: mine,

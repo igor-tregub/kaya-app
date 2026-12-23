@@ -1,12 +1,11 @@
 import { useQueryClient } from '@tanstack/react-query';
-import { createContext, type ReactNode, useContext, useEffect, useState, useSyncExternalStore } from 'react';
-import { createOutbox, type Outbox, type OutboxEntry } from './outbox';
+import { type ReactNode, useEffect, useState, useSyncExternalStore } from 'react';
+import { createOutbox, type OutboxEntry } from './outbox';
+import { OutboxContext } from './outboxContext';
 import { sendEntry } from './sendEntry';
 
 /** While something waits: Wi-Fi can stay on while the internet is away, and then no event tells when it is back. */
 export const OUTBOX_RETRY_MS = 60_000;
-
-const OutboxContext = createContext<Outbox | null>(null);
 
 /**
  * The one outbox of the app, and when it sends: at the start, when the internet comes back, when the app is seen
@@ -45,10 +44,4 @@ export function OutboxProvider({
   }, [outbox, waiting]);
 
   return <OutboxContext.Provider value={outbox}>{children}</OutboxContext.Provider>;
-}
-
-export function useOutbox(): Outbox {
-  const outbox = useContext(OutboxContext);
-  if (!outbox) throw new Error('useOutbox must be used inside <OutboxProvider>');
-  return outbox;
 }

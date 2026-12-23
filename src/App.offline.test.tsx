@@ -92,9 +92,34 @@ it('the daily quiz comes on a new day, can be finished, and is reported later', 
   }
   await app.tap(/continue/i);
   expect(await screen.findByText('Lego')).toBeInTheDocument();
+  expect(app.server.callsTo('POST /api/quiz/answers')).toHaveLength(0);
   app.goOnline((server) => (server.needsDailyQuiz = true));
   await waitFor(() => expect(app.server.callsTo('POST /api/quiz/daily-complete')).toHaveLength(1));
   expect(screen.queryByText('Word time!')).not.toBeInTheDocument();
+  // Her answers count too, each at the time she gave it.
+  await waitFor(() => expect(app.server.callsTo('POST /api/quiz/answers')).toHaveLength(10));
+  const times = app.server.callsTo('POST /api/quiz/answers').map((c) => (c.body as { at: number }).at);
+  expect(times).toEqual([...times].sort((x, y) => x - y));
+  expect(times.every((at) => at < Date.now())).toBe(true);
+});
+
+it('an answer whose reply was lost is sent again', async () => {
+  vi.spyOn(pictures, 'loadPicture').mockResolvedValue(undefined as never);
+  vi.spyOn(pictures, 'isPictureLoaded').mockReturnValue(true);
+  const app = openOffline({ at: NOON - 24 * 3_600_000 });
+  app.goOnline((server) => {
+    server.needsDailyQuiz = true;
+    server.script['POST /api/quiz/answers'] = ['lost answer'];
+  });
+  await screen.findByText('Word time!');
+  await act(() => vi.advanceTimersByTimeAsync(3000));
+  await app.tap(/start/i);
+  tapRight();
+  await waitFor(() => expect(app.server.callsTo('POST /api/quiz/answers')).toHaveLength(1));
+  act(() => void window.dispatchEvent(new Event('online')));
+  await waitFor(() => expect(app.server.callsTo('POST /api/quiz/answers')).toHaveLength(2));
+  const [first, again] = app.server.callsTo('POST /api/quiz/answers').map((c) => c.body);
+  expect(again).toEqual(first);
 });
 
 it('the daily quiz also comes when the app was left open overnight', async () => {

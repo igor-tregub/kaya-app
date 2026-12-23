@@ -30,17 +30,22 @@ quizRoute.get('/progress', async (c) =>
 quizRoute.post('/answers', async (c) => {
   const body = await parseBody(c, quizAnswerSchema);
   if (!body.ok) return body.response;
-  const { wordId, correct } = body.data;
+  const { wordId, correct, at } = body.data;
   if (!wordIds.has(wordId)) return c.json({ error: 'unknown_word' }, 400);
 
   const db = getDb(c.env);
   const now = c.get('now')();
-  const [before] = await db
-    .select(progressColumns)
+  // An answer that waited on the device counts at the time she gave it, never later than now.
+  const time = at === undefined ? now : Math.min(at, now);
+  const [stored] = await db
+    .select({ ...progressColumns, updatedAt: wordProgress.updatedAt })
     .from(wordProgress)
     .where(and(ownProgress(c.env), eq(wordProgress.wordId, wordId)));
-  const after = applyAnswer(before, wordId, correct, now);
-  const row = { ...after, updatedAt: now };
+  const before = stored && { wordId: stored.wordId, streak: stored.streak, correctCount: stored.correctCount, wrongCount: stored.wrongCount, masteredAt: stored.masteredAt };
+  // Sent again after its reply was lost: it is in already.
+  if (before && at !== undefined && stored.updatedAt === time) return c.json(before);
+  const after = applyAnswer(before, wordId, correct, time);
+  const row = { ...after, updatedAt: time };
   await db
     .insert(wordProgress)
     .values({ familyId: c.env.FAMILY_ID, childId: CHILD_ID, ...row })

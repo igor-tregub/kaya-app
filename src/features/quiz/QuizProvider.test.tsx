@@ -580,6 +580,9 @@ describe('her own lesson', () => {
     expect(screen.getByTestId('goal-sign').textContent).toBe(points);
     expect(app.server.callsTo(SAVE)).toHaveLength(0);
     expect(app.server.callsTo(DONE)).toHaveLength(0);
+    // Each answer went at once, with the time she gave it.
+    expect(app.server.callsTo('POST /api/quiz/answers')).toHaveLength(10);
+    expect(app.server.callsTo('POST /api/quiz/answers').every((c) => typeof (c.body as { at: unknown }).at === 'number')).toBe(true);
   });
 
   it('can be started again and again', async () => {

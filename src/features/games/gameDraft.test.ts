@@ -20,47 +20,42 @@ describe.each(both)('the draft of the $game', ({ game, saved, changed, later }) 
 
   it('gives back what was written, for the same saved one only', () => {
     expect(draft.read(base)).toBeNull();
-    draft.write({ base, sent: [], value: work });
-    expect(draft.read(base)).toEqual({ value: work, sent: [] });
+    draft.write({ base, value: work });
+    expect(draft.read(base)).toEqual({ value: work });
     expect(draft.read(work)).toBeNull();
     draft.clear();
     expect(draft.read(base)).toBeNull();
   });
 
-  it('belongs to one that was sent without an answer, too', () => {
-    draft.write({ base, sent: [work], value: more });
-    // It had arrived: that is settled now.
-    expect(draft.read(work)).toEqual({ value: more, sent: [] });
-    // It had not (yet): keep in mind that it may.
-    expect(draft.read(base)).toEqual({ value: more, sent: [work] });
+  it('a draft of the version before still opens, also on one it had sent', () => {
+    localStorage.setItem(`kaya.${game}Draft`, JSON.stringify({ base, sent: [work], [game]: more }));
+    localStorage.setItem(`kaya.${game}Restore`, JSON.stringify({ [game]: base, sent: [work], at: 1 }));
+    expect(draft.read(work)).toEqual({ value: more });
+    expect(draft.read(base)).toEqual({ value: more });
     expect(draft.read(more)).toBeNull();
+    expect(localStorage.getItem(`kaya.${game}Restore`)).toBeNull();
   });
 
   it('keeps its place and its form in storage: drafts survive an update of the app', () => {
-    const stored = { base, sent: [], [game]: work };
+    const stored = { base, [game]: work };
     localStorage.setItem(`kaya.${game}Draft`, JSON.stringify(stored));
-    expect(draft.read(base)).toEqual({ value: work, sent: [] });
-    draft.write({ base, sent: [], value: work });
+    expect(draft.read(base)).toEqual({ value: work });
+    draft.write({ base, value: work });
     expect(JSON.parse(localStorage.getItem(`kaya.${game}Draft`)!)).toEqual(stored);
   });
 
   it('never shows up in the other game', () => {
-    draft.write({ base, sent: [], value: work });
-    draft.writeRestore(base, [work]);
+    draft.write({ base, value: work });
     const other = both.find((one) => one.game !== game)!;
     const otherDraft = gameDraft(other.game) as typeof draft;
     expect(otherDraft.read(other.saved as Tree)).toBeNull();
-    expect(otherDraft.readRestore()).toBeNull();
-    expect(draft.readRestore()).toMatchObject({ value: base, sent: [work] });
   });
 
-  it.each(['{', 'null', '{}', '[]', JSON.stringify({ base, sent: [], [game]: { star: 'x', hat: 'x' } }), JSON.stringify({ base, [game]: work })])(
+  it.each(['{', 'null', '{}', '[]', JSON.stringify({ base, [game]: { star: 'x', hat: 'x' } })])(
     'ignores a broken one: %s',
     (text) => {
       localStorage.setItem(`kaya.${game}Draft`, text);
-      localStorage.setItem(`kaya.${game}Restore`, text);
       expect(draft.read(base)).toBeNull();
-      expect(draft.readRestore()).toBeNull();
     },
   );
 
@@ -68,6 +63,6 @@ describe.each(both)('the draft of the $game', ({ game, saved, changed, later }) 
     vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
       throw new Error('full');
     });
-    expect(() => draft.write({ base, sent: [], value: work })).not.toThrow();
+    expect(() => draft.write({ base, value: work })).not.toThrow();
   });
 });

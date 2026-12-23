@@ -76,7 +76,7 @@ export function forgetState(): void {
 
 /**
  * Starts the app with home as last seen, and remembers every newer one. It is marked as old as it is, so the fresh
- * state is fetched at once all the same, GameRestorer waits for that one, and QuizProvider sees a new day.
+ * state is fetched at once all the same, and QuizProvider sees a new day.
  */
 export function keepLastState(client: QueryClient): void {
   const last = lastState();

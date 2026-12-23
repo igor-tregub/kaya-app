@@ -60,7 +60,7 @@ it('shows home as last seen', async () => {
 it.each([
   ['/game/tree', 'tree', 'Ornament box'],
   ['/game/character', 'character', 'Wardrobe'],
-] as const)('plays %s; only saving waits', async (path, game, box) => {
+] as const)('plays %s and saves it; it arrives when the internet is back', async (path, game, box) => {
   stubNoCanvas();
   const app = openOffline({ path });
   await screen.findByRole('region', { name: box });
@@ -70,11 +70,12 @@ it.each([
     await app.tap('pizza');
   } else await app.user.click(await screen.findByRole('radio', { name: 'crown' }));
   await app.tap('Save');
-  expect(await screen.findByText('No internet.')).toBeInTheDocument();
-  expect(gameDraft(game).read(seen[game])).not.toBeNull();
+  await waitFor(() => expect(screen.queryByRole('region', { name: box })).not.toBeInTheDocument());
+  expect(screen.queryByText('No internet.')).not.toBeInTheDocument();
+  expect(gameDraft(game).read(seen[game])).toBeNull();
+  expect(app.server.callsTo(`PUT /api/${game}`)).toHaveLength(0);
 
   app.goOnline((server) => (server.tree = treeWithBell));
-  await app.tap(/try again/i);
   await waitFor(() => expect(app.server.callsTo(`PUT /api/${game}`)).toHaveLength(1));
 });
 
@@ -91,9 +92,34 @@ it('the daily quiz comes on a new day, can be finished, and is reported later', 
   }
   await app.tap(/continue/i);
   expect(await screen.findByText('Lego')).toBeInTheDocument();
+  expect(app.server.callsTo('POST /api/quiz/answers')).toHaveLength(0);
   app.goOnline((server) => (server.needsDailyQuiz = true));
   await waitFor(() => expect(app.server.callsTo('POST /api/quiz/daily-complete')).toHaveLength(1));
   expect(screen.queryByText('Word time!')).not.toBeInTheDocument();
+  // Her answers count too, each at the time she gave it.
+  await waitFor(() => expect(app.server.callsTo('POST /api/quiz/answers')).toHaveLength(10));
+  const times = app.server.callsTo('POST /api/quiz/answers').map((c) => (c.body as { at: number }).at);
+  expect(times).toEqual([...times].sort((x, y) => x - y));
+  expect(times.every((at) => at < Date.now())).toBe(true);
+});
+
+it('an answer whose reply was lost is sent again', async () => {
+  vi.spyOn(pictures, 'loadPicture').mockResolvedValue(undefined as never);
+  vi.spyOn(pictures, 'isPictureLoaded').mockReturnValue(true);
+  const app = openOffline({ at: NOON - 24 * 3_600_000 });
+  app.goOnline((server) => {
+    server.needsDailyQuiz = true;
+    server.script['POST /api/quiz/answers'] = ['lost answer'];
+  });
+  await screen.findByText('Word time!');
+  await act(() => vi.advanceTimersByTimeAsync(3000));
+  await app.tap(/start/i);
+  tapRight();
+  await waitFor(() => expect(app.server.callsTo('POST /api/quiz/answers')).toHaveLength(1));
+  act(() => void window.dispatchEvent(new Event('online')));
+  await waitFor(() => expect(app.server.callsTo('POST /api/quiz/answers')).toHaveLength(2));
+  const [first, again] = app.server.callsTo('POST /api/quiz/answers').map((c) => c.body);
+  expect(again).toEqual(first);
 });
 
 it('the daily quiz also comes when the app was left open overnight', async () => {
@@ -125,25 +151,6 @@ it('an expired login asks Dad to sign in, also over a remembered home', async ()
   rememberState(seen, NOON - 1000);
   app.open();
   expect(await screen.findByText('Ask Dad to sign in')).toBeInTheDocument();
-});
-
-it('what she gave up with "Don\'t save" is not settled by the remembered home', async () => {
-  const draft = gameDraft('tree');
-  const app = setupTestApp((server) => {
-    server.tree = treeWithBell;
-    server.script['GET /api/state'] = ['hold'];
-  });
-  rememberState({ ...seen, tree: EMPTY_TREE }, NOON - 3_600_000);
-  vi.setSystemTime(NOON - 1000);
-  draft.writeRestore(EMPTY_TREE, [treeWithBell]);
-  vi.setSystemTime(NOON);
-  app.open();
-  await screen.findByText('Lego');
-  expect(draft.readRestore()).not.toBeNull();
-  // The server did store it: now the old one is put back.
-  act(() => app.server.release());
-  await waitFor(() => expect(app.server.callsTo('PUT /api/tree').map((c) => c.body)).toEqual([EMPTY_TREE]));
-  await waitFor(() => expect(draft.readRestore()).toBeNull());
 });
 
 /** Lets the fresh state arrive, and the screen follow. */
@@ -186,19 +193,6 @@ describe('a game opened before the fresh state is here', () => {
     await app.tap('angel');
     await app.arrives();
     expect(hangs()).toEqual(['large bell', 'large angel']);
-  });
-
-  it('does not bring back what she gave up with "Don\'t save"', async () => {
-    stubNoCanvas();
-    const given = { ...EMPTY_TREE, hanging: [bell, pizza] };
-    const app = openSlowly('/game/tree', (server) => {
-      server.tree = given;
-      // Taking it back takes a while.
-      server.script['PUT /api/tree'] = ['hold', 'hold'];
-    }, () => gameDraft('tree').writeRestore(treeWithBell, [given]));
-    await screen.findByRole('region', { name: 'Ornament box' });
-    await app.arrives();
-    expect(hangs()).toEqual(['large bell']);
   });
 });
 

@@ -3,6 +3,7 @@ import { applyAnswer, type Question, revealFor } from '../../../shared/quiz';
 import type { Character } from '../../../shared/types';
 import { Confetti } from '../../components/Confetti';
 import { speak, stopSpeaking } from '../../lib/speech';
+import { useOptionalOutbox } from '../../outbox/outboxContext';
 import { sendAnswer } from '../../state/useQuiz';
 import { SceneBackdrop } from '../home/HomeScene';
 import { RoundButton } from '../home/RoundButton';
@@ -40,6 +41,7 @@ export interface QuizScreenProps {
 export default function QuizScreen({ target, startLit = 0, character, paused = false, autoStart = false, onLit, onDone, onDad }: QuizScreenProps) {
   const signId = useId();
   const { status, nextQuestion, progress } = useQuizPictures();
+  const outbox = useOptionalOutbox();
   const [phase, setPhase] = useState<'start' | 'question' | 'finished'>(startLit >= target ? 'finished' : 'start');
   const [lit, setLit] = useState(Math.min(startLit, target));
   const [question, setQuestion] = useState<Question | null>(null);
@@ -79,7 +81,7 @@ export default function QuizScreen({ target, startLit = 0, character, paused = f
     const correct = id === answer.id;
     setPickedId(id);
     progress.set(answer.id, applyAnswer(progress.get(answer.id), answer.id, correct, Date.now()));
-    sendAnswer(answer.id, correct);
+    sendAnswer(outbox, answer.id, correct);
     if (!correct) return speak(revealFor(answer));
     const nowLit = lit + 1;
     setLit(nowLit);

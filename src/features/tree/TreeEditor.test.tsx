@@ -5,6 +5,7 @@ import { EMPTY_TREE, type HangingItem, isInsideTree, type Tree } from '../../../
 import { sceneArt } from '../../art/manifest';
 import { path, setupTestApp, tearDownTestApp } from '../father/testApp';
 import { errorAnswer, offline, type TestServer } from '../father/testServer';
+import { OUTBOX_KEY } from '../../outbox/outbox';
 import { stubNoCanvas } from './canvasStub';
 import { middleOf } from './TreeCanvas';
 import { toScreen, treeFit } from './treeFit';
@@ -13,6 +14,15 @@ beforeEach(() => void stubNoCanvas());
 afterEach(tearDownTestApp);
 
 const PUT = 'PUT /api/tree';
+/** Dad skips the bonus quiz, so that home is there. */
+async function skipQuiz(app: ReturnType<typeof setupTestApp>) {
+  await screen.findByTestId('quiz-sign-text');
+  await app.tap('Dad');
+  await app.typePin('1234');
+  await app.tap('Skip quiz');
+  await app.tap('Done');
+  await screen.findByRole('button', { name: 'Add activity' });
+}
 const bell = (uid: string, x = 0.5, y = 0.5, size: 'small' | 'large' = 'large'): HangingItem => ({ uid, kind: 'ornament', ornament: 'bell', size, x, y });
 const treeWith = (...hanging: HangingItem[]): Tree => ({ ...EMPTY_TREE, hanging });
 const thirty = treeWith(...Array.from({ length: 30 }, (_, i) => bell(`u${i}`, 0.3 + (i % 6) * 0.08, 0.72 - Math.floor(i / 6) * 0.01)));
@@ -293,47 +303,49 @@ describe('bubbles', () => {
 });
 
 describe('saving', () => {
-  it('sends the tree once, then comes the bonus quiz', async () => {
+  it('goes home at once and sends the tree once, then comes the bonus quiz', async () => {
     const app = await open(EMPTY_TREE, (server) => (server.script[PUT] = ['hold']));
     expect(app.save()).toBeDisabled();
     await app.tab('Star');
     await app.choose('Star', 'red star');
-    fireEvent.click(app.save());
-    fireEvent.click(app.save());
-    await waitFor(() => expect(app.server.callsTo(PUT)).toHaveLength(1));
-    expect(screen.getByRole('main')).toHaveAttribute('inert');
-    act(() => app.server.release());
+    const save = app.save();
+    fireEvent.click(save);
+    fireEvent.click(save);
     await waitFor(() => expect(path()).toBe('/'));
-    expect(app.server.callsTo(PUT).map((c) => c.body)).toEqual([{ ...EMPTY_TREE, star: 'red-star' }]);
     await app.saved('Saved! 🎄');
     expect(screen.queryByRole('button', { name: 'Add activity' })).not.toBeInTheDocument();
     expect(localStorage.getItem('kaya.treeDraft')).toBeNull();
     expect(JSON.parse(localStorage.getItem('kaya.bonusQuiz')!)).toMatchObject({ lit: 0 });
+    await waitFor(() => expect(app.server.callsTo(PUT)).toHaveLength(1));
+    act(() => app.server.release());
+    await waitFor(() => expect(localStorage.getItem(OUTBOX_KEY)).toBeNull());
+    expect(app.server.callsTo(PUT).map((c) => c.body)).toEqual([{ ...EMPTY_TREE, star: 'red-star' }]);
   });
 
-  it('without internet she stays in the game, and "Try again" sends what is there then', async () => {
-    const app = await open(EMPTY_TREE, (server) => (server.script[PUT] = [offline()]));
+  it('without internet it is saved all the same, and arrives when the internet is back', async () => {
+    const app = await open();
+    app.server.script['GET /api/state'] = [offline(), offline(), offline()];
     await app.tab('Ornaments');
     await app.user.click(app.tile('bell'));
     await app.user.click(app.save());
-    await waitFor(() => expect(app.toast()).toHaveTextContent('No internet.'));
-    expect(path()).toBe('/game/tree');
-    expect(localStorage.getItem('kaya.bonusQuiz')).toBeNull();
-    await app.user.click(app.tile('angel'));
-    expect(app.hanging()).toEqual(['large bell', 'large angel']);
-    await app.tap(/Try again/);
     await waitFor(() => expect(path()).toBe('/'));
-    expect(app.server.tree.hanging).toHaveLength(2);
-    expect(JSON.parse(localStorage.getItem('kaya.bonusQuiz')!)).toMatchObject({ again: false });
+    expect(screen.queryByText('No internet.')).not.toBeInTheDocument();
+    expect(app.server.callsTo(PUT)).toEqual([]);
+    await skipQuiz(app);
+    expect(screen.getByTestId('scene-tree').querySelector('image[href*="bell"]')).toBeInTheDocument();
+    app.server.script['GET /api/state'] = [];
+    act(() => void window.dispatchEvent(new Event('online')));
+    await waitFor(() => expect(app.server.tree.hanging).toHaveLength(1));
+    expect(app.server.callsTo(PUT)).toHaveLength(1);
   });
 
-  it('a refused tree is not lost either', async () => {
+  it('a refused tree is dropped, and home shows the saved one', async () => {
     const app = await open(EMPTY_TREE, (server) => (server.script[PUT] = [errorAnswer(400, 'unknown_item')]));
     await app.tab('Ornaments');
     await app.user.click(app.tile('bell'));
     await app.user.click(app.save());
-    await waitFor(() => expect(app.toast()).toHaveTextContent('Something went wrong.'));
-    expect(app.hanging()).toEqual(['large bell']);
+    await waitFor(() => expect(localStorage.getItem(OUTBOX_KEY)).toBeNull());
+    expect(app.server.tree).toEqual(EMPTY_TREE);
   });
 
   it('an item this version does not know does not get in the way', async () => {
@@ -343,8 +355,7 @@ describe('saving', () => {
     await app.tab('Star');
     await app.choose('Star', 'gold star');
     await app.user.click(app.save());
-    await waitFor(() => expect(path()).toBe('/'));
-    expect(app.server.tree.hanging.map((i) => i.uid)).toEqual(['a']);
+    await waitFor(() => expect(app.server.tree.hanging.map((i) => i.uid)).toEqual(['a']));
   });
 });
 
@@ -407,72 +418,6 @@ describe('leaving', () => {
   });
 });
 
-describe('a save whose answer is lost', () => {
-  const lost = (app: Awaited<ReturnType<typeof open>>) => waitFor(() => expect(app.toast()).toHaveTextContent('No internet.'));
-
-  it('what she adds afterwards survives closing the app', async () => {
-    const app = await open(EMPTY_TREE, (server) => (server.script[PUT] = ['lost answer']));
-    await app.tab('Ornaments');
-    await app.user.click(app.tile('bell'));
-    await app.user.click(app.save());
-    await lost(app);
-    await app.user.click(app.tile('angel'));
-    const stored = app.server.tree;
-    const draft = localStorage.getItem('kaya.treeDraft')!;
-    expect(stored.hanging).toHaveLength(1);
-    tearDownTestApp();
-
-    const again = setupTestApp((server) => (server.tree = stored));
-    localStorage.setItem('kaya.treeDraft', draft);
-    again.open('/game/tree');
-    expect(await screen.findByRole('button', { name: 'large angel' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'large bell' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Save' })).toBeEnabled();
-  });
-
-  it('"Don\'t save" brings the old tree back on the server', async () => {
-    const before = treeWith(bell('a'));
-    const app = await open(before, (server) => (server.script[PUT] = ['lost answer']));
-    await app.tab('Star');
-    await app.choose('Star', 'red star');
-    await app.user.click(app.save());
-    await lost(app);
-    expect(app.server.tree.star).toBe('red-star');
-    await app.tap('Home');
-    await app.tapIn('Keep your changes?', "Don't save");
-    await waitFor(() => expect(app.server.tree).toEqual(before));
-    await waitFor(() => expect(localStorage.getItem('kaya.treeRestore')).toBeNull());
-    expect(document.querySelector('image[href$="/red-star.svg"]')).not.toBeInTheDocument();
-    expect(localStorage.getItem('kaya.bonusQuiz')).toBeNull();
-  });
-
-  it('brings it back later when there is no internet at that moment', async () => {
-    const app = await open(EMPTY_TREE, (server) => (server.script[PUT] = ['lost answer', offline()]));
-    await app.tab('Star');
-    await app.choose('Star', 'red star');
-    await app.user.click(app.save());
-    await lost(app);
-    await app.tap('Home');
-    await app.tapIn('Keep your changes?', "Don't save");
-    await waitFor(() => expect(app.server.callsTo(PUT)).toHaveLength(2));
-    expect(app.server.tree.star).toBe('red-star');
-    act(() => void window.dispatchEvent(new Event('online')));
-    await waitFor(() => expect(app.server.tree).toEqual(EMPTY_TREE));
-  });
-
-  it('a save that never arrived needs nothing sent back', async () => {
-    const app = await open(EMPTY_TREE, (server) => (server.script[PUT] = [offline()]));
-    await app.tab('Star');
-    await app.choose('Star', 'red star');
-    await app.user.click(app.save());
-    await lost(app);
-    await app.tap('Home');
-    await app.tapIn('Keep your changes?', "Don't save");
-    await waitFor(() => expect(localStorage.getItem('kaya.treeRestore')).toBeNull());
-    expect(app.server.callsTo(PUT)).toHaveLength(1);
-  });
-});
-
 describe('a tree that was saved on another device meanwhile', () => {
   const a = bell('a', 0.4, 0.6);
   const phone: HangingItem = { ...bell('phone', 0.6, 0.6), ornament: 'pizza' } as HangingItem;
@@ -487,46 +432,66 @@ describe('a tree that was saved on another device meanwhile', () => {
   it('is not overwritten: both are kept', async () => {
     const app = await begin();
     await app.user.click(app.save());
-    await waitFor(() => expect(path()).toBe('/'));
+    await waitFor(() => expect(app.server.callsTo(PUT)).toHaveLength(1));
     expect(app.server.callsTo(PUT).map((c) => c.body)).toEqual([{ ...treeWith(a, phone), star: 'red-star' }]);
   });
 
+  it('is joined when hers arrives later, and home shows both', async () => {
+    const app = await begin();
+    app.server.script['GET /api/state'] = [offline(), offline(), offline()];
+    await app.user.click(app.save());
+    await waitFor(() => expect(path()).toBe('/'));
+    expect(app.server.callsTo(PUT)).toEqual([]);
+    app.server.script['GET /api/state'] = [];
+    act(() => void window.dispatchEvent(new Event('online')));
+    await waitFor(() => expect(app.server.tree).toEqual({ ...treeWith(a, phone), star: 'red-star' }));
+    await skipQuiz(app);
+    await waitFor(() => expect(screen.getByTestId('scene-tree').querySelector('image[href*="pizza"]')).toBeInTheDocument());
+  });
+
+  it('a waiting tree that is refused while the game is open is no other device\'s base', async () => {
+    const angel: HangingItem = { ...bell('angel', 0.5, 0.6), ornament: 'angel' } as HangingItem;
+    const app = setupTestApp((server) => {
+      server.tree = treeWith(a);
+      server.script[PUT] = [offline(), offline(), offline()];
+    });
+    localStorage.setItem(OUTBOX_KEY, JSON.stringify({ v: 1, entries: [{ id: 'w', kind: 'tree', base: treeWith(a), value: treeWith(a, angel) }] }));
+    app.open('/game/tree');
+    await screen.findByRole('region', { name: 'Ornament box' });
+    await act(async () => {});
+    const hanging = () => within(screen.getByRole('group', { name: 'On the tree' })).queryAllByRole('button').map((b) => b.getAttribute('aria-label'));
+    expect(hanging()).toEqual(['large bell', 'large angel']);
+    await app.user.click(screen.getByRole('tab', { name: 'Star' }));
+    await app.user.click(screen.getByRole('radio', { name: 'red star' }));
+    // Refused (an old version's tree): dropped while she plays on.
+    app.server.script[PUT] = [errorAnswer(400, 'unknown_item')];
+    act(() => void window.dispatchEvent(new Event('online')));
+    await waitFor(() => expect(localStorage.getItem(OUTBOX_KEY)).toBeNull());
+    expect(hanging()).toEqual(['large bell', 'large angel']);
+    await app.user.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(app.server.tree.star).toBe('red-star'));
+    // She still had the angel when she saved: it stays.
+    expect(app.server.tree).toEqual({ ...treeWith(a, angel), star: 'red-star' });
+  });
+
   it('a lost answer does not count as another device', async () => {
-    const app = await open(treeWith(a), (server) => (server.script[PUT] = ['lost answer']));
+    const app = await open(treeWith(a), (server) => (server.script[PUT] = ['lost answer', offline()]));
     await app.tab('Ornaments');
     await app.user.click(app.tile('pizza'));
     await app.user.click(app.save());
-    await waitFor(() => expect(app.toast()).toHaveTextContent('No internet.'));
-    expect(app.server.tree.hanging).toHaveLength(2);
-    // Taken off again before she tries once more: it must not come back from the server.
+    await waitFor(() => expect(app.server.tree.hanging).toHaveLength(2));
+    // Taken off again in a new save before the first one is known to have arrived: it must not come back.
+    await skipQuiz(app);
+    await app.tap('Decorate the tree');
+    await act(() => vi.advanceTimersByTimeAsync(700));
+    await screen.findByRole('region', { name: 'Ornament box' });
     fireEvent.keyDown(screen.getByRole('button', { name: 'large pizza' }), { key: 'Enter' });
     await app.tap('Remove');
     await app.tab('Star');
     await app.choose('Star', 'red star');
-    await app.tap(/Try again/);
-    await waitFor(() => expect(path()).toBe('/'));
-    expect(app.server.tree).toEqual({ ...treeWith(a), star: 'red-star' });
-  });
-
-  it('"Don\'t save" after a failed save leaves the other device\'s tree', async () => {
-    const app = await begin({ [PUT]: ['lost answer'] });
     await app.user.click(app.save());
-    await waitFor(() => expect(app.toast()).toHaveTextContent('No internet.'));
-    expect(app.hanging()).toEqual(['large bell', 'large pizza']);
-    await app.tap('Home');
-    await app.tapIn('Keep your changes?', "Don't save");
-    await waitFor(() => expect(app.server.tree).toEqual(treeWith(a, phone)));
-  });
-
-  it('nothing is sent when it cannot be looked up', async () => {
-    const app = await begin();
-    app.server.script['GET /api/state'] = [offline()];
-    await app.user.click(app.save());
-    await waitFor(() => expect(app.toast()).toHaveTextContent('No internet.'));
-    expect(app.server.callsTo(PUT)).toEqual([]);
-    await app.tap(/Try again/);
-    await waitFor(() => expect(path()).toBe('/'));
-    expect(app.server.tree).toEqual({ ...treeWith(a, phone), star: 'red-star' });
+    act(() => void window.dispatchEvent(new Event('online')));
+    await waitFor(() => expect(app.server.tree).toEqual({ ...treeWith(a), star: 'red-star' }));
   });
 });
 
@@ -549,16 +514,5 @@ describe('the reminder of an activity that is not saved yet', () => {
     await app.user.click(screen.getByRole('button', { name: 'Save' }));
     await waitFor(() => expect(path()).toBe('/'));
     expect(app.toast()).toHaveTextContent('Not saved yet.');
-  });
-
-  it('comes back after a message of the game has taken its place', async () => {
-    const app = await openPending({ [PUT]: [offline()] });
-    await app.user.click(screen.getByRole('button', { name: 'dots' }));
-    await app.tap('Done');
-    await app.user.click(screen.getByRole('button', { name: 'Save' }));
-    await waitFor(() => expect(app.toast()).toHaveTextContent('No internet.'));
-    await app.tap('Home');
-    await app.tapIn('Keep your changes?', "Don't save");
-    await waitFor(() => expect(app.toast()).toHaveTextContent('Not saved yet.'));
   });
 });

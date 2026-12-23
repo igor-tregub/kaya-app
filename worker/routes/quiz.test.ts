@@ -68,3 +68,35 @@ it('never changes the balance', async () => {
   await complete(TODAY);
   expect((await state()).balance).toBe(balance);
 });
+
+describe('the time of an answer', () => {
+  const NOON = Date.parse(`${TODAY}T12:00:00Z`);
+  const at = (wordId: string, time: number, correct = true) =>
+    api('/api/quiz/answers', jsonBody('POST', { wordId, correct, at: time }));
+
+  it('is the one she answered at, when it was sent later', async () => {
+    const earlier = NOON - 3_600_000;
+    await at('dog', earlier - 2);
+    await at('dog', earlier - 1);
+    expect(await json<WordProgress>(await at('dog', earlier))).toMatchObject({ streak: 3, masteredAt: earlier });
+  });
+
+  it('is never later than the server', async () => {
+    await at('cat', NOON - 2);
+    await at('cat', NOON - 1);
+    expect(await json<WordProgress>(await at('cat', NOON + 3_600_000))).toMatchObject({ masteredAt: NOON });
+  });
+
+  it('counts the same answer sent twice once', async () => {
+    await at('dog', NOON - 10);
+    await at('dog', NOON - 10);
+    expect(await progress()).toMatchObject([{ wordId: 'dog', correctCount: 1, streak: 1 }]);
+    await at('dog', NOON - 5, false);
+    expect(await progress()).toMatchObject([{ wordId: 'dog', correctCount: 1, wrongCount: 1 }]);
+  });
+
+  it('is refused when it is not a time', async () => {
+    expect((await at('dog', -1)).status).toBe(400);
+    expect((await api('/api/quiz/answers', jsonBody('POST', { wordId: 'dog', correct: true, at: 'noon' }))).status).toBe(400);
+  });
+});

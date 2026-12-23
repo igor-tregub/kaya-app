@@ -4,7 +4,10 @@ import { clothes } from '../../../shared/catalog';
 import { type Character, STARTER_OUTFIT } from '../../../shared/character';
 import { speak } from '../../lib/speech';
 import { path, setupTestApp, tearDownTestApp } from '../father/testApp';
-import { offline, type TestServer } from '../father/testServer';
+import { errorAnswer, offline, type TestServer } from '../father/testServer';
+import { OUTBOX_KEY } from '../../outbox/outbox';
+import { resetSignInRequired } from '../../lib/api';
+import { cleanup } from '@testing-library/react';
 
 vi.mock('../../lib/speech', () => ({ speak: vi.fn(), stopSpeaking: vi.fn(), prepareToSpeak: vi.fn() }));
 afterEach(tearDownTestApp);
@@ -17,6 +20,22 @@ const worn = () =>
   [...screen.getByTestId('scene-doll').querySelectorAll('image[href*="/clothes/"]')].map((i) => i.getAttribute('href')!.replace('/art/clothes/', '').replace('.svg', ''));
 const onDoll = (what: string) => screen.getByTestId('scene-doll').querySelector(`image[href$="/${what}.svg"]`)!;
 const loadDoll = () => [...screen.getByTestId('scene-doll').querySelectorAll('image')].forEach((i) => fireEvent.load(i));
+
+/** Memory is gone, only localStorage stays. */
+function reopen(app: ReturnType<typeof setupTestApp>) {
+  cleanup();
+  resetSignInRequired();
+  app.open();
+}
+/** Dad skips the bonus quiz, so that home is there. */
+async function skipQuiz(app: ReturnType<typeof setupTestApp>) {
+  if (!(await screen.findAllByTestId(/quiz-sign-text|scene-doll/)).some((e) => e.dataset.testid === 'quiz-sign-text')) return;
+  await app.tap('Dad');
+  await app.typePin('1234');
+  await app.tap('Skip quiz');
+  await app.tap('Done');
+  await screen.findByRole('button', { name: 'Add activity' });
+}
 
 async function open(character: Character = STARTER_OUTFIT, prepare: (server: TestServer) => void = () => {}) {
   const app = setupTestApp((server) => {
@@ -35,7 +54,6 @@ async function open(character: Character = STARTER_OUTFIT, prepare: (server: Tes
       loadDoll();
     },
     save: () => screen.getByRole('button', { name: 'Save' }),
-    noInternet: () => waitFor(() => expect(app.toast()).toHaveTextContent('No internet.')),
   };
 }
 
@@ -125,40 +143,99 @@ describe('dressing', () => {
 });
 
 describe('saving', () => {
-  it('sends everything she wears once, shows it at home, then comes the bonus quiz', async () => {
+  it('goes home at once, shows it there, sends it once, then comes the bonus quiz', async () => {
     const app = await open(STARTER_OUTFIT, (server) => (server.script[PUT] = ['hold']));
     await app.wear('crown');
-    fireEvent.click(app.save());
-    fireEvent.click(app.save());
+    const save = app.save();
+    fireEvent.click(save);
+    fireEvent.click(save);
+    await waitFor(() => expect(path()).toBe('/'));
+    expect(await screen.findByText('Saved! 👗')).toBeInTheDocument();
+    expect(JSON.parse(localStorage.getItem('kaya.bonusQuiz')!)).toMatchObject({ lit: 0 });
+    expect(localStorage.getItem('kaya.characterDraft')).toBeNull();
     await waitFor(() => expect(app.server.callsTo(PUT)).toHaveLength(1));
     act(() => app.server.release());
-    await waitFor(() => expect(path()).toBe('/'));
+    await waitFor(() => expect(localStorage.getItem(OUTBOX_KEY)).toBeNull());
     expect(app.server.callsTo(PUT).map((c) => c.body)).toEqual([{ ...STARTER_OUTFIT, hat: 'crown' }]);
+    await skipQuiz(app);
     expect(worn()).toEqual(['dress/winter-coat', 'shoes/fluffy-boots', 'hat/crown']);
-    expect(screen.getByRole('status')).toHaveTextContent('Saved! 👗');
-    expect(localStorage.getItem('kaya.characterDraft')).toBeNull();
-    expect(JSON.parse(localStorage.getItem('kaya.bonusQuiz')!)).toMatchObject({ lit: 0 });
   });
 
   it('with nothing on, home shows nothing on', async () => {
     const app = await open({ ...NOTHING, hat: 'crown' });
     await app.wear('no hat');
     await app.user.click(app.save());
-    await waitFor(() => expect(path()).toBe('/'));
-    expect(app.server.character).toEqual(NOTHING);
+    await waitFor(() => expect(app.server.character).toEqual(NOTHING));
+    await skipQuiz(app);
     expect(worn()).toEqual([]);
   });
 
-  it('without internet she stays dressed, and "Try again" saves', async () => {
-    const app = await open(STARTER_OUTFIT, (server) => (server.script[PUT] = [offline()]));
+  it('without internet it is saved all the same, and arrives when the internet is back', async () => {
+    const app = await open(STARTER_OUTFIT, (server) => (server.script[PUT] = [offline(), offline()]));
     await app.wear('crown');
     await app.user.click(app.save());
-    await app.noInternet();
-    expect(path()).toBe('/game/character');
-    expect(worn()).toContain('hat/crown');
-    await app.tap(/Try again/);
     await waitFor(() => expect(path()).toBe('/'));
-    expect(app.server.character.hat).toBe('crown');
+    expect(await screen.findByText('Saved! 👗')).toBeInTheDocument();
+    expect(screen.queryByText('No internet.')).not.toBeInTheDocument();
+    expect(app.server.character.hat).toBe('santa-hat');
+    // Closed and opened again, still without internet.
+    reopen(app);
+    await skipQuiz(app);
+    await waitFor(() => expect(worn()).toContain('hat/crown'));
+    await app.user.click(within(screen.getByRole('navigation', { name: 'Games' })).getByRole('button', { name: 'Dress up' }));
+    await screen.findByRole('region', { name: 'Wardrobe' });
+    expect(app.choice('crown')).toBeChecked();
+    act(() => void window.dispatchEvent(new Event('online')));
+    await waitFor(() => expect(app.server.character.hat).toBe('crown'));
+    expect(app.server.callsTo(PUT).filter((c) => (c.body as Character).hat === 'crown')).toHaveLength(3);
+  });
+
+  it('sends only the newest of several saves without internet', async () => {
+    const app = await open(STARTER_OUTFIT, (server) => (server.script[PUT] = [offline()]));
+    for (const hat of ['crown', 'party hat']) {
+      if (path() === '/') {
+        await skipQuiz(app);
+        await app.user.click(within(screen.getByRole('navigation', { name: 'Games' })).getByRole('button', { name: 'Dress up' }));
+        await screen.findByRole('region', { name: 'Wardrobe' });
+      }
+      await app.wear(hat);
+      await app.user.click(app.save());
+      await waitFor(() => expect(path()).toBe('/'));
+    }
+    act(() => void window.dispatchEvent(new Event('online')));
+    await waitFor(() => expect(localStorage.getItem(OUTBOX_KEY)).toBeNull());
+    expect(app.server.character.hat).toBe('party-hat');
+    expect(app.server.callsTo(PUT).slice(1).map((c) => (c.body as Character).hat)).toEqual(['party-hat']);
+  });
+
+  it('a server error keeps it for later; a refusal drops it, and home shows the saved one', async () => {
+    const app = await open(STARTER_OUTFIT, (server) => (server.script[PUT] = [errorAnswer(503, 'unknown')]));
+    await app.wear('crown');
+    await app.user.click(app.save());
+    await waitFor(() => expect(app.server.callsTo(PUT)).toHaveLength(1));
+    expect(localStorage.getItem(OUTBOX_KEY)).not.toBeNull();
+    act(() => void window.dispatchEvent(new Event('online')));
+    await waitFor(() => expect(app.server.character.hat).toBe('crown'));
+
+    app.server.script[PUT] = [errorAnswer(400, 'unknown_item')];
+    await skipQuiz(app);
+    await app.user.click(within(screen.getByRole('navigation', { name: 'Games' })).getByRole('button', { name: 'Dress up' }));
+    await screen.findByRole('region', { name: 'Wardrobe' });
+    await app.wear('party hat');
+    await app.user.click(app.save());
+    await waitFor(() => expect(localStorage.getItem(OUTBOX_KEY)).toBeNull());
+    await skipQuiz(app);
+    await waitFor(() => expect(worn()).toContain('hat/crown'));
+  });
+
+  it('waits while the login has expired, and arrives after signing in', async () => {
+    const app = await open(STARTER_OUTFIT, (server) => (server.script[PUT] = [errorAnswer(401, 'unknown')]));
+    await app.wear('crown');
+    await app.user.click(app.save());
+    expect(await screen.findByText(/Ask Dad to sign in/)).toBeInTheDocument();
+    expect(localStorage.getItem(OUTBOX_KEY)).not.toBeNull();
+    reopen(app);
+    await waitFor(() => expect(app.server.character.hat).toBe('crown'));
   });
 
   it('a thing this version does not know is left out, and the rest can be saved', async () => {
@@ -168,8 +245,7 @@ describe('saving', () => {
     await app.tab('Shoes');
     await app.wear('sandals');
     await app.user.click(app.save());
-    await waitFor(() => expect(path()).toBe('/'));
-    expect(app.server.character).toEqual({ ...STARTER_OUTFIT, hat: null, shoes: 'sandals' });
+    await waitFor(() => expect(app.server.character).toEqual({ ...STARTER_OUTFIT, hat: null, shoes: 'sandals' }));
   });
 });
 
@@ -190,44 +266,6 @@ describe('leaving', () => {
     expect(path()).toBe('/');
   });
 
-  it('"Don\'t save" after a lost answer brings the old clothes back on the server', async () => {
-    const app = await open(STARTER_OUTFIT, (server) => (server.script[PUT] = ['lost answer']));
-    await app.wear('crown');
-    await app.user.click(app.save());
-    await app.noInternet();
-    expect(app.server.character.hat).toBe('crown');
-    await app.tap('Home');
-    await app.tapIn('Keep your changes?', "Don't save");
-    await waitFor(() => expect(app.server.character).toEqual(STARTER_OUTFIT));
-    await waitFor(() => expect(localStorage.getItem('kaya.characterRestore')).toBeNull());
-    expect(app.server.callsTo('PUT /api/tree')).toEqual([]);
-  });
-
-  it('the old clothes are still brought back when the tree is saved before a fresh state has come', async () => {
-    const app = await open(STARTER_OUTFIT, (server) => (server.script[PUT] = ['lost answer']));
-    await app.wear('crown');
-    await app.user.click(app.save());
-    await app.noInternet();
-    app.server.script['GET /api/state'] = Array.from({ length: 20 }, offline);
-    await app.tap('Home');
-    await app.tapIn('Keep your changes?', "Don't save");
-    await act(() => vi.advanceTimersByTimeAsync(5000));
-    await app.tap('Tree');
-    await screen.findByRole('region', { name: 'Ornament box' });
-    await act(() => vi.advanceTimersByTimeAsync(5000));
-    await app.tab('Star');
-    await app.user.click(app.choice('red star'));
-    // The tree game looks up the newest tree before it saves; the state after that is the one that takes long.
-    const lookedUp = app.server.handle({ method: 'GET', path: '/api/state', body: undefined, token: null });
-    app.server.script['GET /api/state'] = [lookedUp, 'hold'];
-    await app.user.click(app.save());
-    await waitFor(() => expect(app.server.tree.star).toBe('red-star'));
-    await act(() => vi.advanceTimersByTimeAsync(500));
-    act(() => app.server.release());
-    await waitFor(() => expect(app.server.character).toEqual(STARTER_OUTFIT));
-    expect(app.server.tree.star).toBe('red-star');
-  });
-
   it('unsaved clothes are on again after the app was closed', async () => {
     const app = setupTestApp();
     localStorage.setItem('kaya.characterDraft', JSON.stringify({ base: STARTER_OUTFIT, sent: [], character: { ...STARTER_OUTFIT, hat: 'crown' } }));
@@ -235,5 +273,18 @@ describe('leaving', () => {
     await screen.findByRole('region', { name: 'Wardrobe' });
     expect(worn()).toContain('hat/crown');
     expect(screen.getByRole('button', { name: 'Save' })).toBeEnabled();
+  });
+
+  it('a draft of the version before, with its list of sent ones, still opens', async () => {
+    const app = setupTestApp((server) => (server.character = { ...STARTER_OUTFIT, hat: 'crown' }));
+    localStorage.setItem(
+      'kaya.characterDraft',
+      JSON.stringify({ base: STARTER_OUTFIT, sent: [{ ...STARTER_OUTFIT, hat: 'crown' }], character: { ...STARTER_OUTFIT, hat: 'party-hat' } }),
+    );
+    localStorage.setItem('kaya.characterRestore', JSON.stringify({ character: STARTER_OUTFIT, sent: [], at: 1 }));
+    app.open('/game/character');
+    await screen.findByRole('region', { name: 'Wardrobe' });
+    expect(worn()).toContain('hat/party-hat');
+    expect(localStorage.getItem('kaya.characterRestore')).toBeNull();
   });
 });

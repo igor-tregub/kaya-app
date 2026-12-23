@@ -3,13 +3,13 @@ import { useEffect, useState, useSyncExternalStore } from 'react';
 import { BrowserRouter } from 'react-router';
 import { applyTheme } from '../design-system/tokens/tokens';
 import { FatherProvider } from './features/father/FatherProvider';
-import { GameRestorer } from './features/games/GameRestorer';
 import { QuizProvider } from './features/quiz/QuizProvider';
 import { PendingSaveProvider } from './features/record/PendingSaveProvider';
 import { SignInScreen } from './features/signin/SignInScreen';
 import { getSignInRequired, subscribeSignInRequired } from './lib/api';
 import { createQueryClient } from './lib/queryClient';
 import { ToastProvider } from './components/Toast';
+import { OutboxProvider } from './outbox/OutboxProvider';
 import { AppRoutes } from './routes';
 import { ErrorBoundary, loadHome } from './features/shell/ErrorBoundary';
 import { AppUpdater } from './pwa/AppUpdater';
@@ -39,17 +39,18 @@ function AppContent({ updates }: { updates?: Updates }) {
     <QueryClientProvider client={client}>
       <ToastProvider>
         <StateRefresher />
-        <GameRestorer />
-        <PendingSaveProvider>
-          <QuizProvider>
-            <BrowserRouter>
-              <FatherProvider>
-                {updates && <AppUpdater updates={updates} />}
-                <AppRoutes />
-              </FatherProvider>
-            </BrowserRouter>
-          </QuizProvider>
-        </PendingSaveProvider>
+        <OutboxProvider>
+          <PendingSaveProvider>
+            <QuizProvider>
+              <BrowserRouter>
+                <FatherProvider>
+                  {updates && <AppUpdater updates={updates} />}
+                  <AppRoutes />
+                </FatherProvider>
+              </BrowserRouter>
+            </QuizProvider>
+          </PendingSaveProvider>
+        </OutboxProvider>
       </ToastProvider>
     </QueryClientProvider>
   );

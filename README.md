@@ -4,7 +4,8 @@ A kid-friendly installable web app (main device: iPad) where a child records
 activities as points toward a present goal, and where a father manages goals,
 points and records behind a PIN. She learns English words in a picture quiz,
 decorates a Christmas tree and dresses up a doll. It opens and plays without
-internet; only saving needs a connection.
+internet, and keeps the doll, the tree and quiz answers until it is back online;
+only saving an activity needs a connection.
 
 **Status:** released in December 2026 and tested on a real iPad.
 

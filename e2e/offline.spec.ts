@@ -1,7 +1,8 @@
 import { type APIRequestContext, expect, test } from '@playwright/test';
 import { toIsoDate } from '../shared/dates';
+import type { WordProgress } from '../shared/quiz';
 import type { AppState } from '../shared/types';
-import { art, button, openGame, recordEnglish } from './kaya';
+import { art, button, openGame, playQuiz, recordEnglish } from './kaya';
 
 const today = () => toIsoDate(new Date());
 
@@ -61,6 +62,38 @@ test('a day without internet', async ({ page, context, request }) => {
   const { recent, balance } = await state();
   expect(recent).toHaveLength(1);
   expect(balance).toBe(2);
+  await playQuiz(page, 3, { afterSave: true });
+
+  // The doll, the tree and her answers are saved on the iPad, and sent when the internet is back.
+  const answered = async () => {
+    const progress = (await (await request.get('/api/quiz/progress')).json()) as WordProgress[];
+    return progress.reduce((sum, word) => sum + word.correctCount + word.wrongCount, 0);
+  };
+  const before = await answered();
+  await context.setOffline(true);
+  await openGame(page, 'Dress up');
+  await page.getByRole('radio', { name: 'crown', exact: true }).tap();
+  await button(page, /Save/).tap();
+  await playQuiz(page, 3, { afterSave: true });
+  await expect(art(page, 'crown')).toBeVisible();
+  await openGame(page, 'Tree');
+  await page.getByRole('tab', { name: 'Ornaments' }).tap();
+  await button(page, 'pizza').tap();
+  await button(page, /Save/).tap();
+  await playQuiz(page, 3, { afterSave: true });
+  await expect(art(page, 'pizza')).toBeVisible();
+  await expect(page.getByText(/No internet|Something went wrong/)).toHaveCount(0);
+
+  await page.reload();
+  await expect(art(page, 'crown')).toBeVisible();
+  await expect(art(page, 'pizza')).toBeVisible();
+  expect((await state()).character.hat).not.toBe('crown');
+
+  await context.setOffline(false);
+  await page.evaluate(() => window.dispatchEvent(new Event('online')));
+  await expect.poll(async () => (await state()).character.hat).toBe('crown');
+  await expect.poll(async () => (await state()).tree.hanging.map((item) => (item.kind === 'ornament' ? item.ornament : item.kind))).toEqual(['pizza']);
+  await expect.poll(answered).toBe(before + 6);
 });
 
 test('the login pages always come from the server', async ({ page }) => {

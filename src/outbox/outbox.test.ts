@@ -136,7 +136,7 @@ it('leaves out what it cannot read', () => {
           base: tree(null),
           value: { star: 'not-a-star' },
         },
-        { id: '2', kind: 'character', value: { hat: 'no-such-hat' } },
+        { id: '2', kind: 'character', value: { hat: 42 } },
         { id: '3', kind: 'answer', wordId: 'a', correct: 'yes', at: 1 },
         { id: '4', kind: 'answer', wordId: 'b', correct: true, at: 2 },
       ],
@@ -169,4 +169,49 @@ it('tells its listeners about every change', async () => {
   outbox.add({ kind: 'character', value: CROWN });
   expect(listener).toHaveBeenCalled();
   expect(outbox.version()).not.toBe(before);
+});
+
+it('keeps what another window of the app has added meanwhile', async () => {
+  const a = setup(offline).outbox;
+  const b = setup(offline).outbox;
+  a.add({ kind: 'character', value: CROWN });
+  b.add({ kind: 'answer', wordId: 'dog', correct: true, at: 1 });
+  a.add({ kind: 'answer', wordId: 'cat', correct: true, at: 2 });
+  await Promise.all([a.flush(), b.flush()]);
+  const again = setup();
+  expect(again.outbox.waiting('character')).toEqual(CROWN);
+  expect(again.outbox.answers().map((e) => e.wordId)).toEqual(['dog', 'cat']);
+  await again.outbox.flush();
+  expect(again.sent.map((e) => e.kind)).toEqual(['character', 'answer', 'answer']);
+});
+
+it('does not send again what another window has sent meanwhile', async () => {
+  const a = setup(offline).outbox;
+  a.add({ kind: 'answer', wordId: 'dog', correct: true, at: 1 });
+  await a.flush();
+  const b = setup();
+  await b.outbox.flush();
+  const online = setup();
+  await online.outbox.flush();
+  expect(b.sent).toHaveLength(1);
+  expect(online.sent).toHaveLength(0);
+  expect(a.answers()).toEqual([]);
+});
+
+it('keeps a save that holds an item this version does not know, without that item', () => {
+  const robot = { uid: 'r', kind: 'ornament', ornament: 'robot', size: 'large', x: 0.5, y: 0.6 };
+  const withRobot = { ...EMPTY_TREE, hanging: [robot] };
+  localStorage.setItem(
+    OUTBOX_KEY,
+    JSON.stringify({
+      v: 1,
+      entries: [
+        { id: '1', kind: 'tree', base: withRobot, value: { ...withRobot, star: 'comet-star' } },
+        { id: '2', kind: 'character', value: { ...CROWN, glasses: 'glasses-of-tomorrow' } },
+      ],
+    }),
+  );
+  const { outbox } = setup();
+  expect(outbox.waiting('tree')).toEqual(tree('comet-star'));
+  expect(outbox.waiting('character')).toEqual(CROWN);
 });

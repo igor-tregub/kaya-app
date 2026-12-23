@@ -1,6 +1,6 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { type ReactNode, useEffect, useState, useSyncExternalStore } from 'react';
-import { createOutbox, type OutboxEntry } from './outbox';
+import { createOutbox, OUTBOX_KEY, type OutboxEntry } from './outbox';
 import { OutboxContext } from './outboxContext';
 import { sendEntry } from './sendEntry';
 
@@ -28,10 +28,15 @@ export function OutboxProvider({
     const onVisible = () => {
       if (document.visibilityState !== 'hidden') flush();
     };
+    const onStorage = (event: StorageEvent) => {
+      if (event.key === OUTBOX_KEY) outbox.refresh();
+    };
     flush();
+    window.addEventListener('storage', onStorage);
     window.addEventListener('online', flush);
     document.addEventListener('visibilitychange', onVisible);
     return () => {
+      window.removeEventListener('storage', onStorage);
       window.removeEventListener('online', flush);
       document.removeEventListener('visibilitychange', onVisible);
     };

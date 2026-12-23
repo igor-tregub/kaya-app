@@ -1,4 +1,6 @@
+import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useMemo, useRef, useState } from 'react';
+import type { AppState } from '../../../shared/types';
 import { useNavigate } from 'react-router';
 import { useToast } from '../../components/toast-context';
 import { prepareToSpeak } from '../../lib/speech';
@@ -24,6 +26,7 @@ export function useGameSave<G extends SavedGame>({ game, saved, known, savedMess
   const navigate = useNavigate();
   const toast = useToast();
   const outbox = useOutbox();
+  const client = useQueryClient();
   const { afterSave } = useQuizGate();
   const draft = useMemo(() => gameDraft(game), [game]);
 
@@ -60,8 +63,12 @@ export function useGameSave<G extends SavedGame>({ game, saved, known, savedMess
     prepareToSpeak();
     busy.current = true;
     setSaving(true);
-    if (game === 'tree') outbox.add({ kind: 'tree', base: base as Saved<'tree'>, value: value as Saved<'tree'> });
-    else outbox.add({ kind: 'character', value: value as Saved<'character'> });
+    if (game === 'tree') {
+      // The tree is joined with the server's later, from the one the server last had: the game may have opened on a
+      // waiting tree of hers that never got there. (A waiting tree's own base is kept by the outbox.)
+      const server = client.getQueryData<AppState>(['state'])?.tree ?? (base as Saved<'tree'>);
+      outbox.add({ kind: 'tree', base: server, value: value as Saved<'tree'> });
+    } else outbox.add({ kind: 'character', value: value as Saved<'character'> });
     draft.clear();
     // Before the way home, so that the quiz is there at once.
     afterSave();

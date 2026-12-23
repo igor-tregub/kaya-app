@@ -1,9 +1,11 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, render } from '@testing-library/react';
+import { useSyncExternalStore } from 'react';
 import { afterEach, beforeEach, vi } from 'vitest';
 import { OfflineError } from '../lib/api';
 import { OUTBOX_KEY } from './outbox';
 import { OUTBOX_RETRY_MS, OutboxProvider } from './OutboxProvider';
+import { useOutbox } from './outboxContext';
 
 const answer = { id: 'x', kind: 'answer', wordId: 'dog', correct: true, at: 1 };
 let online = false;
@@ -70,4 +72,27 @@ it('runs no timer when nothing waits', async () => {
   open(false);
   await settle();
   expect(vi.getTimerCount()).toBe(0);
+});
+
+it('shows what another window has added', async () => {
+  online = false;
+  let seen = 0;
+  function Count() {
+    const outbox = useOutbox();
+    useSyncExternalStore(outbox.subscribe, outbox.version);
+    seen = outbox.count();
+    return null;
+  }
+  render(
+    <QueryClientProvider client={new QueryClient()}>
+      <OutboxProvider send={send}>
+        <Count />
+      </OutboxProvider>
+    </QueryClientProvider>,
+  );
+  await settle();
+  expect(seen).toBe(0);
+  localStorage.setItem(OUTBOX_KEY, JSON.stringify({ v: 1, entries: [answer] }));
+  act(() => void window.dispatchEvent(new StorageEvent('storage', { key: OUTBOX_KEY })));
+  expect(seen).toBe(1);
 });

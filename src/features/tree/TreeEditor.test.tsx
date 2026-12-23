@@ -355,8 +355,7 @@ describe('saving', () => {
     await app.tab('Star');
     await app.choose('Star', 'gold star');
     await app.user.click(app.save());
-    await waitFor(() => expect(path()).toBe('/'));
-    expect(app.server.tree.hanging.map((i) => i.uid)).toEqual(['a']);
+    await waitFor(() => expect(app.server.tree.hanging.map((i) => i.uid)).toEqual(['a']));
   });
 });
 
@@ -448,6 +447,31 @@ describe('a tree that was saved on another device meanwhile', () => {
     await waitFor(() => expect(app.server.tree).toEqual({ ...treeWith(a, phone), star: 'red-star' }));
     await skipQuiz(app);
     await waitFor(() => expect(screen.getByTestId('scene-tree').querySelector('image[href*="pizza"]')).toBeInTheDocument());
+  });
+
+  it('a waiting tree that is refused while the game is open is no other device\'s base', async () => {
+    const angel: HangingItem = { ...bell('angel', 0.5, 0.6), ornament: 'angel' } as HangingItem;
+    const app = setupTestApp((server) => {
+      server.tree = treeWith(a);
+      server.script[PUT] = [offline(), offline(), offline()];
+    });
+    localStorage.setItem(OUTBOX_KEY, JSON.stringify({ v: 1, entries: [{ id: 'w', kind: 'tree', base: treeWith(a), value: treeWith(a, angel) }] }));
+    app.open('/game/tree');
+    await screen.findByRole('region', { name: 'Ornament box' });
+    await act(async () => {});
+    const hanging = () => within(screen.getByRole('group', { name: 'On the tree' })).queryAllByRole('button').map((b) => b.getAttribute('aria-label'));
+    expect(hanging()).toEqual(['large bell', 'large angel']);
+    await app.user.click(screen.getByRole('tab', { name: 'Star' }));
+    await app.user.click(screen.getByRole('radio', { name: 'red star' }));
+    // Refused (an old version's tree): dropped while she plays on.
+    app.server.script[PUT] = [errorAnswer(400, 'unknown_item')];
+    act(() => void window.dispatchEvent(new Event('online')));
+    await waitFor(() => expect(localStorage.getItem(OUTBOX_KEY)).toBeNull());
+    expect(hanging()).toEqual(['large bell', 'large angel']);
+    await app.user.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(app.server.tree.star).toBe('red-star'));
+    // She still had the angel when she saved: it stays.
+    expect(app.server.tree).toEqual({ ...treeWith(a, angel), star: 'red-star' });
   });
 
   it('a lost answer does not count as another device', async () => {

@@ -150,7 +150,7 @@ describe('saving', () => {
     fireEvent.click(save);
     fireEvent.click(save);
     await waitFor(() => expect(path()).toBe('/'));
-    expect(screen.getByRole('status')).toHaveTextContent('Saved! 👗');
+    expect(await screen.findByText('Saved! 👗')).toBeInTheDocument();
     expect(JSON.parse(localStorage.getItem('kaya.bonusQuiz')!)).toMatchObject({ lit: 0 });
     expect(localStorage.getItem('kaya.characterDraft')).toBeNull();
     await waitFor(() => expect(app.server.callsTo(PUT)).toHaveLength(1));
@@ -175,7 +175,7 @@ describe('saving', () => {
     await app.wear('crown');
     await app.user.click(app.save());
     await waitFor(() => expect(path()).toBe('/'));
-    expect(screen.getByRole('status')).toHaveTextContent('Saved! 👗');
+    expect(await screen.findByText('Saved! 👗')).toBeInTheDocument();
     expect(screen.queryByText('No internet.')).not.toBeInTheDocument();
     expect(app.server.character.hat).toBe('santa-hat');
     // Closed and opened again, still without internet.

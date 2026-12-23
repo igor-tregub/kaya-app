@@ -1,5 +1,5 @@
-import { type Character, validateCharacter } from '../../shared/character';
-import { type Tree, validateTree } from '../../shared/tree';
+import { type Character, knownCharacter, validateCharacter } from '../../shared/character';
+import { knownTree, type Tree, validateTree } from '../../shared/tree';
 import { ApiError } from '../lib/api';
 
 export const OUTBOX_KEY = 'kaya.outbox';
@@ -26,13 +26,25 @@ type Waiting = { character: Character; tree: Tree };
 export type Outbox = ReturnType<typeof createOutbox>;
 
 const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null;
+// Stored entries are read again and again (another window may have changed them). An item this version doesn't know,
+// from a newer or older version, must not cost the whole save: it is left out of what is sent, and kept in a base,
+// which is only compared with the server's tree.
 const character = (value: unknown) => {
   const result = validateCharacter(value);
-  return result.ok ? result.character : null;
+  if (result.ok) return result.character;
+  return result.error === 'unknown_item' ? knownCharacter(value as Character) : null;
 };
+const isTreeShaped = (value: unknown): value is Tree =>
+  isRecord(value) && Array.isArray(value.hanging) && Array.isArray(value.tinsel) && Array.isArray(value.garland);
 const tree = (value: unknown) => {
   const result = validateTree(value);
-  return result.ok ? result.tree : null;
+  if (result.ok) return result.tree;
+  return result.error === 'unknown_item' && isTreeShaped(value) ? knownTree(value) : null;
+};
+const baseTree = (value: unknown) => {
+  const result = validateTree(value);
+  if (result.ok) return result.tree;
+  return result.error === 'unknown_item' && isTreeShaped(value) ? value : null;
 };
 
 /** One stored entry, checked by hand; null if anything about it is wrong. */
@@ -44,9 +56,9 @@ function readEntry(value: unknown): OutboxEntry | null {
     return doll && { id, kind: 'character', value: doll };
   }
   if (value.kind === 'tree') {
-    const base = tree(value.base);
+    const base = baseTree(value.base);
     const mine = tree(value.value);
-    const tried = Array.isArray(value.tried) ? value.tried.map(tree).filter((one) => one !== null) : [];
+    const tried = Array.isArray(value.tried) ? value.tried.map(baseTree).filter((one) => one !== null) : [];
     return base && mine && { id, kind: 'tree', base, value: mine, tried };
   }
   if (value.kind === 'answer') {
@@ -57,10 +69,16 @@ function readEntry(value: unknown): OutboxEntry | null {
   return null;
 }
 
-// Storage can be blocked, full or hold anything. Without it the outbox lives in memory, as long as the app runs.
-function readStored(): OutboxEntry[] {
+// Storage can be blocked, full or hold anything. Without it (null) the outbox lives in memory, as long as the app runs.
+function readStored(): OutboxEntry[] | null {
+  let text: string | null;
   try {
-    const stored = JSON.parse(localStorage.getItem(OUTBOX_KEY) ?? 'null') as unknown;
+    text = localStorage.getItem(OUTBOX_KEY);
+  } catch {
+    return null;
+  }
+  try {
+    const stored = JSON.parse(text ?? 'null') as unknown;
     if (!isRecord(stored) || stored.v !== 1 || !Array.isArray(stored.entries)) return [];
     return stored.entries.map(readEntry).filter((entry) => entry !== null);
   } catch {
@@ -84,7 +102,9 @@ const refused = (error: unknown) => error instanceof ApiError && error.status < 
  * Without internet, with an expired login or a server error, it waits for the next `flush`.
  */
 export function createOutbox({ send }: { send: (entry: OutboxEntry) => Promise<unknown> }) {
-  let entries = readStored();
+  let entries = readStored() ?? [];
+  // Another window of the app may have changed it: storage is the truth, memory only when storage is off.
+  const current = () => (entries = readStored() ?? entries);
   let version = 0;
   let running: Promise<void> | null = null;
   let again = false;
@@ -98,14 +118,14 @@ export function createOutbox({ send }: { send: (entry: OutboxEntry) => Promise<u
   }
 
   async function drain() {
-    while (entries.length > 0) {
+    while (current().length > 0) {
       const entry = entries[0]!;
       try {
         await send(entry);
       } catch (error) {
         if (!refused(error)) return;
       }
-      set(entries.filter((one) => one.id !== entry.id));
+      set(current().filter((one) => one.id !== entry.id));
     }
   }
 
@@ -130,25 +150,31 @@ export function createOutbox({ send }: { send: (entry: OutboxEntry) => Promise<u
       const id = crypto.randomUUID();
       // A newer doll or tree replaces one that waits. If that one is on its way, it is still removed only by its own id,
       // so the newer one is sent after it.
-      const before = entry.kind === 'answer' ? undefined : entries.find((one) => one.kind === entry.kind);
+      const now = current();
+      const before = entry.kind === 'answer' ? undefined : now.find((one) => one.kind === entry.kind);
       if (before?.kind === 'tree' && entry.kind === 'tree') {
         const tried = [...(before.tried ?? []), before.value].slice(-MAX_TRIED);
-        set(entries.map((one) => (one === before ? { ...entry, id, base: before.base, tried } : one)));
+        set(now.map((one) => (one === before ? { ...entry, id, base: before.base, tried } : one)));
       } else if (before) {
-        set(entries.map((one) => (one === before ? ({ ...entry, id } as OutboxEntry) : one)));
+        set(now.map((one) => (one === before ? ({ ...entry, id } as OutboxEntry) : one)));
       } else {
-        set([...entries, { ...entry, id } as OutboxEntry]);
+        set([...now, { ...entry, id } as OutboxEntry]);
       }
       void flush();
     },
     flush,
     /** The newest doll or tree that hasn't arrived yet. */
     waiting<K extends keyof Waiting>(kind: K): Waiting[K] | null {
-      const found = entries.findLast((one) => one.kind === kind);
+      const found = current().findLast((one) => one.kind === kind);
       return found && found.kind !== 'answer' ? (found.value as Waiting[K]) : null;
     },
-    count: () => entries.length,
-    answers: (): AnswerEntry[] => entries.filter((one) => one.kind === 'answer'),
+    count: () => current().length,
+    answers: (): AnswerEntry[] => current().filter((one) => one.kind === 'answer'),
+    /** Another window has changed it: whoever shows what waits looks again. */
+    refresh() {
+      version++;
+      listeners.forEach((listener) => listener());
+    },
     subscribe(listener: () => void) {
       listeners.add(listener);
       return () => void listeners.delete(listener);

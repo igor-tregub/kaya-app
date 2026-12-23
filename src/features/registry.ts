@@ -18,3 +18,5 @@ export const games: GameModule[] = [
 /** Quiz questions after saving an activity, and per day when the daily quiz is due. */
 export const QUIZ_TARGET_AFTER_SAVE = 3;
 export const QUIZ_TARGET_DAILY = 10;
+/** Right answers in a lesson she starts herself with the English button. */
+export const QUIZ_TARGET_OWN = 10;

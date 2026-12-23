@@ -1,7 +1,7 @@
 import { act, cleanup, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, vi } from 'vitest';
 import { resetSignInRequired } from '../../lib/api';
-import { speak } from '../../lib/speech';
+import { prepareToSpeak, speak } from '../../lib/speech';
 import { path, setupTestApp, tearDownTestApp } from '../father/testApp';
 import { offline, type TestServer } from '../father/testServer';
 import { STORAGE_KEY } from '../record/pendingSave';
@@ -551,4 +551,144 @@ it('works without localStorage for as long as the app is open', async () => {
   await saveEnglish(app);
   await asksAtOnce();
   expect(bulbCount()).toBe(3);
+});
+
+describe('her own lesson', () => {
+  const english = () => within(screen.getByRole('navigation', { name: 'Games' })).getByRole('button', { name: 'English' });
+  async function startLesson(app: App) {
+    await home();
+    await app.user.click(english());
+  }
+
+  it('starts at once from the English button, has 10 bulbs, and gives nothing', async () => {
+    const app = setupTestApp();
+    app.open();
+    await home();
+    const recent = screen.getByRole('region', { name: 'Recent activities' }).textContent;
+    const points = screen.getByTestId('goal-sign').textContent;
+    await startLesson(app);
+    await asksAtOnce();
+    expect(prepareToSpeak).toHaveBeenCalled();
+    expect(bulbCount()).toBe(10);
+    await answer(10);
+    expect(signText()).toBe('Great job!');
+    await app.tap(/continue/i);
+    await home();
+    await wait(2000);
+    noQuiz();
+    expect(screen.getByRole('region', { name: 'Recent activities' }).textContent).toBe(recent);
+    expect(screen.getByTestId('goal-sign').textContent).toBe(points);
+    expect(app.server.callsTo(SAVE)).toHaveLength(0);
+    expect(app.server.callsTo(DONE)).toHaveLength(0);
+  });
+
+  it('can be started again and again', async () => {
+    const app = setupTestApp();
+    app.open();
+    for (let i = 0; i < 2; i++) {
+      await startLesson(app);
+      await asksAtOnce();
+      await answer(10);
+      await app.tap(/continue/i);
+    }
+    await home();
+  });
+
+  it('is still there, with its bulbs and Start, after the app was closed', async () => {
+    const app = setupTestApp();
+    app.open();
+    await startLesson(app);
+    await asksAtOnce();
+    await answer(4);
+    reload(app);
+    await quiz();
+    expect([litBulbs(), bulbCount()]).toEqual([4, 10]);
+    await play(app, 6);
+    await app.tap(/continue/i);
+    await home();
+    reload(app);
+    await home();
+    await wait(2000);
+    noQuiz();
+  });
+
+  it('keeps its bulbs when a second tap on English comes', async () => {
+    const app = setupTestApp();
+    app.open();
+    await home();
+    const button = english();
+    await app.user.click(button);
+    await app.user.click(button).catch(() => {});
+    await asksAtOnce();
+    await answer(3);
+    reload(app);
+    await quiz();
+    expect(litBulbs()).toBe(3);
+  });
+
+  it('waits behind the daily quiz of a new day, then comes back with its bulbs', async () => {
+    const app = setupTestApp();
+    vi.setSystemTime(new Date(2026, 11, 11, 23, 59, 30));
+    app.open();
+    await startLesson(app);
+    await asksAtOnce();
+    await answer(2);
+    app.server.needsDailyQuiz = true;
+    await wait(30_000);
+    await waitFor(() => expect(bulbCount()).toBe(10));
+    await waitFor(() => expect(litBulbs()).toBe(0));
+    await play(app, 10);
+    await app.tap(/continue/i);
+    await quiz();
+    expect([litBulbs(), bulbCount()]).toEqual([2, 10]);
+  });
+
+  it('is followed by a bonus round when a save goes through during it', async () => {
+    const app = setupTestApp();
+    localStorage.setItem(
+      STORAGE_KEY,
+      JSON.stringify({ clientId: 'c-1', activityTypeId: 'at-english', date: '2026-12-10', balanceBefore: 0, title: '📚 English' }),
+    );
+    app.open();
+    await startLesson(app);
+    await asksAtOnce();
+    await app.user.click(within(app.toast()).getByRole('button', { name: 'Try again 🔄' }));
+    await app.saved('Saved! ⭐ +2');
+    expect(bulbCount()).toBe(10);
+    await answer(10);
+    await app.tap(/continue/i);
+    await asksAtOnce();
+    expect(bulbCount()).toBe(3);
+  });
+
+  it('ends when Dad skips it', async () => {
+    const app = setupTestApp();
+    app.open();
+    await startLesson(app);
+    await asksAtOnce();
+    await answer(1);
+    await app.tap('Dad');
+    await app.typePin('1234');
+    await app.tap('Skip quiz');
+    await app.tap('Done');
+    await home();
+    reload(app);
+    await home();
+    await wait(2000);
+    noQuiz();
+  });
+
+  it('is tried again with the next tap after it could not load', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    const app = setupTestApp();
+    app.open();
+    crash.now = true;
+    await startLesson(app);
+    await home();
+    await wait(3000);
+    noQuiz();
+    crash.now = false;
+    await app.user.click(english());
+    await asksAtOnce();
+  });
 });

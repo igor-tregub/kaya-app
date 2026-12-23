@@ -55,6 +55,11 @@ test('a first day with Kaya', async ({ page }) => {
   await playQuiz(page, 3, { afterSave: true });
   await expect(art(page, 'pizza')).toBeVisible();
 
+  // Her own lesson: 10 questions, no Start, no points.
+  await button(page.getByRole('navigation', { name: 'Games' }), 'English').tap();
+  await playQuiz(page, 10, { afterSave: true });
+  await expect(page.getByText('2 / 3 ⭐')).toBeVisible();
+
   await page.reload();
   await expect(page.getByText('2 / 3 ⭐')).toBeVisible();
   await expect(art(page, 'crown')).toBeVisible();

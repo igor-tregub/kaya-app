@@ -464,7 +464,7 @@ Frosted-ice panel over the scene for recent activities (3 rows, "Show more" expa
 
 ### 4.22 RoundButton
 
-Big round game button over the scene: 88 px (`--tap-comfort` + ring), fill colour + `--game-outline` + `--game-highlight` + small snow cap, emoji 44 px with a label below on a small ice pill. Variants: menu (ice-blue, 👗 / 🎄), dad (navy, 👨, smaller: 64 px).
+Big round game button over the scene: 88 px (`--tap-comfort` + ring), fill colour + `--game-outline` + `--game-highlight` + small snow cap, emoji 44 px with a label below on a small ice pill. Variants: menu (ice-blue, 👗 / 🎄 / a drawn, lit Christmas bulb for English, like the quiz bulbs, in `--color-reward`), dad (navy, 👨, smaller: 64 px).
 
 ### 4.23 AddActivityPlank
 
@@ -478,7 +478,7 @@ The main button of the home screen: a pine-green plank "+ Add activity" with a s
 
 The Scene (4.19) fills the screen; overlays respect safe areas.
 
-- `wide` (iPad landscape): GoalSign top-centre; FrostCard with recent activities top-left; Dad RoundButton top-right; menu RoundButtons (👗 🎄) bottom-left; AddActivityPlank under the GoalSign. Doll and tree stand in the middle of the clearing.
+- `wide` (iPad landscape): GoalSign top-centre; FrostCard with recent activities top-left; Dad RoundButton top-right; menu RoundButtons (👗 🎄 💡) bottom-left; AddActivityPlank under the GoalSign. Doll and tree stand in the middle of the clearing.
 - `regular` (iPad portrait) and `compact` (phones): GoalSign top, full width minus gutters; Dad button top-right corner; scene cropped around doll and tree; FrostCard hangs under the GoalSign (in portrait the doll stands lower and the card must not cover her); AddActivityPlank under the GoalSign, beside the FrostCard.
 - "Add activity" was moved from the bottom-right corner on 2026-12-15, to be close to the goal and the activities; [style-sample.html](style-sample.html) still shows the old place.
 - Overlays never cover the doll's face or the tree's star (keep-out zones defined in scene coordinates in the art manifest).

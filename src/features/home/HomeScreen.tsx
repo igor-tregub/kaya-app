@@ -2,7 +2,9 @@ import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router';
 import type { AppState } from '../../../shared/types';
 import { Celebration } from '../../components/Celebration';
+import { prepareToSpeak } from '../../lib/speech';
 import { usePageHidden } from '../../lib/usePageHidden';
+import { BulbIcon } from '../quiz/BulbIcon';
 import { DueQuiz } from '../quiz/DueQuiz';
 import { useQuizGate } from '../quiz/QuizProvider';
 import { usePendingSave } from '../record/PendingSaveProvider';
@@ -80,6 +82,12 @@ function HomeView({ state, balance, onDad, onAdd }: { state: AppState; balance: 
   const overlays = useOverlayEdges(signRef, addRef, cardRef);
   const dressUp = () => void navigate('/game/character');
   const decorateTree = () => void navigate('/game/tree');
+  const { startOwn } = useQuizGate();
+  // The first question is spoken after the quiz has loaded, outside this tap: Safari needs a word in the tap itself.
+  const learnEnglish = () => {
+    prepareToSpeak();
+    startOwn();
+  };
 
   return (
     <main className={`${styles.home} ${hidden ? styles.paused : ''}`}>
@@ -101,6 +109,7 @@ function HomeView({ state, balance, onDad, onAdd }: { state: AppState; balance: 
         <nav className={styles.menu} aria-label="Games">
           <RoundButton variant="menu" emoji="👗" label="Dress up" onClick={dressUp} />
           <RoundButton variant="menu" emoji="🎄" label="Tree" onClick={decorateTree} />
+          <RoundButton variant="menu" emoji={<BulbIcon />} label="English" onClick={learnEnglish} />
         </nav>
       </div>
     </main>

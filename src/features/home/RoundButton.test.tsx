@@ -10,3 +10,8 @@ it('is a button named by its visible label', async () => {
   expect(screen.getByText('Tree')).toBeVisible();
   expect(onClick).toHaveBeenCalledTimes(1);
 });
+
+it('draws a picture in place of an emoji', () => {
+  render(<RoundButton variant="menu" emoji={<svg data-testid="bulb" />} label="English" onClick={() => {}} />);
+  expect(screen.getByRole('button', { name: 'English' })).toContainElement(screen.getByTestId('bulb'));
+});

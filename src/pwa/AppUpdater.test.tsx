@@ -114,7 +114,7 @@ it('"Start again" after a crash brings in the version that waits: it may mend it
 it('waits while an activity is being sent', async () => {
   open('/', (server) => (server.script['POST /api/activities'] = ['hold']));
   await app.tap(/add activity/i);
-  await app.tap(/english/i);
+  await app.tapIn('Add activity', 'English');
   await app.tap(/save/i);
   comeBack();
   arrive();

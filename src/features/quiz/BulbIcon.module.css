@@ -1,0 +1,48 @@
+.bulbIcon {
+  width: 80%;
+  height: 80%;
+  overflow: visible;
+}
+
+.wire {
+  fill: none;
+  stroke: var(--game-menu-edge);
+  stroke-width: 3.5;
+  stroke-linecap: round;
+}
+
+.glowCore {
+  stop-color: var(--color-reward);
+  stop-opacity: 0.9;
+}
+
+.glowEdge {
+  stop-color: var(--color-reward);
+  stop-opacity: 0;
+}
+
+.cap {
+  fill: var(--color-text);
+}
+
+.bulbLight {
+  stop-color: var(--game-reward-light);
+}
+
+.bulbFill {
+  stop-color: var(--color-reward);
+}
+
+.bulbEdge {
+  stop-color: var(--color-reward-edge);
+}
+
+.bulb {
+  stroke: var(--color-reward-edge);
+  stroke-width: 2.5;
+}
+
+.shine {
+  fill: var(--color-surface);
+  opacity: 0.85;
+}

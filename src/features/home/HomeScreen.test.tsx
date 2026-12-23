@@ -173,3 +173,11 @@ describe('idle motion while the page is hidden', () => {
     expect(root).not.toHaveClass(styles.paused!);
   });
 });
+
+it('has Dress up, Tree and English in the games menu, in this order', () => {
+  setup();
+  const names = within(screen.getByRole('navigation', { name: 'Games' }))
+    .getAllByRole('button')
+    .map((b) => b.lastChild?.textContent);
+  expect(names).toEqual(['Dress up', 'Tree', 'English']);
+});

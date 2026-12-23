@@ -142,6 +142,7 @@ Father:
     8. The child can't close a quiz before it is finished. Only the father can skip it, in father mode (behind his PIN). Skipping the daily quiz counts for that day;  
     9. An unfinished quiz and its lights are kept when the app is closed or the father steps in (the daily quiz until the end of the day);  
     10. If the quiz can't be loaded, the main screen opens instead. It is tried again when the internet returns, after the next save and on the next day.  
+    11. The child can also start a lesson herself with the English button (a lit Christmas bulb) on the main screen: 10 correct answers, the first question at once, as often as she likes. It follows the rules above: no closing, kept when the app is closed, no points. The daily quiz comes first; a lesson waits until it is finished or skipped.  
 13. English learning exercise \- words learning quiz to reach the target number of correct answers (10 or 3, see Req 12):  
     1. Each question is a simple question in English with a goal to select one correct card out of 4\. Example: Pick a dog;  
     2. The question is read aloud (browser text-to-speech), with a button to replay it;  

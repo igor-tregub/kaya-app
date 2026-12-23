@@ -1,6 +1,6 @@
 import { Component, lazy, type ReactNode, Suspense, useEffect, useState } from 'react';
 import type { Character } from '../../../shared/types';
-import { QUIZ_TARGET_AFTER_SAVE, QUIZ_TARGET_DAILY } from '../registry';
+import { QUIZ_TARGET_AFTER_SAVE, QUIZ_TARGET_DAILY, QUIZ_TARGET_OWN } from '../registry';
 import { LoadingView } from '../shell/LoadGate';
 import { useQuizGate } from './QuizProvider';
 
@@ -38,7 +38,7 @@ export function DueQuiz({ character, paused, onDad }: { character: Character; pa
     <QuizBoundary onFail={failed}>
       <Suspense fallback={<LoadingView />}>
         <QuizScreen
-          target={due === 'daily' ? QUIZ_TARGET_DAILY : QUIZ_TARGET_AFTER_SAVE}
+          target={due === 'daily' ? QUIZ_TARGET_DAILY : due === 'own' ? QUIZ_TARGET_OWN : QUIZ_TARGET_AFTER_SAVE}
           startLit={lit}
           character={character}
           paused={paused}

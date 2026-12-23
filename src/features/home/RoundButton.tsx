@@ -1,10 +1,12 @@
+import type { ReactNode } from 'react';
 import styles from './RoundButton.module.css';
 import snow from './snowcap.module.css';
 
 export interface RoundButtonProps {
   /** `tool`: the menu look in the size of the Dad button; on phones its label is only read out. */
   variant: 'menu' | 'dad' | 'tool';
-  emoji: string;
+  /** An emoji, or a drawn picture. */
+  emoji: ReactNode;
   label: string;
   onClick: () => void;
 }

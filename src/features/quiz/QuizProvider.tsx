@@ -9,10 +9,11 @@ import { completeDaily } from '../../state/useQuiz';
 import { usePendingSave } from '../record/PendingSaveProvider';
 import { type BonusQuiz, readBonus, writeBonus } from './bonusQuizStorage';
 import { createDailyQuizStore } from './dailyQuizStore';
+import { type OwnQuiz, readOwn, writeOwn } from './ownQuizStorage';
 
 export interface QuizGate {
   /** The quiz Kaya has to do now. Only the home screen shows it. */
-  due: 'daily' | 'bonus' | null;
+  due: 'daily' | 'own' | 'bonus' | null;
   /** Bulbs already lit in the due quiz. */
   lit: number;
   /** Goes up with every quiz that ends, so that the next one starts afresh. */
@@ -31,8 +32,10 @@ export interface QuizGate {
   pointsSeen(): void;
   /** Call after every save, also of a tree or a character: it earns a bonus quiz. */
   afterSave(): void;
+  /** She tapped the English button: her own lesson, asked at once. One that waits keeps its bulbs. */
+  startOwn(): void;
   setLit(lit: number): void;
-  /** Both end the due quiz; the daily one for the whole day. */
+  /** Both end the due quiz; the daily one for the whole day. Ending her own lesson leaves a bonus round in place. */
   finish(): void;
   skip(): void;
   /** The quiz can't be shown now. Tried again when the internet returns, after a save and the next day; nothing counts as done. */
@@ -63,6 +66,8 @@ export function QuizProvider({ children }: { children: ReactNode }) {
 
   const [bonus, setBonus] = useState<BonusQuiz | null>(readBonus);
   useEffect(() => writeBonus(bonus), [bonus]);
+  const [own, setOwn] = useState<OwnQuiz | null>(readOwn);
+  useEffect(() => writeOwn(own), [own]);
   const [round, setRound] = useState(0);
   const [failedOn, setFailedOn] = useState<string | null>(null);
   useEffect(() => {
@@ -89,6 +94,7 @@ export function QuizProvider({ children }: { children: ReactNode }) {
   let due: QuizGate['due'] = null;
   if (failedOn !== today) {
     if (needsDaily && !daily.isDone(today)) due = 'daily';
+    else if (own) due = 'own';
     else if (bonus) due = 'bonus';
   }
 
@@ -112,21 +118,33 @@ export function QuizProvider({ children }: { children: ReactNode }) {
       afterSave() {
         setFailedOn(null);
         // The daily quiz replaces the bonus. Several saves before a bonus quiz starts give one; a save during it, another.
+        // Saves during her own lesson give one, after it.
         const { due, showing } = latest.current;
         if (!(showing && due === 'daily')) setStraight(true);
-        if (due !== 'daily') setBonus((before) => (before ? { ...before, again: before.again || showing } : { lit: 0, again: false }));
+        if (due !== 'daily') setBonus((before) => (before ? { ...before, again: before.again || (showing && due === 'bonus') } : { lit: 0, again: false }));
+      },
+      startOwn() {
+        setFailedOn(null);
+        setStraight(true);
+        setOwn((before) => before ?? { lit: 0 });
       },
       setLit(lit: number) {
         if (latest.current.due === 'daily') daily.setLit(lit);
+        else if (latest.current.due === 'own') setOwn((before) => before && { lit });
         else setBonus((before) => before && { ...before, lit });
       },
       finish() {
+        if (latest.current.due === 'own') {
+          setOwn(null);
+          return end();
+        }
         const wasBonus = latest.current.due === 'bonus';
         setBonus((before) => (wasBonus && before?.again ? { lit: 0, again: false } : null));
         end();
       },
       skip() {
-        setBonus(null);
+        if (latest.current.due === 'own') setOwn(null);
+        else setBonus(null);
         end();
       },
       fail: () => setFailedOn(toIsoDate(new Date())),
@@ -144,7 +162,7 @@ export function QuizProvider({ children }: { children: ReactNode }) {
     [saves, actions],
   );
 
-  const lit = due === 'daily' ? daily.lit(today) : (bonus?.lit ?? 0);
+  const lit = due === 'daily' ? daily.lit(today) : due === 'own' ? (own?.lit ?? 0) : (bonus?.lit ?? 0);
   const gate = useMemo<QuizGate>(
     () => ({ due, lit, round, showing, straight, goalReached, pointsBefore, ...actions }),
     [due, lit, round, showing, straight, goalReached, pointsBefore, actions],
